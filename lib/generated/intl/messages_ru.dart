@@ -54,97 +54,104 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m15(arg0) => "${arg0} удалил(а) это сообщение.";
 
-  static String m16(arg0) => "${arg0} отключил исчезающие сообщения";
+  static String m16(count, arg0) =>
+      "${Intl.plural(count, one: 'Депозит поступит после ${arg0} подтверждения блока', other: 'Депозит поступит после ${arg0} подтверждений блока')}";
 
-  static String m18(arg0) =>
+  static String m17(arg0, arg1) => "Минимальный депозит: ${arg0} ${arg1}";
+
+  static String m18(arg0) => "Депозит ${arg0}";
+
+  static String m19(arg0) => "${arg0} отключил исчезающие сообщения";
+
+  static String m21(arg0) =>
       "ОШИБКА 20124: Недостаточная комиссия за транзакцию. Убедитесь, что в вашем кошельке есть ${arg0} в качестве комиссии.";
 
-  static String m19(arg0, arg1) =>
+  static String m22(arg0, arg1) =>
       "ОШИБКА 30102: Недопустимый формат адреса. Пожалуйста, введите правильный адрес ${arg0} ${arg1}!";
 
-  static String m20(arg0) =>
+  static String m23(arg0) =>
       "ОШИБКА 10006: Обновите Mixin(${arg0}), чтобы продолжить использование сервиса.";
 
-  static String m21(count, arg0) =>
+  static String m24(count, arg0) =>
       "${Intl.plural(count, one: 'ОШИБКА 20119: Неверный PIN-код. У вас еще есть шанс ${arg0}. Пожалуйста, подождите 24 часа, чтобы повторить попытку позже.', other: 'ОШИБКА 20119: Неверный PIN-код. У вас еще есть ${arg0} шансов. Пожалуйста, подождите 24 часа, чтобы повторить попытку позже.')}";
 
-  static String m22(arg0) => "Сервер находится на обслуживании: ${arg0}";
+  static String m25(arg0) => "Сервер находится на обслуживании: ${arg0}";
 
-  static String m23(arg0) => "ОШИБКА: ${arg0}";
+  static String m26(arg0) => "ОШИБКА: ${arg0}";
 
-  static String m24(arg0) => "ОШИБКА: ${arg0}";
+  static String m27(arg0) => "ОШИБКА: ${arg0}";
 
-  static String m25(arg0) => "Сообщение ${arg0}";
+  static String m28(arg0) => "Сообщение ${arg0}";
 
-  static String m26(arg0) => "Удалить ${arg0}";
+  static String m29(arg0) => "Удалить ${arg0}";
 
-  static String m27(count, arg0) =>
+  static String m30(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} час', other: '${arg0} часы')}";
 
-  static String m28(arg0) => "Присоединился к ${arg0}";
+  static String m31(arg0) => "Присоединился к ${arg0}";
 
-  static String m30(arg0) =>
+  static String m33(arg0) =>
       "Мы отправим 4-значный код на ваш номер телефона ${arg0}. Введите код на следующем экране.";
 
-  static String m31(arg0) =>
+  static String m34(arg0) =>
       "Введите 4-значный код, отправленный вам на ${arg0}.";
 
-  static String m33(arg0) => "Мой Mixin ID: ${arg0}";
+  static String m36(arg0) => "Мой Mixin ID: ${arg0}";
 
-  static String m34(arg0, arg1) =>
+  static String m37(arg0, arg1) =>
       "Доступен Mixin Messenger ${arg0}; у вас установлена ${arg1}. Загрузить сейчас?";
 
-  static String m35(arg0) => "${arg0} теперь администратор";
+  static String m38(arg0) => "${arg0} теперь администратор";
 
-  static String m36(arg0) => "Открыть ссылку: ${arg0}";
+  static String m39(arg0) => "Открыть ссылку: ${arg0}";
 
-  static String m37(arg0) => "${arg0} УЧАСТНИКОВ";
+  static String m40(arg0) => "${arg0} УЧАСТНИКОВ";
 
-  static String m38(count, arg0, arg1) =>
+  static String m41(count, arg0, arg1) =>
       "${Intl.plural(count, one: '${arg0}/${arg1} подтверждение', other: '${arg0}/${arg1} подтверждения')}";
 
-  static String m39(count, arg0) =>
+  static String m42(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} закрепленное сообщение', other: '${arg0} закрепленных сообщений')}";
 
-  static String m40(arg0) => "Повторно отправить код через ${arg0} с.";
+  static String m43(arg0) => "Повторно отправить код через ${arg0} с.";
 
-  static String m41(count, arg0) =>
+  static String m44(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} связанное сообщение', other: '${arg0} похожие сообщения')}";
 
-  static String m42(arg0, arg1) =>
+  static String m45(arg0, arg1) =>
       "${arg0} установил время исчезновения сообщения на ${arg1}.";
 
-  static String m43(arg0) =>
+  static String m46(arg0) =>
       "Если вы продолжите, ваш профиль и данные аккаунта будут удалены ${arg0}. прочтите наш документ, чтобы **Узнать больше**.";
 
-  static String m44(arg0, arg1) =>
+  static String m47(arg0, arg1) =>
       "Вы уверены, что хотите отправить ${arg0} от ${arg1}?";
 
-  static String m45(arg0) => "Вы уверены, что хотите отправить ${arg0}?";
+  static String m48(arg0) => "Вы уверены, что хотите отправить ${arg0}?";
 
-  static String m46(arg0) => "Не удалось открыть файл: ${arg0}";
-
-  static String m47(count) =>
-      "${Intl.plural(count, one: 'день', other: 'дни')}";
-
-  static String m48(count) =>
-      "${Intl.plural(count, one: 'час', other: 'часы')}";
-
-  static String m49(count) =>
-      "${Intl.plural(count, one: 'минута', other: 'минуты')}";
+  static String m49(arg0) => "Не удалось открыть файл: ${arg0}";
 
   static String m50(count) =>
-      "${Intl.plural(count, one: 'секунда', other: 'секунды')}";
+      "${Intl.plural(count, one: 'день', other: 'дни')}";
 
   static String m51(count) =>
+      "${Intl.plural(count, one: 'час', other: 'часы')}";
+
+  static String m52(count) =>
+      "${Intl.plural(count, one: 'минута', other: 'минуты')}";
+
+  static String m53(count) =>
+      "${Intl.plural(count, one: 'секунда', other: 'секунды')}";
+
+  static String m54(count) =>
       "${Intl.plural(count, one: 'неделя', other: 'недели')}";
 
-  static String m52(arg0) =>
+  static String m55(arg0) =>
       "Текущая версия (${arg0}) больше не доступна!\nНажмите «Обновить» ниже, чтобы выполнить обновление до последней версии из Google Play.";
 
-  static String m53(arg0) => "значение сейчас ${arg0}";
+  static String m56(arg0) => "значение сейчас ${arg0}";
 
-  static String m54(arg0) => "значение затем ${arg0}";
+  static String m57(arg0) => "значение затем ${arg0}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -324,8 +331,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteTheCircle": m14,
     "deletedThisMessage": m15,
     "deposit": MessageLookupByLibrary.simpleMessage("Депозит"),
+    "depositAttention": MessageLookupByLibrary.simpleMessage(
+      "Пожалуйста, попробуйте небольшую сумму для первого депозита.",
+    ),
+    "depositConfirmation": m16,
+    "depositDust": m17,
+    "depositMemoNotice": MessageLookupByLibrary.simpleMessage(
+      "Памятка требуется, или вы потеряете свои монеты.",
+    ),
+    "depositToken": m18,
     "developer": MessageLookupByLibrary.simpleMessage("Разработчик"),
-    "disableDisappearingMessage": m16,
+    "disableDisappearingMessage": m19,
     "disappearingMessage": MessageLookupByLibrary.simpleMessage(
       "Исчезающие сообщения",
     ),
@@ -405,8 +421,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorInsufficientBalance": MessageLookupByLibrary.simpleMessage(
       "ОШИБКА 20117: Недостаточный баланс",
     ),
-    "errorInsufficientTransactionFeeWithAmount": m18,
-    "errorInvalidAddress": m19,
+    "errorInsufficientTransactionFeeWithAmount": m21,
+    "errorInvalidAddress": m22,
     "errorInvalidAddressPlain": MessageLookupByLibrary.simpleMessage(
       "ОШИБКА 30102: Недопустимый формат адреса.",
     ),
@@ -428,7 +444,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorNumberReachedLimit": MessageLookupByLibrary.simpleMessage(
       "ОШИБКА 20132: число достигло предела.",
     ),
-    "errorOldVersion": m20,
+    "errorOldVersion": m23,
     "errorOpenLocation": MessageLookupByLibrary.simpleMessage(
       "Не могу найти приложение карты",
     ),
@@ -453,11 +469,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorPinIncorrect": MessageLookupByLibrary.simpleMessage(
       "ОШИБКА 20119: Неверный PIN-код",
     ),
-    "errorPinIncorrectWithTimes": m21,
+    "errorPinIncorrectWithTimes": m24,
     "errorRecaptchaIsInvalid": MessageLookupByLibrary.simpleMessage(
       "ОШИБКА 10004: Recaptcha недействительна",
     ),
-    "errorServer5xxCode": m22,
+    "errorServer5xxCode": m25,
     "errorTooManyRequest": MessageLookupByLibrary.simpleMessage(
       "ОШИБКА 429: Превышен предел скорости",
     ),
@@ -476,8 +492,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorUnableToOpenMedia": MessageLookupByLibrary.simpleMessage(
       "Не удается найти приложение, способное открыть этот носитель.",
     ),
-    "errorUnknownWithCode": m23,
-    "errorUnknownWithMessage": m24,
+    "errorUnknownWithCode": m26,
+    "errorUnknownWithMessage": m27,
     "errorUsedPhone": MessageLookupByLibrary.simpleMessage(
       "ОШИБКА 20122: этот номер телефона уже связан с другой учетной записью.",
     ),
@@ -519,14 +535,16 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "groupName": MessageLookupByLibrary.simpleMessage("Название группы"),
     "groupParticipants": MessageLookupByLibrary.simpleMessage("Участники"),
-    "groupPopMenuMessage": m25,
-    "groupPopMenuRemove": m26,
+    "groupPopMenuMessage": m28,
+    "groupPopMenuRemove": m29,
     "groups": MessageLookupByLibrary.simpleMessage("Группы"),
     "groupsInCommon": MessageLookupByLibrary.simpleMessage("Общие группы"),
     "help": MessageLookupByLibrary.simpleMessage("Помощь"),
     "helpCenter": MessageLookupByLibrary.simpleMessage("Центр помощи"),
+    "hiddenAssets": MessageLookupByLibrary.simpleMessage("Скрытые активы"),
+    "hide": MessageLookupByLibrary.simpleMessage("Скрыть"),
     "hideMixin": MessageLookupByLibrary.simpleMessage("Скрыть Mixin"),
-    "hour": m27,
+    "hour": m30,
     "howAreYou": MessageLookupByLibrary.simpleMessage("Привет, как дела?"),
     "iAmGood": MessageLookupByLibrary.simpleMessage("Я в порядке."),
     "ignoreThisVersion": MessageLookupByLibrary.simpleMessage(
@@ -548,9 +566,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "joinGroupWithPlus": MessageLookupByLibrary.simpleMessage(
       "+ Присоединиться к группе",
     ),
-    "joinedIn": m28,
-    "landingInvitationDialogContent": m30,
-    "landingValidationTitle": m31,
+    "joinedIn": m31,
+    "landingInvitationDialogContent": m33,
+    "landingValidationTitle": m34,
     "learnMore": MessageLookupByLibrary.simpleMessage("Узнать больше"),
     "less": MessageLookupByLibrary.simpleMessage("меньше"),
     "light": MessageLookupByLibrary.simpleMessage("Светлое"),
@@ -598,7 +616,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Мультиподписная транзакция",
     ),
     "mute": MessageLookupByLibrary.simpleMessage("Беззвучный"),
-    "myMixinId": m33,
+    "myMixinId": m36,
     "myStickers": MessageLookupByLibrary.simpleMessage("Мои стикеры"),
     "na": MessageLookupByLibrary.simpleMessage("Нет данных"),
     "name": MessageLookupByLibrary.simpleMessage("Имя"),
@@ -606,7 +624,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "newVersionAvailable": MessageLookupByLibrary.simpleMessage(
       "Доступна новая версия",
     ),
-    "newVersionDescription": m34,
+    "newVersionDescription": m37,
     "next": MessageLookupByLibrary.simpleMessage("Следующий"),
     "nextConversation": MessageLookupByLibrary.simpleMessage(
       "Следующий разговор",
@@ -615,6 +633,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "noCamera": MessageLookupByLibrary.simpleMessage("Нет камеры"),
     "noData": MessageLookupByLibrary.simpleMessage("Нет данных"),
     "noFiles": MessageLookupByLibrary.simpleMessage("ФАЙЛОВ НЕТ"),
+    "noHiddenAssets": MessageLookupByLibrary.simpleMessage(
+      "Нет скрытых активов",
+    ),
     "noLinks": MessageLookupByLibrary.simpleMessage("НЕТ ССЫЛОК"),
     "noMedia": MessageLookupByLibrary.simpleMessage("НЕТ МЕДИА"),
     "noNetworkConnection": MessageLookupByLibrary.simpleMessage(
@@ -622,12 +643,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "noPosts": MessageLookupByLibrary.simpleMessage("НЕТ СООБЩЕНИЙ"),
     "noResults": MessageLookupByLibrary.simpleMessage("НЕТ РЕЗУЛЬТАТОВ"),
+    "noTransactions": MessageLookupByLibrary.simpleMessage("Нет транзакций"),
     "notFound": MessageLookupByLibrary.simpleMessage("Не найден"),
     "notificationPermissionManually": MessageLookupByLibrary.simpleMessage(
       "Уведомления запрещены. Чтобы включить их, перейдите в настройки уведомлений.",
     ),
     "notifications": MessageLookupByLibrary.simpleMessage("Уведомления"),
-    "nowAnAddmin": m35,
+    "nowAnAddmin": m38,
     "oneByOneForward": MessageLookupByLibrary.simpleMessage(
       "Один за другим вперед",
     ),
@@ -636,21 +658,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "openHomePage": MessageLookupByLibrary.simpleMessage(
       "Открыть домашнюю страницу",
     ),
-    "openLink": m36,
+    "openLink": m39,
     "openLogDirectory": MessageLookupByLibrary.simpleMessage(
       "открыть каталог журналов",
     ),
     "originalImage": MessageLookupByLibrary.simpleMessage("Оригинал"),
     "owner": MessageLookupByLibrary.simpleMessage("Владелец"),
-    "participantsCount": m37,
-    "pendingConfirmation": m38,
+    "participantsCount": m40,
+    "pendingConfirmation": m41,
     "phoneNumber": MessageLookupByLibrary.simpleMessage("Номер телефона"),
     "photos": MessageLookupByLibrary.simpleMessage("Фото"),
     "pickAConversation": MessageLookupByLibrary.simpleMessage(
       "Выберите беседу и начните отправлять сообщение",
     ),
     "pinTitle": MessageLookupByLibrary.simpleMessage("Закрепить"),
-    "pinnedMessageTitle": m39,
+    "pinnedMessageTitle": m42,
     "post": MessageLookupByLibrary.simpleMessage("Публикация"),
     "preferences": MessageLookupByLibrary.simpleMessage("Настройки"),
     "previousConversation": MessageLookupByLibrary.simpleMessage(
@@ -685,7 +707,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Отправить журнал бесед разработчикам?",
     ),
     "resendCode": MessageLookupByLibrary.simpleMessage("Отправить код еще раз"),
-    "resendCodeIn": m40,
+    "resendCodeIn": m43,
     "reset": MessageLookupByLibrary.simpleMessage("Перезагрузить"),
     "resetLink": MessageLookupByLibrary.simpleMessage("Сбросить ссылку"),
     "restoreChat": MessageLookupByLibrary.simpleMessage("Восстановить чаты"),
@@ -717,10 +739,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchEmpty": MessageLookupByLibrary.simpleMessage(
       "Чаты, контакты или сообщения не найдены.",
     ),
+    "searchPlaceholderAsset": MessageLookupByLibrary.simpleMessage(
+      "Имя, Символ",
+    ),
     "searchPlaceholderNumber": MessageLookupByLibrary.simpleMessage(
       "Найдите Mixin ID или номер телефона:",
     ),
-    "searchRelatedMessage": m41,
+    "searchRelatedMessage": m44,
     "secretUrl": MessageLookupByLibrary.simpleMessage(
       "https://mixin.one/pages/1000007",
     ),
@@ -741,14 +766,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Отправить без звука",
     ),
     "set": MessageLookupByLibrary.simpleMessage("Установлен"),
-    "setDisappearingMessageTimeTo": m42,
+    "setDisappearingMessageTimeTo": m45,
     "settingAuthSearchHint": MessageLookupByLibrary.simpleMessage(
       "Mixin ID, имя",
     ),
     "settingBackupTips": MessageLookupByLibrary.simpleMessage(
       "Создайте резервную копию истории чата в iCloud. Если вы потеряете свой iPhone или переключитесь на новый, вы сможете восстановить историю чата при переустановке Mixin Messenger. Сообщения, которые вы резервируете, не защищены сквозным шифрованием Mixin Messenger в iCloud.",
     ),
-    "settingDeleteAccountPinContent": m43,
+    "settingDeleteAccountPinContent": m46,
     "settingDeleteAccountUrl": MessageLookupByLibrary.simpleMessage(
       "https://support.mixin.one/en/article/how-to-delete-my-account-19fkagl",
     ),
@@ -759,8 +784,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "shareError": MessageLookupByLibrary.simpleMessage("Поделитесь ошибкой."),
     "shareLink": MessageLookupByLibrary.simpleMessage("Поделиться ссылкой"),
-    "shareMessageDescription": m44,
-    "shareMessageDescriptionEmpty": m45,
+    "shareMessageDescription": m47,
+    "shareMessageDescriptionEmpty": m48,
     "sharedMedia": MessageLookupByLibrary.simpleMessage("Общие медиа"),
     "show": MessageLookupByLibrary.simpleMessage("Показать"),
     "showAvatar": MessageLookupByLibrary.simpleMessage("Показать аватар"),
@@ -811,6 +836,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "toggleChatInfo": MessageLookupByLibrary.simpleMessage(
       "Переключить информацию о чате",
     ),
+    "totalBalance": MessageLookupByLibrary.simpleMessage("Общий баланс"),
     "trace": MessageLookupByLibrary.simpleMessage("След"),
     "transactionHash": MessageLookupByLibrary.simpleMessage("Хэш транзакции"),
     "transactionId": MessageLookupByLibrary.simpleMessage("ID транзакции"),
@@ -822,13 +848,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "transcript": MessageLookupByLibrary.simpleMessage("Стенограмма"),
     "transfer": MessageLookupByLibrary.simpleMessage("Передача"),
     "typeMessage": MessageLookupByLibrary.simpleMessage("Введите сообщение"),
-    "unableToOpenFile": m46,
+    "unableToOpenFile": m49,
     "unblock": MessageLookupByLibrary.simpleMessage("Разблокировать"),
-    "unitDay": m47,
-    "unitHour": m48,
-    "unitMinute": m49,
-    "unitSecond": m50,
-    "unitWeek": m51,
+    "unitDay": m50,
+    "unitHour": m51,
+    "unitMinute": m52,
+    "unitSecond": m53,
+    "unitWeek": m54,
     "unmute": MessageLookupByLibrary.simpleMessage("Включить звук"),
     "unpin": MessageLookupByLibrary.simpleMessage("Открепить"),
     "unpinAllMessages": MessageLookupByLibrary.simpleMessage(
@@ -841,13 +867,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Непрочитанные сообщения",
     ),
     "updateMixin": MessageLookupByLibrary.simpleMessage("Обновить Mixin"),
-    "updateMixinDescription": m52,
+    "updateMixinDescription": m55,
     "upgrading": MessageLookupByLibrary.simpleMessage("Обновление"),
     "userNotFound": MessageLookupByLibrary.simpleMessage(
       "Пользователь не найден",
     ),
-    "valueNow": m53,
-    "valueThen": m54,
+    "valueNow": m56,
+    "valueThen": m57,
     "verifyPin": MessageLookupByLibrary.simpleMessage("Подтвердить PIN-код"),
     "video": MessageLookupByLibrary.simpleMessage("Видео"),
     "videos": MessageLookupByLibrary.simpleMessage("Видео"),
@@ -857,6 +883,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "waitingOtherDeviceConnection": MessageLookupByLibrary.simpleMessage(
       "Ожидание подключения другого устройства.",
     ),
+    "wallet": MessageLookupByLibrary.simpleMessage("Кошелек"),
     "webview2RuntimeInstallDescription": MessageLookupByLibrary.simpleMessage(
       "На устройстве не установлен компонент WebView2 Runtime. Сначала загрузите и установите WebView2 Runtime.",
     ),

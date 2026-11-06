@@ -39,54 +39,61 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m10(arg0) => "Mixin ID: ${arg0}";
 
-  static String m20(arg0) =>
+  static String m16(count, arg0) =>
+      "${Intl.plural(count, one: 'Deposit akan sampai ${arg0} pengesahan sekatan', other: 'Deposit akan tiba setelah sekurang-kurangnya ${arg0} pengesahan sekatan')}";
+
+  static String m17(arg0, arg1) => "Deposit minimum: ${arg0} ${arg1}";
+
+  static String m18(arg0) => "Deposit ${arg0}";
+
+  static String m23(arg0) =>
       "RALAT 10006: Sila kemas kini Mixin(${arg0}) untuk terus menggunakan perkhidmatan ini.";
 
-  static String m21(count, arg0) =>
+  static String m24(count, arg0) =>
       "${Intl.plural(count, one: 'null', other: 'RALAT 20119: PIN tidak betul. Anda masih mempunyai ${arg0} peluang. Sila tunggu selama 24 jam untuk cuba lagi kemudian.')}";
 
-  static String m22(arg0) => "Pelayan sedang dalam penyelenggaraan: ${arg0}";
+  static String m25(arg0) => "Pelayan sedang dalam penyelenggaraan: ${arg0}";
 
-  static String m23(arg0) => "RALAT: ${arg0}";
+  static String m26(arg0) => "RALAT: ${arg0}";
 
-  static String m24(arg0) => "RALAT: ${arg0}";
+  static String m27(arg0) => "RALAT: ${arg0}";
 
-  static String m25(arg0) => "Mesej ${arg0}";
+  static String m28(arg0) => "Mesej ${arg0}";
 
-  static String m26(arg0) => "Alih keluar ${arg0}";
+  static String m29(arg0) => "Alih keluar ${arg0}";
 
-  static String m27(count, arg0) =>
+  static String m30(count, arg0) =>
       "${Intl.plural(count, one: 'null', other: '${arg0} Jam')}";
 
-  static String m28(arg0) => "Menyertai ${arg0}";
+  static String m31(arg0) => "Menyertai ${arg0}";
 
-  static String m30(arg0) =>
+  static String m33(arg0) =>
       "Kami akan menghantar kod 4 digit ke nombor telefon anda ${arg0}, sila masukkan kod di skrin seterusnya.";
 
-  static String m31(arg0) =>
+  static String m34(arg0) =>
       "Masukkan kod 4 digit yang dihantar kepada anda di ${arg0}";
 
-  static String m33(arg0) => "ID Mixin Saya: ${arg0}";
+  static String m36(arg0) => "ID Mixin Saya: ${arg0}";
 
-  static String m38(count, arg0, arg1) =>
+  static String m41(count, arg0, arg1) =>
       "${Intl.plural(count, one: 'null', other: '${arg0}/${arg1} pengesahan')}";
 
-  static String m40(arg0) => "Hantar semula kod dalam ${arg0} s";
+  static String m43(arg0) => "Hantar semula kod dalam ${arg0} s";
 
-  static String m41(count, arg0) =>
+  static String m44(count, arg0) =>
       "${Intl.plural(count, one: 'null', other: '${arg0} mesej berkaitan')}";
 
-  static String m44(arg0, arg1) =>
+  static String m47(arg0, arg1) =>
       "Adakah anda pasti mahu menghantar ${arg0} dari ${arg1}?";
 
-  static String m45(arg0) => "Adakah anda pasti mahu menghantar ${arg0}?";
+  static String m48(arg0) => "Adakah anda pasti mahu menghantar ${arg0}?";
 
-  static String m52(arg0) =>
+  static String m55(arg0) =>
       "Versi semasa (${arg0}) tidak lagi tersedia!\nSila klik Kemas kini di bawah untuk mengemas kini ke versi terbaharu dari Google Play.";
 
-  static String m53(arg0) => "nilai sekarang ${arg0}";
+  static String m56(arg0) => "nilai sekarang ${arg0}";
 
-  static String m54(arg0) => "nilai maka ${arg0}";
+  static String m57(arg0) => "nilai maka ${arg0}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -174,6 +181,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteForMe": MessageLookupByLibrary.simpleMessage("Padamkan untuk saya"),
     "deleteGroup": MessageLookupByLibrary.simpleMessage("Padam Kumpulan"),
     "deposit": MessageLookupByLibrary.simpleMessage("Deposit"),
+    "depositAttention": MessageLookupByLibrary.simpleMessage(
+      "Cuba sedikit untuk deposit pertama.",
+    ),
+    "depositConfirmation": m16,
+    "depositDust": m17,
+    "depositMemoNotice": MessageLookupByLibrary.simpleMessage(
+      "Memo diperlukan, atau anda akan kehilangan syiling anda.",
+    ),
+    "depositToken": m18,
     "developer": MessageLookupByLibrary.simpleMessage("Pemaju"),
     "dismissAsAdmin": MessageLookupByLibrary.simpleMessage(
       "Ketepikan pentadbir",
@@ -233,7 +249,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorNumberReachedLimit": MessageLookupByLibrary.simpleMessage(
       "RALAT 20132: Angka telah mencapai had.",
     ),
-    "errorOldVersion": m20,
+    "errorOldVersion": m23,
     "errorOpenLocation": MessageLookupByLibrary.simpleMessage(
       "Tidak dapat mencari aplikasi peta",
     ),
@@ -258,11 +274,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorPinIncorrect": MessageLookupByLibrary.simpleMessage(
       "RALAT 20119: PIN tidak betul",
     ),
-    "errorPinIncorrectWithTimes": m21,
+    "errorPinIncorrectWithTimes": m24,
     "errorRecaptchaIsInvalid": MessageLookupByLibrary.simpleMessage(
       "RALAT 10004: Recaptcha tidak sah",
     ),
-    "errorServer5xxCode": m22,
+    "errorServer5xxCode": m25,
     "errorTooManyRequest": MessageLookupByLibrary.simpleMessage(
       "RALAT 429: Had kadar melebihi",
     ),
@@ -278,8 +294,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorUnableToOpenMedia": MessageLookupByLibrary.simpleMessage(
       "Tidak dapat mencari aplikasi yang dapat buka media ini.",
     ),
-    "errorUnknownWithCode": m23,
-    "errorUnknownWithMessage": m24,
+    "errorUnknownWithCode": m26,
+    "errorUnknownWithMessage": m27,
     "errorUsedPhone": MessageLookupByLibrary.simpleMessage(
       "RALAT 20122: Telefon digunakan oleh orang lain.",
     ),
@@ -317,10 +333,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Anda tidak dapat menghantar mesej kepada kumpulan ini kerana anda bukan lagi peserta.",
     ),
     "groupName": MessageLookupByLibrary.simpleMessage("Nama kumpulan"),
-    "groupPopMenuMessage": m25,
-    "groupPopMenuRemove": m26,
+    "groupPopMenuMessage": m28,
+    "groupPopMenuRemove": m29,
     "helpCenter": MessageLookupByLibrary.simpleMessage("Pusat bantuan"),
-    "hour": m27,
+    "hiddenAssets": MessageLookupByLibrary.simpleMessage("Aset Tersembunyi"),
+    "hide": MessageLookupByLibrary.simpleMessage("Sembunyii"),
+    "hour": m30,
     "initializing": MessageLookupByLibrary.simpleMessage("Memulakan…"),
     "invalidStickerFormat": MessageLookupByLibrary.simpleMessage(
       "Format pelekat tidak sah",
@@ -331,9 +349,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "inviteToGroupViaLink": MessageLookupByLibrary.simpleMessage(
       "Jemput ke Kumpulan melalui Pautan",
     ),
-    "joinedIn": m28,
-    "landingInvitationDialogContent": m30,
-    "landingValidationTitle": m31,
+    "joinedIn": m31,
+    "landingInvitationDialogContent": m33,
+    "landingValidationTitle": m34,
     "learnMore": MessageLookupByLibrary.simpleMessage("Ketahui Lebih Lanjut"),
     "live": MessageLookupByLibrary.simpleMessage("Langsung"),
     "loadingTime": MessageLookupByLibrary.simpleMessage(
@@ -362,7 +380,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "multisigTransaction": MessageLookupByLibrary.simpleMessage(
       "Transaksi Multisig",
     ),
-    "myMixinId": m33,
+    "myMixinId": m36,
     "na": MessageLookupByLibrary.simpleMessage("N/A"),
     "name": MessageLookupByLibrary.simpleMessage("Nama"),
     "networkError": MessageLookupByLibrary.simpleMessage("Ralat rangkaian"),
@@ -370,6 +388,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "noAudio": MessageLookupByLibrary.simpleMessage("TIADA AUDIO"),
     "noCamera": MessageLookupByLibrary.simpleMessage("Tiada kamera"),
     "noFiles": MessageLookupByLibrary.simpleMessage("TIADA FAIL"),
+    "noHiddenAssets": MessageLookupByLibrary.simpleMessage(
+      "Tiada aset tersembunyi",
+    ),
     "noLinks": MessageLookupByLibrary.simpleMessage("TIADA Pautan"),
     "noMedia": MessageLookupByLibrary.simpleMessage("TIADA MEDIA"),
     "noNetworkConnection": MessageLookupByLibrary.simpleMessage(
@@ -377,13 +398,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "noPosts": MessageLookupByLibrary.simpleMessage("TIADA POST"),
     "noResults": MessageLookupByLibrary.simpleMessage("Tiada keputusan"),
+    "noTransactions": MessageLookupByLibrary.simpleMessage("Tiada urus niaga"),
     "notFound": MessageLookupByLibrary.simpleMessage("Tidak ditemui"),
     "notifications": MessageLookupByLibrary.simpleMessage("Pemberitahuan"),
     "oneHour": MessageLookupByLibrary.simpleMessage("1 jam"),
     "oneYear": MessageLookupByLibrary.simpleMessage("1 tahun"),
     "openHomePage": MessageLookupByLibrary.simpleMessage("Buka laman Utama"),
     "owner": MessageLookupByLibrary.simpleMessage("pemilik"),
-    "pendingConfirmation": m38,
+    "pendingConfirmation": m41,
     "phoneNumber": MessageLookupByLibrary.simpleMessage("Nombor telefon"),
     "photos": MessageLookupByLibrary.simpleMessage("Foto"),
     "post": MessageLookupByLibrary.simpleMessage("Kirim"),
@@ -400,7 +422,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "removeContact": MessageLookupByLibrary.simpleMessage("Buang kenalan"),
     "report": MessageLookupByLibrary.simpleMessage("Lapor"),
     "resendCode": MessageLookupByLibrary.simpleMessage("Hantar semula kod"),
-    "resendCodeIn": m40,
+    "resendCodeIn": m43,
     "restoreChat": MessageLookupByLibrary.simpleMessage("Pulihkan Sembang"),
     "restoreChatTip": MessageLookupByLibrary.simpleMessage(
       "Pulihkan sejarah sembang anda daripada peranti lain. Pastikan kedua-dua peranti disambungkan ke Wi-Fi atau hotspot yang sama.",
@@ -424,7 +446,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchConversation": MessageLookupByLibrary.simpleMessage(
       "Cari Perbualan",
     ),
-    "searchRelatedMessage": m41,
+    "searchPlaceholderAsset": MessageLookupByLibrary.simpleMessage(
+      "Nama, Simbol",
+    ),
+    "searchRelatedMessage": m44,
     "secretUrl": MessageLookupByLibrary.simpleMessage(
       "https://mixin.one/pages/1000007",
     ),
@@ -437,8 +462,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "share": MessageLookupByLibrary.simpleMessage("Berkongsi"),
     "shareError": MessageLookupByLibrary.simpleMessage("Kongsi ralat"),
     "shareLink": MessageLookupByLibrary.simpleMessage("Kongsi pautan"),
-    "shareMessageDescription": m44,
-    "shareMessageDescriptionEmpty": m45,
+    "shareMessageDescription": m47,
+    "shareMessageDescriptionEmpty": m48,
     "sharedMedia": MessageLookupByLibrary.simpleMessage("Media Berkongsi"),
     "show": MessageLookupByLibrary.simpleMessage("Tunjuk"),
     "signIn": MessageLookupByLibrary.simpleMessage("Log masuk"),
@@ -467,6 +492,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "time": MessageLookupByLibrary.simpleMessage("Masa"),
     "today": MessageLookupByLibrary.simpleMessage("Hari ini"),
+    "totalBalance": MessageLookupByLibrary.simpleMessage("Jumlah Baki"),
     "trace": MessageLookupByLibrary.simpleMessage("Jejak"),
     "transactionHash": MessageLookupByLibrary.simpleMessage(
       "Urus niaga Cincangan",
@@ -479,19 +505,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "unblock": MessageLookupByLibrary.simpleMessage("Buka sekatan"),
     "unmute": MessageLookupByLibrary.simpleMessage("Nyahsenyap"),
     "updateMixin": MessageLookupByLibrary.simpleMessage("Kemas kini Mixin"),
-    "updateMixinDescription": m52,
+    "updateMixinDescription": m55,
     "upgrading": MessageLookupByLibrary.simpleMessage("Menaik taraf"),
     "userNotFound": MessageLookupByLibrary.simpleMessage(
       "Pengguna tidak ditemui",
     ),
-    "valueNow": m53,
-    "valueThen": m54,
+    "valueNow": m56,
+    "valueThen": m57,
     "verifyPin": MessageLookupByLibrary.simpleMessage("Sahkan PIN"),
     "video": MessageLookupByLibrary.simpleMessage("Video"),
     "videos": MessageLookupByLibrary.simpleMessage("Video"),
     "waitingOtherDeviceConnection": MessageLookupByLibrary.simpleMessage(
       "Menunggu peranti lain untuk bersambung.",
     ),
+    "wallet": MessageLookupByLibrary.simpleMessage("Dompet"),
     "withdrawal": MessageLookupByLibrary.simpleMessage("Pengeluaran"),
     "you": MessageLookupByLibrary.simpleMessage("Anda"),
     "youDeletedThisMessage": MessageLookupByLibrary.simpleMessage(

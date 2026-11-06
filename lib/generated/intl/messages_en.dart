@@ -55,104 +55,111 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m15(arg0) => "${arg0} deleted this message.";
 
-  static String m16(arg0) => "${arg0} disabled disappearing message";
+  static String m16(count, arg0) =>
+      "${Intl.plural(count, one: 'Deposit will arrive ${arg0} block confirmation', other: 'Deposit will arrive ${arg0} block confirmations')}";
 
-  static String m17(arg0) => "The maximum time is ${arg0}.";
+  static String m17(arg0, arg1) => "Minimum deposit: ${arg0} ${arg1}";
 
-  static String m18(arg0) =>
+  static String m18(arg0) => "Deposit ${arg0}";
+
+  static String m19(arg0) => "${arg0} disabled disappearing message";
+
+  static String m20(arg0) => "The maximum time is ${arg0}.";
+
+  static String m21(arg0) =>
       "ERROR 20124: Insufficient transaction fee. Please make sure your wallet has ${arg0} as fee";
 
-  static String m19(arg0, arg1) =>
+  static String m22(arg0, arg1) =>
       "ERROR 30102: Invalid address format. Please enter the correct ${arg0} ${arg1} address!";
 
-  static String m20(arg0) =>
+  static String m23(arg0) =>
       "ERROR 10006: Please update Mixin (${arg0}) to continue using the service.";
 
-  static String m21(count, arg0) =>
+  static String m24(count, arg0) =>
       "${Intl.plural(count, one: 'ERROR 20119: PIN incorrect. You still have ${arg0} chance. Please wait for 24 hours to retry later.', other: 'ERROR 20119: PIN incorrect. You still have ${arg0} chances. Please wait for 24 hours to retry later.')}";
 
-  static String m22(arg0) => "Server is under maintenance: ${arg0}";
+  static String m25(arg0) => "Server is under maintenance: ${arg0}";
 
-  static String m23(arg0) => "ERROR: ${arg0}";
+  static String m26(arg0) => "ERROR: ${arg0}";
 
-  static String m24(arg0) => "ERROR: ${arg0}";
+  static String m27(arg0) => "ERROR: ${arg0}";
 
-  static String m25(arg0) => "Message ${arg0}";
+  static String m28(arg0) => "Message ${arg0}";
 
-  static String m26(arg0) => "Remove ${arg0}";
+  static String m29(arg0) => "Remove ${arg0}";
 
-  static String m27(count, arg0) =>
+  static String m30(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} Hour', other: '${arg0} Hours')}";
 
-  static String m28(arg0) => "Joined on ${arg0}";
+  static String m31(arg0) => "Joined on ${arg0}";
 
-  static String m29(arg0, arg1) =>
+  static String m32(arg0, arg1) =>
       "You requested to delete your account on ${arg0}. The account will be deleted on ${arg1}. If you continue to log in, your account deletion will be cancelled.";
 
-  static String m30(arg0) =>
+  static String m33(arg0) =>
       "We will send a 4-digit code to your phone number ${arg0}. Please enter the code on the next screen.";
 
-  static String m31(arg0) => "Enter the 4-digit code sent to you at ${arg0}";
+  static String m34(arg0) => "Enter the 4-digit code sent to you at ${arg0}";
 
-  static String m32(count, arg0) =>
+  static String m35(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} Minute', other: '${arg0} Minutes')}";
 
-  static String m33(arg0) => "My Mixin ID: ${arg0}";
+  static String m36(arg0) => "My Mixin ID: ${arg0}";
 
-  static String m34(arg0, arg1) =>
+  static String m37(arg0, arg1) =>
       "Mixin Messenger ${arg0} is now available, you have ${arg1}. Would you like to download it now?";
 
-  static String m35(arg0) => "${arg0} now an admin";
+  static String m38(arg0) => "${arg0} now an admin";
 
-  static String m36(arg0) => "Open Link: ${arg0}";
+  static String m39(arg0) => "Open Link: ${arg0}";
 
-  static String m37(arg0) => "${arg0} PARTICIPANTS";
+  static String m40(arg0) => "${arg0} PARTICIPANTS";
 
-  static String m38(count, arg0, arg1) =>
+  static String m41(count, arg0, arg1) =>
       "${Intl.plural(count, one: '${arg0}/${arg1} confirmation', other: '${arg0}/${arg1} confirmations')}";
 
-  static String m39(count, arg0) =>
+  static String m42(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} Pinned Message', other: '${arg0} Pinned Messages')}";
 
-  static String m40(arg0) => "Resend code in ${arg0} s";
+  static String m43(arg0) => "Resend code in ${arg0} s";
 
-  static String m41(count, arg0) =>
+  static String m44(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} related message', other: '${arg0} related messages')}";
 
-  static String m42(arg0, arg1) =>
+  static String m45(arg0, arg1) =>
       "${arg0} set disappearing message time to ${arg1}";
 
-  static String m43(arg0) =>
+  static String m46(arg0) =>
       "If you continue, your profile and account details will be deleted on ${arg0}. Read our document to **learn more**.";
 
-  static String m44(arg0, arg1) =>
+  static String m47(arg0, arg1) =>
       "Are you sure you want to send ${arg0} from ${arg1}?";
 
-  static String m45(arg0) => "Are you sure you want to send the ${arg0}?";
+  static String m48(arg0) => "Are you sure you want to send the ${arg0}?";
 
-  static String m46(arg0) => "Unable to open file: ${arg0}";
-
-  static String m47(count) =>
-      "${Intl.plural(count, one: 'day', other: 'days')}";
-
-  static String m48(count) =>
-      "${Intl.plural(count, one: 'hour', other: 'hours')}";
-
-  static String m49(count) =>
-      "${Intl.plural(count, one: 'minute', other: 'minutes')}";
+  static String m49(arg0) => "Unable to open file: ${arg0}";
 
   static String m50(count) =>
-      "${Intl.plural(count, one: 'second', other: 'seconds')}";
+      "${Intl.plural(count, one: 'day', other: 'days')}";
 
   static String m51(count) =>
+      "${Intl.plural(count, one: 'hour', other: 'hours')}";
+
+  static String m52(count) =>
+      "${Intl.plural(count, one: 'minute', other: 'minutes')}";
+
+  static String m53(count) =>
+      "${Intl.plural(count, one: 'second', other: 'seconds')}";
+
+  static String m54(count) =>
       "${Intl.plural(count, one: 'week', other: 'weeks')}";
 
-  static String m52(arg0) =>
+  static String m55(arg0) =>
       "The current version (${arg0}) is no longer available!\nPlease click \"Update\" below to update to the latest version.";
 
-  static String m53(arg0) => "value now ${arg0}";
+  static String m56(arg0) => "value now ${arg0}";
 
-  static String m54(arg0) => "value then ${arg0}";
+  static String m57(arg0) => "value then ${arg0}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -370,14 +377,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteTheCircle": m14,
     "deletedThisMessage": m15,
     "deposit": MessageLookupByLibrary.simpleMessage("Deposit"),
+    "depositAttention": MessageLookupByLibrary.simpleMessage(
+      "Please try a small amount for the first deposit.",
+    ),
+    "depositConfirmation": m16,
+    "depositDust": m17,
     "depositHash": MessageLookupByLibrary.simpleMessage("Deposit Hash"),
+    "depositMemoNotice": MessageLookupByLibrary.simpleMessage(
+      "Memo is required, or you will lose your coins.",
+    ),
+    "depositToken": m18,
     "developer": MessageLookupByLibrary.simpleMessage("Developer"),
     "deviceTransferFailed": MessageLookupByLibrary.simpleMessage(
       "Transfer failed",
     ),
-    "disableDisappearingMessage": m16,
+    "disableDisappearingMessage": m19,
     "disabled": MessageLookupByLibrary.simpleMessage("Disabled"),
-    "disappearingCustomTimeMaxWarning": m17,
+    "disappearingCustomTimeMaxWarning": m20,
     "disappearingMessage": MessageLookupByLibrary.simpleMessage(
       "Disappearing Messages",
     ),
@@ -464,8 +480,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorInsufficientBalance": MessageLookupByLibrary.simpleMessage(
       "ERROR 20117: Insufficient balance",
     ),
-    "errorInsufficientTransactionFeeWithAmount": m18,
-    "errorInvalidAddress": m19,
+    "errorInsufficientTransactionFeeWithAmount": m21,
+    "errorInvalidAddress": m22,
     "errorInvalidAddressPlain": MessageLookupByLibrary.simpleMessage(
       "ERROR 30102: Invalid address format.",
     ),
@@ -499,7 +515,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorNumberReachedLimit": MessageLookupByLibrary.simpleMessage(
       "ERROR 20132: The number has reached the limit.",
     ),
-    "errorOldVersion": m20,
+    "errorOldVersion": m23,
     "errorOpenLocation": MessageLookupByLibrary.simpleMessage(
       "Can\'t find a map app",
     ),
@@ -524,11 +540,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorPinIncorrect": MessageLookupByLibrary.simpleMessage(
       "ERROR 20119: PIN incorrect",
     ),
-    "errorPinIncorrectWithTimes": m21,
+    "errorPinIncorrectWithTimes": m24,
     "errorRecaptchaIsInvalid": MessageLookupByLibrary.simpleMessage(
       "ERROR 10004: Recaptcha is invalid",
     ),
-    "errorServer5xxCode": m22,
+    "errorServer5xxCode": m25,
     "errorTooManyRequest": MessageLookupByLibrary.simpleMessage(
       "ERROR 429: Rate limit exceeded",
     ),
@@ -550,8 +566,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorUnableToOpenMedia": MessageLookupByLibrary.simpleMessage(
       "Can\'t find an app that can open this media.",
     ),
-    "errorUnknownWithCode": m23,
-    "errorUnknownWithMessage": m24,
+    "errorUnknownWithCode": m26,
+    "errorUnknownWithMessage": m27,
     "errorUploadAttachmentFailed": MessageLookupByLibrary.simpleMessage(
       "Failed to upload message attachment",
     ),
@@ -605,16 +621,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "groupName": MessageLookupByLibrary.simpleMessage("Group Name"),
     "groupParticipants": MessageLookupByLibrary.simpleMessage("Participants"),
-    "groupPopMenuMessage": m25,
-    "groupPopMenuRemove": m26,
+    "groupPopMenuMessage": m28,
+    "groupPopMenuRemove": m29,
     "groups": MessageLookupByLibrary.simpleMessage("Groups"),
     "groupsInCommon": MessageLookupByLibrary.simpleMessage("Groups in Common"),
     "hash": MessageLookupByLibrary.simpleMessage("HASH"),
     "help": MessageLookupByLibrary.simpleMessage("Help"),
     "helpCenter": MessageLookupByLibrary.simpleMessage("Help Center"),
+    "hiddenAssets": MessageLookupByLibrary.simpleMessage("Hidden Assets"),
+    "hide": MessageLookupByLibrary.simpleMessage("Hide"),
     "hideMixin": MessageLookupByLibrary.simpleMessage("Hide Mixin"),
     "host": MessageLookupByLibrary.simpleMessage("Host"),
-    "hour": m27,
+    "hour": m30,
     "howAreYou": MessageLookupByLibrary.simpleMessage("Hi, how are you?"),
     "iAmGood": MessageLookupByLibrary.simpleMessage("I’m good."),
     "id": MessageLookupByLibrary.simpleMessage("ID"),
@@ -635,10 +653,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Invite to Group via Link",
     ),
     "joinGroupWithPlus": MessageLookupByLibrary.simpleMessage("+ Join group"),
-    "joinedIn": m28,
-    "landingDeleteContent": m29,
-    "landingInvitationDialogContent": m30,
-    "landingValidationTitle": m31,
+    "joinedIn": m31,
+    "landingDeleteContent": m32,
+    "landingInvitationDialogContent": m33,
+    "landingValidationTitle": m34,
     "learnMore": MessageLookupByLibrary.simpleMessage("Learn More"),
     "less": MessageLookupByLibrary.simpleMessage("less"),
     "light": MessageLookupByLibrary.simpleMessage("Light"),
@@ -682,7 +700,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "messages": MessageLookupByLibrary.simpleMessage("Messages"),
     "minimize": MessageLookupByLibrary.simpleMessage("Minimize"),
-    "minute": m32,
+    "minute": m35,
     "mixinMessengerDesktop": MessageLookupByLibrary.simpleMessage(
       "Mixin Messenger Desktop",
     ),
@@ -691,7 +709,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Multisig Transaction",
     ),
     "mute": MessageLookupByLibrary.simpleMessage("Mute"),
-    "myMixinId": m33,
+    "myMixinId": m36,
     "myStickers": MessageLookupByLibrary.simpleMessage("My Stickers"),
     "na": MessageLookupByLibrary.simpleMessage("N/A"),
     "name": MessageLookupByLibrary.simpleMessage("Name"),
@@ -702,7 +720,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "newVersionAvailable": MessageLookupByLibrary.simpleMessage(
       "New version available",
     ),
-    "newVersionDescription": m34,
+    "newVersionDescription": m37,
     "next": MessageLookupByLibrary.simpleMessage("Next"),
     "nextConversation": MessageLookupByLibrary.simpleMessage(
       "Next conversation",
@@ -711,6 +729,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "noCamera": MessageLookupByLibrary.simpleMessage("No camera"),
     "noData": MessageLookupByLibrary.simpleMessage("No Data"),
     "noFiles": MessageLookupByLibrary.simpleMessage("NO FILES"),
+    "noHiddenAssets": MessageLookupByLibrary.simpleMessage("No hidden assets"),
     "noLinks": MessageLookupByLibrary.simpleMessage("NO LINKS"),
     "noMedia": MessageLookupByLibrary.simpleMessage("NO MEDIA"),
     "noNetworkConnection": MessageLookupByLibrary.simpleMessage(
@@ -718,6 +737,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "noPosts": MessageLookupByLibrary.simpleMessage("NO POSTS"),
     "noResults": MessageLookupByLibrary.simpleMessage("NO RESULTS"),
+    "noTransactions": MessageLookupByLibrary.simpleMessage("No transactions"),
     "notFound": MessageLookupByLibrary.simpleMessage("Not found"),
     "notSupportBiometric": MessageLookupByLibrary.simpleMessage(
       "This device does not support biometric authentication",
@@ -729,7 +749,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Notifications are disabled. Please go to Notification Settings to turn them on.",
     ),
     "notifications": MessageLookupByLibrary.simpleMessage("Notifications"),
-    "nowAnAddmin": m35,
+    "nowAnAddmin": m38,
     "objects": MessageLookupByLibrary.simpleMessage("Objects"),
     "oneByOneForward": MessageLookupByLibrary.simpleMessage(
       "One-by-One Forward",
@@ -739,19 +759,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "open": MessageLookupByLibrary.simpleMessage("Open"),
     "openHomePage": MessageLookupByLibrary.simpleMessage("Open Homepage"),
     "openInBrowser": MessageLookupByLibrary.simpleMessage("Open in Browser"),
-    "openLink": m36,
+    "openLink": m39,
     "openLogDirectory": MessageLookupByLibrary.simpleMessage(
       "Open Log Directory",
     ),
     "openingBalance": MessageLookupByLibrary.simpleMessage("Opening Balance"),
     "originalImage": MessageLookupByLibrary.simpleMessage("Original"),
     "owner": MessageLookupByLibrary.simpleMessage("Owner"),
-    "participantsCount": m37,
+    "participantsCount": m40,
     "passcodeIncorrect": MessageLookupByLibrary.simpleMessage(
       "Passcode incorrect",
     ),
     "password": MessageLookupByLibrary.simpleMessage("Password"),
-    "pendingConfirmation": m38,
+    "pendingConfirmation": m41,
     "phoneNumber": MessageLookupByLibrary.simpleMessage("Phone Number"),
     "photos": MessageLookupByLibrary.simpleMessage("Photos"),
     "pickAConversation": MessageLookupByLibrary.simpleMessage(
@@ -761,7 +781,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Pictures & Videos",
     ),
     "pinTitle": MessageLookupByLibrary.simpleMessage("Pin"),
-    "pinnedMessageTitle": m39,
+    "pinnedMessageTitle": m42,
     "port": MessageLookupByLibrary.simpleMessage("Port"),
     "post": MessageLookupByLibrary.simpleMessage("Post"),
     "preferences": MessageLookupByLibrary.simpleMessage("Preferences"),
@@ -802,7 +822,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Send the conversation log to developers?",
     ),
     "resendCode": MessageLookupByLibrary.simpleMessage("Resend code"),
-    "resendCodeIn": m40,
+    "resendCodeIn": m43,
     "reset": MessageLookupByLibrary.simpleMessage("Reset"),
     "resetLink": MessageLookupByLibrary.simpleMessage("Reset Link"),
     "restoreChat": MessageLookupByLibrary.simpleMessage("Restore Chat"),
@@ -837,10 +857,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchEmpty": MessageLookupByLibrary.simpleMessage(
       "No chats, contacts or messages found.",
     ),
+    "searchPlaceholderAsset": MessageLookupByLibrary.simpleMessage(
+      "Name, Symbol",
+    ),
     "searchPlaceholderNumber": MessageLookupByLibrary.simpleMessage(
       "Search Mixin ID or phone number:",
     ),
-    "searchRelatedMessage": m41,
+    "searchRelatedMessage": m44,
     "searchUnread": MessageLookupByLibrary.simpleMessage("Search Unread"),
     "secretUrl": MessageLookupByLibrary.simpleMessage(
       "https://mixin.one/pages/1000007",
@@ -860,7 +883,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Send Without Sound",
     ),
     "set": MessageLookupByLibrary.simpleMessage("Set"),
-    "setDisappearingMessageTimeTo": m42,
+    "setDisappearingMessageTimeTo": m45,
     "setPasscodeDesc": MessageLookupByLibrary.simpleMessage(
       "Set a passcode to unlock Mixin Messenger",
     ),
@@ -870,7 +893,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "settingBackupTips": MessageLookupByLibrary.simpleMessage(
       "Back up your chat history to iCloud. If you lose your iPhone or switch to a new one, you can restore your chat history when you reinstall Mixin Messenger. Messages you back up are not protected by Mixin Messenger end-to-end encryption while in iCloud.",
     ),
-    "settingDeleteAccountPinContent": m43,
+    "settingDeleteAccountPinContent": m46,
     "settingDeleteAccountUrl": MessageLookupByLibrary.simpleMessage(
       "https://support.mixin.one/en/article/how-to-delete-my-account-19fkagl",
     ),
@@ -879,8 +902,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "shareContact": MessageLookupByLibrary.simpleMessage("Share Contact"),
     "shareError": MessageLookupByLibrary.simpleMessage("Share error."),
     "shareLink": MessageLookupByLibrary.simpleMessage("Share Link"),
-    "shareMessageDescription": m44,
-    "shareMessageDescriptionEmpty": m45,
+    "shareMessageDescription": m47,
+    "shareMessageDescriptionEmpty": m48,
     "sharedMedia": MessageLookupByLibrary.simpleMessage("Shared Media"),
     "show": MessageLookupByLibrary.simpleMessage("Show"),
     "showAvatar": MessageLookupByLibrary.simpleMessage("Show avatar"),
@@ -935,6 +958,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "to": MessageLookupByLibrary.simpleMessage("To"),
     "today": MessageLookupByLibrary.simpleMessage("Today"),
     "toggleChatInfo": MessageLookupByLibrary.simpleMessage("Toggle chat info"),
+    "totalBalance": MessageLookupByLibrary.simpleMessage("Total Balance"),
     "trace": MessageLookupByLibrary.simpleMessage("Trace"),
     "transactionHash": MessageLookupByLibrary.simpleMessage("Transaction Hash"),
     "transactionId": MessageLookupByLibrary.simpleMessage("Transaction Id"),
@@ -959,13 +983,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "travelAndPlaces": MessageLookupByLibrary.simpleMessage("Travel & Places"),
     "typeMessage": MessageLookupByLibrary.simpleMessage("Type message"),
-    "unableToOpenFile": m46,
+    "unableToOpenFile": m49,
     "unblock": MessageLookupByLibrary.simpleMessage("Unblock"),
-    "unitDay": m47,
-    "unitHour": m48,
-    "unitMinute": m49,
-    "unitSecond": m50,
-    "unitWeek": m51,
+    "unitDay": m50,
+    "unitHour": m51,
+    "unitMinute": m52,
+    "unitSecond": m53,
+    "unitWeek": m54,
     "unknowError": MessageLookupByLibrary.simpleMessage("Unknow error"),
     "unlockMixinMessenger": MessageLookupByLibrary.simpleMessage(
       "Unlock Mixin Messenger",
@@ -983,7 +1007,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unreadMessages": MessageLookupByLibrary.simpleMessage("Unread messages"),
     "updateMixin": MessageLookupByLibrary.simpleMessage("Update Mixin"),
-    "updateMixinDescription": m52,
+    "updateMixinDescription": m55,
     "upgrade": MessageLookupByLibrary.simpleMessage("Upgrade"),
     "upgrading": MessageLookupByLibrary.simpleMessage("Upgrading"),
     "useBiometric": MessageLookupByLibrary.simpleMessage("Use Biometric"),
@@ -992,8 +1016,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "userNotFound": MessageLookupByLibrary.simpleMessage("User not found"),
     "username": MessageLookupByLibrary.simpleMessage("Username"),
-    "valueNow": m53,
-    "valueThen": m54,
+    "valueNow": m56,
+    "valueThen": m57,
     "verifyPin": MessageLookupByLibrary.simpleMessage("Verify PIN"),
     "video": MessageLookupByLibrary.simpleMessage("Video"),
     "videos": MessageLookupByLibrary.simpleMessage("Videos"),
@@ -1003,6 +1027,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "waitingOtherDeviceConnection": MessageLookupByLibrary.simpleMessage(
       "Waiting for the other device to connect.",
     ),
+    "wallet": MessageLookupByLibrary.simpleMessage("Wallet"),
     "webview2RuntimeInstallDescription": MessageLookupByLibrary.simpleMessage(
       "The device has not installed the WebView2 Runtime component. Please download and install WebView2 Runtime first.",
     ),
