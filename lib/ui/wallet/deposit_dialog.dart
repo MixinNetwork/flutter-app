@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 import '../../account/deposit_entry.dart';
@@ -26,31 +25,26 @@ Future<void> showDepositDialog(BuildContext context, String assetId) =>
     );
 
 class _DepositDialog extends HookConsumerWidget {
-  const _DepositDialog({required this.assetId});
+  const new({required this.assetId});
 
   final String assetId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final token = ref.watch(walletTokenProvider(assetId)).valueOrNull;
-    final retry = useState(0);
     final client = context.accountServer.client;
     final chainId = token?.chainId;
     final entry = useMemoizedFuture<SafeDepositEntry?>(
-      () async {
-        if (chainId == null) return null;
-        final entry = await fetchDepositEntry(
-          client,
-          chainId: chainId,
-          assetId: assetId,
-        );
-        // An entry without a valid signature can be an address of someone
-        // else, so it is an error, not an empty result.
-        if (entry == null) throw ToastError.builder((c) => c.l10n.failed);
-        return entry;
-      },
+      () => chainId == null
+          ? Future.value()
+          : fetchDepositEntryRetrying(
+              client,
+              chainId: chainId,
+              assetId: assetId,
+              isActive: () => context.mounted,
+            ),
       null,
-      keys: [chainId, retry.value],
+      keys: [chainId],
     );
 
     final data = entry.data;
@@ -96,7 +90,6 @@ class _DepositDialog extends HookConsumerWidget {
                       warning: context.l10n.depositMemoNotice,
                       token: token,
                       error: null,
-                      onRetry: null,
                     ),
                   ],
                   _EntryCard(
@@ -104,7 +97,6 @@ class _DepositDialog extends HookConsumerWidget {
                     value: data?.destination,
                     token: token,
                     error: error,
-                    onRetry: () => retry.value++,
                   ),
                   if (token != null) _Notes(token: token),
                 ],
@@ -121,12 +113,11 @@ class _DepositDialog extends HookConsumerWidget {
 /// value, the QR code with the token icon, and the copy action. Its size
 /// does not change when the value loads.
 class _EntryCard extends StatelessWidget {
-  const _EntryCard({
+  const new({
     required this.label,
     required this.value,
     required this.token,
     required this.error,
-    required this.onRetry,
     this.warning,
   });
 
@@ -135,7 +126,6 @@ class _EntryCard extends StatelessWidget {
   final String? warning;
   final WalletTokenItem? token;
   final Object? error;
-  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -268,26 +258,16 @@ class _EntryCard extends StatelessWidget {
                           ],
                         )
                       : error != null
-                      ? Column(
+                      ? Center(
                           key: const ValueKey('error'),
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              ToastError.errorToString(context, error),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: context.theme.red,
-                                fontSize: 14,
-                              ),
+                          child: Text(
+                            ToastError.errorToString(context, error),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: context.theme.red,
+                              fontSize: 14,
                             ),
-                            if (!_isDepositSuspended(error)) ...[
-                              const SizedBox(height: 12),
-                              MixinButton(
-                                onTap: onRetry,
-                                child: Text(context.l10n.retry),
-                              ),
-                            ],
-                          ],
+                          ),
                         )
                       : const Center(
                           key: ValueKey('loading'),
@@ -308,7 +288,7 @@ class _EntryCard extends StatelessWidget {
 }
 
 class _Notes extends StatelessWidget {
-  const _Notes({required this.token});
+  const new({required this.token});
 
   final WalletTokenItem token;
 
@@ -345,9 +325,3 @@ class _Notes extends StatelessWidget {
     );
   }
 }
-
-/// The server answers 202 with code 10104 while it cannot give a deposit
-/// address for the chain. iOS shows the deposit as suspended, and a retry
-/// gets the same answer.
-bool _isDepositSuspended(Object error) =>
-    error is MixinApiError && (error.error as MixinError?)?.code == 10104;
