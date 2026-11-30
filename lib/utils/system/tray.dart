@@ -1,20 +1,21 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nativeapi/nativeapi.dart' as nativeapi;
 import 'package:path/path.dart' as p;
-import 'package:system_tray/system_tray.dart';
 
 import '../../constants/resources.dart';
 import '../extension/extension.dart';
 import '../logger.dart';
 import 'main_window.dart';
 
-final SystemTray _systemTray = SystemTray();
-
 final _enableTray = Platform.isWindows;
+
+nativeapi.TrayIcon? _trayIcon;
+nativeapi.MenuItem? _showMenuItem;
+nativeapi.MenuItem? _exitMenuItem;
 
 class SystemTrayWidget extends HookConsumerWidget {
   const SystemTrayWidget({required this.child, super.key});
@@ -30,69 +31,95 @@ class SystemTrayWidget extends HookConsumerWidget {
       if (!_enableTray) {
         return;
       }
-      _initSystemTray();
+      _initSystemTray(showLabel: show, exitLabel: exitStr);
     });
 
     useEffect(() {
       if (!_enableTray) {
-        return;
+        return null;
       }
-      _systemTray.setContextMenu([
-        MenuItem(label: show, onClicked: showMainWindow),
-        MenuSeparator(),
-        MenuItem(
-          label: exitStr,
-          onClicked: () {
-            exit(0);
-          },
-        ),
-      ]);
+      _showMenuItem?.label = show;
+      _exitMenuItem?.label = exitStr;
+      return null;
     }, [show, exitStr]);
 
     return child;
   }
 }
 
-Future<void> _initSystemTray() async {
-  String path;
-  if (Platform.isWindows) {
-    path = p.joinAll([
-      p.dirname(Platform.resolvedExecutable),
-      'data/flutter_assets',
-      Resources.assetsImagesNotifyIconIco,
-    ]);
-  } else if (Platform.isMacOS) {
-    path = p.joinAll(['AppIcon']);
-  } else if (Platform.isLinux) {
-    path = p.joinAll([
-      p.dirname(Platform.resolvedExecutable),
-      'data/flutter_assets',
-      Resources.assetsIconsWindowsAppIconPng,
-    ]);
-  } else {
-    assert(false, 'can not init tray icon path.');
+void _initSystemTray({required String showLabel, required String exitLabel}) {
+  if (_trayIcon != null) {
     return;
   }
 
-  // We first init the systray menu and then add the menu entries
-  unawaited(
-    _systemTray.initSystemTray(
-      title: 'Mixin',
-      iconPath: path,
-      toolTip: 'Mixin',
-    ),
-  );
+  final trayIcon = nativeapi.TrayIcon.create();
+  if (trayIcon == null) {
+    w('Failed to create system tray icon');
+    return;
+  }
 
-  // handle system tray event
-  _systemTray.registerSystemTrayEventHandler((eventName) {
-    d('eventName: $eventName');
-    switch (eventName) {
-      case 'leftMouseUp':
+  final assetsDir = p.join(
+    p.dirname(Platform.resolvedExecutable),
+    'data',
+    'flutter_assets',
+  );
+  final icoPath = p.join(assetsDir, Resources.assetsImagesNotifyIconIco);
+  final pngPath = p.join(assetsDir, Resources.assetsIconsWindowsAppIconPng);
+  final icon =
+      nativeapi.Image.fromFile(icoPath) ?? nativeapi.Image.fromFile(pngPath);
+  if (icon != null) {
+    trayIcon.icon = icon;
+  } else {
+    w('Failed to load tray icon from $icoPath or $pngPath');
+  }
+
+  final menu = nativeapi.Menu.create();
+  if (menu != null) {
+    final showItem = nativeapi.MenuItem.createWithLabelAndType(
+      showLabel,
+      nativeapi.MenuItemType.normal,
+    );
+    showItem?.addListener((event) {
+      if (event is nativeapi.MenuItemClickedEvent) {
         showMainWindow();
-      case 'rightMouseUp':
-        _systemTray.popUpContextMenu();
-      default:
-        break;
+      }
+    });
+
+    final exitItem = nativeapi.MenuItem.createWithLabelAndType(
+      exitLabel,
+      nativeapi.MenuItemType.normal,
+    );
+    exitItem?.addListener((event) {
+      if (event is nativeapi.MenuItemClickedEvent) {
+        exit(0);
+      }
+    });
+
+    if (showItem != null) {
+      menu.addItem(showItem);
     }
-  });
+    menu.addSeparator();
+    if (exitItem != null) {
+      menu.addItem(exitItem);
+    }
+
+    trayIcon
+      ..setContextMenu(menu)
+      ..setContextMenuTrigger(nativeapi.ContextMenuTrigger.rightClicked);
+
+    _showMenuItem = showItem;
+    _exitMenuItem = exitItem;
+  }
+
+  trayIcon
+    ..setTooltip('Mixin')
+    ..addListener((event) {
+      d('tray icon event: $event');
+      if (event is nativeapi.TrayIconClickedEvent) {
+        showMainWindow();
+      }
+    })
+    ..setVisible(true);
+
+  _trayIcon = trayIcon;
 }

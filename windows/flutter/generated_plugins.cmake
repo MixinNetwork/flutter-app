@@ -13,7 +13,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   protocol_handler_windows
   sqlite3_flutter_libs
   super_native_extensions
-  system_tray
   url_launcher_windows
   win_toast
   window_size
