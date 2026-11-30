@@ -53,7 +53,7 @@ dependencies:
   rhttp: ^0.18.0
   drift: ^2.34.3
   sqlite3_flutter_libs: ^0.5.41
-  ecache: ^2.2.0
+  ecache: ^2.3.0
   ed25519_edwards: ^0.3.2
   emojis: ^3.2.0
   equatable: ^2.0.8
