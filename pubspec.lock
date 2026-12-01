@@ -458,10 +458,10 @@ packages:
     dependency: "direct main"
     description:
       name: ecache
-      sha256: "82255e245d26bcaf646309f605c8b119d36843df37bc49d414091c73a3292b66"
+      sha256: f164acaae3032d93f391224188666f0c3fc5c24d8fc932d0cbd03b238b5d9580
       url: "https://pub.dev"
     source: hosted
-    version: "2.2.0"
+    version: "2.3.0"
   ed25519_edwards:
     dependency: "direct main"
     description:
