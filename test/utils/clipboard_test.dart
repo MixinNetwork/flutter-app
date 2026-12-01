@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_app/utils/system/clipboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -52,6 +54,126 @@ void main() {
         ),
         isNull,
       );
+    });
+  });
+
+  group('pastedImageData', () {
+    Future<Uint8List?> failIfInvoked(Uint8List bytes) async =>
+        throw StateError('conversion must not run for non-BMP data');
+
+    Uint8List bytes(List<int> magic) =>
+        Uint8List.fromList([...magic, ...List.filled(32, 0)]);
+
+    test('GIF bytes are kept with a .gif extension', () async {
+      final gif = bytes([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]);
+      final result = await pastedImageData(
+        gif,
+        windows: true,
+        convertBmpToPng: failIfInvoked,
+      );
+      expect(result!.$1, same(gif));
+      expect(result.$2, '.gif');
+    });
+
+    test('WebP bytes are kept with a .webp extension', () async {
+      final webp = bytes([
+        0x52,
+        0x49,
+        0x46,
+        0x46,
+        0,
+        0,
+        0,
+        0,
+        0x57,
+        0x45,
+        0x42,
+        0x50,
+      ]);
+      final result = await pastedImageData(
+        webp,
+        windows: true,
+        convertBmpToPng: failIfInvoked,
+      );
+      expect(result!.$1, same(webp));
+      expect(result.$2, '.webp');
+    });
+
+    test('JPEG bytes are kept with a .jpg extension', () async {
+      final jpeg = bytes([0xff, 0xd8, 0xff, 0xe0]);
+      final result = await pastedImageData(
+        jpeg,
+        windows: true,
+        convertBmpToPng: failIfInvoked,
+      );
+      expect(result!.$1, same(jpeg));
+      expect(result.$2, '.jpg');
+    });
+
+    test('PNG bytes are kept with a .png extension', () async {
+      final png = bytes([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      final result = await pastedImageData(
+        png,
+        windows: true,
+        convertBmpToPng: failIfInvoked,
+      );
+      expect(result!.$1, same(png));
+      expect(result.$2, '.png');
+    });
+
+    test('BMP bytes are converted to PNG on Windows', () async {
+      final bmp = bytes([0x42, 0x4d]);
+      final converted = Uint8List.fromList([1, 2, 3]);
+      var convertCalled = false;
+      final result = await pastedImageData(
+        bmp,
+        windows: true,
+        convertBmpToPng: (bytes) async {
+          convertCalled = true;
+          return converted;
+        },
+      );
+      expect(convertCalled, isTrue);
+      expect(result!.$1, same(converted));
+      expect(result.$2, '.png');
+    });
+
+    test('BMP bytes pass through as .bmp off Windows', () async {
+      final bmp = bytes([0x42, 0x4d]);
+      final result = await pastedImageData(
+        bmp,
+        windows: false,
+        convertBmpToPng: failIfInvoked,
+      );
+      expect(result!.$1, same(bmp));
+      expect(result.$2, '.bmp');
+    });
+
+    test('unknown or non-image bytes fall back to .png', () async {
+      for (final magic in [
+        [0, 1, 2, 3], // unknown
+        [0x25, 0x50, 0x44, 0x46], // PDF
+        [0x50, 0x4b, 0x03, 0x04], // zip
+      ]) {
+        final data = bytes(magic);
+        final result = await pastedImageData(
+          data,
+          windows: true,
+          convertBmpToPng: failIfInvoked,
+        );
+        expect(result!.$1, same(data));
+        expect(result.$2, '.png');
+      }
+    });
+
+    test('conversion failure drops the image', () async {
+      final bmp = bytes([0x42, 0x4d]);
+      final result = await pastedImageData(
+        bmp,
+        windows: true,
+        convertBmpToPng: (bytes) async => null,
+      );
+      expect(result, isNull);
     });
   });
 }

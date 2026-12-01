@@ -114,6 +114,7 @@ void main() {
       final files = await _paste({'com.compuserve.gif': gif});
 
       expect(files, hasLength(1));
+      expect(files.single.path, endsWith('.gif'));
       expect(await _bounded(files.single.readAsBytes()), orderedEquals(gif));
     },
     skip: skip,
