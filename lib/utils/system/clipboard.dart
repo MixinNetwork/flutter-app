@@ -10,6 +10,27 @@ import 'package:super_clipboard/super_clipboard.dart';
 import '../../widgets/toast.dart';
 import '../file.dart';
 
+@visibleForTesting
+String? clipboardFilePath(Uri uri, {required bool windows}) {
+  if (!uri.isScheme('file')) return null;
+  try {
+    if (windows) {
+      return uri.toFilePath(windows: true);
+    }
+    final host = uri.host;
+    if (host.isEmpty || host.toLowerCase() == 'localhost') {
+      return uri.replace(host: '').toFilePath(windows: false);
+    }
+    return null;
+  } on FormatException {
+    return null;
+    // toFilePath throws UnsupportedError for a query, a fragment or a host.
+    // ignore: avoid_catching_errors
+  } on UnsupportedError {
+    return null;
+  }
+}
+
 Future<Iterable<File>> getClipboardFiles() async {
   final reader = await SystemClipboard.instance?.read();
 
@@ -29,7 +50,8 @@ Future<Iterable<File>> getClipboardFiles() async {
       );
 
       final files = uris.nonNulls
-          .map((e) => e.toFilePath(windows: Platform.isWindows))
+          .map((e) => clipboardFilePath(e, windows: Platform.isWindows))
+          .nonNulls
           .map(File.new)
           .where((element) => element.existsSync());
       if (files.isNotEmpty) return files;
@@ -97,14 +119,19 @@ Future<void> copyFile(String? filePath) async {
 extension _ReadValue on DataReader {
   Future<Uint8List?>? readFile(FileFormat format) {
     final c = Completer<Uint8List?>();
-    final progress = getFile(format, (file) async {
-      try {
-        final all = await file.readAll();
-        c.complete(all);
-      } catch (e) {
-        c.completeError(e);
-      }
-    }, onError: c.completeError);
+    final progress = getFile(
+      format,
+      (file) async {
+        try {
+          final all = await file.readAll();
+          c.complete(all);
+        } catch (e) {
+          c.completeError(e);
+        }
+      },
+      onError: c.completeError,
+      synthesizeFilesFromURIs: false,
+    );
     if (progress == null) {
       c.complete(null);
     }
