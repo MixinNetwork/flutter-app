@@ -17,6 +17,11 @@ if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
 fi
 
+# Cargokit builds the Rust plugins in parallel, and each one adds the target it
+# needs; concurrent rustup downloads of the same component race on the same
+# file. Add the targets once here so the builds find them installed.
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
 flutter --version
 flutter precache --macos
 flutter pub get
