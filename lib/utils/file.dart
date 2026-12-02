@@ -141,17 +141,21 @@ enum TempFileType {
   final String suffix;
 }
 
-Future<String> generateTempFilePath(TempFileType type) async {
+Future<String> generateTempFilePath(TempFileType type, {String? suffix}) async {
   final tempDir = await getTemporaryDirectory();
   return p.join(
     tempDir.path,
-    '${type.prefix}_${const Uuid().v4()}${type.suffix}',
+    '${type.prefix}_${const Uuid().v4()}${suffix ?? type.suffix}',
   );
 }
 
-Future<File?> saveBytesToTempFile(Uint8List bytes, TempFileType type) async {
+Future<File?> saveBytesToTempFile(
+  Uint8List bytes,
+  TempFileType type, {
+  String? suffix,
+}) async {
   try {
-    final file = File(await generateTempFilePath(type));
+    final file = File(await generateTempFilePath(type, suffix: suffix));
     if (file.existsSync()) {
       await file.delete();
     }

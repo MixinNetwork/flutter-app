@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:drift/drift.dart';
+import 'package:mime/mime.dart';
 import 'package:mixin_logger/mixin_logger.dart';
 import 'package:super_clipboard/super_clipboard.dart';
 
@@ -28,6 +30,47 @@ String? clipboardFilePath(Uri uri, {required bool windows}) {
     // ignore: avoid_catching_errors
   } on UnsupportedError {
     return null;
+  }
+}
+
+bool _isBmp(Uint8List bytes) =>
+    bytes.length > 2 && bytes[0] == 0x42 && bytes[1] == 0x4d;
+
+// The Windows clipboard plugin already exposes DIB/DIBV5 as PNG.
+@visibleForTesting
+Future<(Uint8List, String)?> pastedImageData(
+  Uint8List bytes, {
+  required bool windows,
+  required Future<Uint8List?> Function(Uint8List bytes) convertBmpToPng,
+}) async {
+  if (_isBmp(bytes)) {
+    if (!windows) return (bytes, '.bmp');
+    final png = await convertBmpToPng(bytes);
+    if (png == null) return null;
+    return (png, '.png');
+  }
+  final mimeType = lookupMimeType('', headerBytes: bytes);
+  // An image-advertised item can carry non-image bytes; only pass through
+  // the extensions of formats the clipboard readers ask for.
+  final extension = switch (mimeType) {
+    'image/jpeg' ||
+    'image/png' ||
+    'image/gif' ||
+    'image/webp' => extensionFromMime(mimeType!),
+    _ => null,
+  };
+  if (extension == null) return (bytes, '.png');
+  return (bytes, '.$extension');
+}
+
+Future<Uint8List?> _decodeToPng(Uint8List bytes) async {
+  final image = await decodeImageFromList(bytes);
+  try {
+    final data = await image.toByteData(format: ImageByteFormat.png);
+    if (data == null) return null;
+    return Uint8List.sublistView(data);
+  } finally {
+    image.dispose();
   }
 }
 
@@ -78,17 +121,21 @@ Future<Iterable<File>> getClipboardFiles() async {
         .map((item) async {
           final (reader, formats) = item;
 
-          var imageBytes = await reader.readFile(formats.firstOrNull!);
+          final imageBytes = await reader.readFile(formats.firstOrNull!);
           if (imageBytes == null) return null;
 
-          if (Platform.isWindows) {
-            final image = await decodeImageFromList(imageBytes);
-            final data = await image.toByteData(format: ImageByteFormat.png);
-            if (data == null) return null;
-            imageBytes = Uint8List.view(data.buffer);
-          }
+          final data = await pastedImageData(
+            imageBytes,
+            windows: Platform.isWindows,
+            convertBmpToPng: _decodeToPng,
+          );
+          if (data == null) return null;
 
-          return saveBytesToTempFile(imageBytes, TempFileType.pasteboardImage);
+          return saveBytesToTempFile(
+            data.$1,
+            TempFileType.pasteboardImage,
+            suffix: data.$2,
+          );
         }),
   );
 
