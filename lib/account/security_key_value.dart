@@ -38,7 +38,12 @@ class SecurityKeyValue extends HiveKeyValue {
         await super.init(identityNumber);
         final session = _session ??= _SecuritySession(box);
         final plain = session.box.get(_plainPasscode);
-        if (plain is String) await session.setPasscode(plain);
+        if (plain is String) {
+          await session.setPasscode(plain);
+        } else if (session.box.containsKey(_plainPasscode)) {
+          // Earlier versions turned the passcode off by writing null here.
+          await session.box.delete(_plainPasscode);
+        }
         // Hive appends to its file, so a deleted value stays until it compacts.
         // Every start does this, also after a run that stopped before it did.
         await session.compact();
@@ -86,14 +91,16 @@ class SecurityKeyValue extends HiveKeyValue {
 
   set biometric(bool value) => box.put(_biometric, value);
 
-  // Also true while a plain passcode waits for its replacement.
+  // Also true while a plain passcode waits for its replacement. Earlier
+  // versions turned the passcode off by writing null under the plain key, so
+  // its value is checked, not the key.
   // Signing out closes the box while the lock screen guard is mounted.
   bool get hasPasscode {
     final session = _session;
     return session != null &&
         session.box.isOpen &&
-        (session.box.containsKey(_passcodeVerifier) ||
-            session.box.containsKey(_plainPasscode));
+        (session.box.get(_passcodeVerifier) is String ||
+            session.box.get(_plainPasscode) is String);
   }
 
   // must be return non-null value

@@ -67,6 +67,22 @@ void main() {
     expect(diskContains(_code), isFalse);
   });
 
+  test('a passcode turned off by an earlier version does not lock', () async {
+    // Turning the passcode off wrote null under the plain key.
+    final boxDirectory = boxFile().parent..createSync(recursive: true);
+    Hive.init(boxDirectory.path);
+    final old = await Hive.openBox<dynamic>('security_box');
+    await old.put('passcode', null);
+    await old.put('lockDuration', null);
+    await old.put('biometric', false);
+    await old.close();
+
+    await security.init(_identityNumber);
+
+    expect(security.hasPasscode, isFalse);
+    expect(await security.watchHasPasscode().first, isFalse);
+  });
+
   test('a run that stopped before compacting is cleaned up', () async {
     final boxDirectory = boxFile().parent..createSync(recursive: true);
     Hive.init(boxDirectory.path);
