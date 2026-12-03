@@ -158,9 +158,18 @@ void main() {
       (RequestOptions _) => ClientException('Connection lost'),
       DioExceptionType.unknown,
     ),
+    (
+      'server error',
+      (RequestOptions options) => DioException.badResponse(
+        statusCode: 500,
+        requestOptions: options,
+        response: Response(requestOptions: options, statusCode: 500),
+      ),
+      DioExceptionType.badResponse,
+    ),
   ]) {
     test(
-      'a transport failure during initial startup clears login ($description)',
+      'a request failure during initial startup clears login ($description)',
       () async {
         await initKeyValues('123');
         expect(PrivacyKeyValue.instance.hasPushSignalKeys, isFalse);

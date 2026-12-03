@@ -7,7 +7,6 @@ import 'package:cross_file/cross_file.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' show ClientException;
 import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart'
     show InvalidKeyException;
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
@@ -133,22 +132,13 @@ class AccountServer {
         _upgradeGate.require();
       }
       return;
-    } on DioException catch (e) {
-      if (e.response?.statusCode == authentication) return;
-      final isTransportError = switch (e.type) {
-        DioExceptionType.connectionError ||
-        DioExceptionType.connectionTimeout ||
-        DioExceptionType.sendTimeout ||
-        DioExceptionType.receiveTimeout ||
-        DioExceptionType.badCertificate => true,
-        DioExceptionType.unknown => e.error is ClientException,
-        _ => false,
-      };
-      if (!isRetry && isTransportError) await signOutAndClear();
-      rethrow;
-    } on InvalidKeyException catch (e, s) {
+    } catch (e, s) {
+      if (e is DioException && e.response?.statusCode == authentication) {
+        return;
+      }
       w('$e, $s');
-      await signOutAndClear();
+      // A Continue retry keeps the session so the user can try again.
+      if (!isRetry || e is InvalidKeyException) await signOutAndClear();
       rethrow;
     }
 
