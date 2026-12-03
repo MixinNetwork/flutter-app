@@ -11,6 +11,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_app/account/account_server.dart';
 import 'package:flutter_app/blaze/blaze.dart';
+import 'package:flutter_app/crypto/privacy_key_value.dart';
 import 'package:flutter_app/crypto/signal/signal_database.dart';
 import 'package:flutter_app/crypto/signal/signal_protocol.dart';
 import 'package:flutter_app/db/database.dart';
@@ -24,6 +25,7 @@ import 'package:flutter_app/utils/mixin_api_client.dart';
 import 'package:flutter_app/workers/isolate_event.dart';
 import 'package:flutter_app/workers/message_worker_isolate.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' show ClientException;
 import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart'
     show InvalidKeyException;
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
@@ -149,10 +151,52 @@ void main() {
     );
   });
 
+  for (final (description, failUpload, failureType) in [
+    ('Dio', _signalKeyConnectionError, DioExceptionType.connectionError),
+    (
+      'HTTP adapter',
+      (RequestOptions _) => ClientException('Connection lost'),
+      DioExceptionType.unknown,
+    ),
+  ]) {
+    test(
+      'a transport failure during initial startup clears login ($description)',
+      () async {
+        await initKeyValues('123');
+        expect(PrivacyKeyValue.instance.hasPushSignalKeys, isFalse);
+        await prepareSignalKeyUpload();
+        adapter.failNextSignalKeyUpload = failUpload;
+
+        DioExceptionType? failure;
+        try {
+          await initServer();
+        } on DioException catch (error) {
+          failure = error.type;
+        }
+
+        expect(adapter.signalKeyUploads, 1);
+        expect(
+          (
+            sessionId: auth.current?.account.sessionId,
+            logoutRequests: adapter.logoutRequests,
+            connectedState: server.connectedStateStream.valueOrNull,
+            failure: failure,
+          ),
+          (
+            sessionId: null,
+            logoutRequests: 1,
+            connectedState: null,
+            failure: failureType,
+          ),
+        );
+      },
+    );
+  }
+
   test('a transport failure during Continue keeps the clock error', () async {
     await prepareSignalKeyUpload();
     await initServer();
-    adapter.failNextSignalKeyUpload = true;
+    adapter.failNextSignalKeyUpload = _signalKeyConnectionError;
 
     await expectLater(
       server.reconnectBlaze(),
@@ -444,11 +488,17 @@ Future<void> _startTestWorker(IsolateInitParams params) async {
   Isolate.exit();
 }
 
+DioException _signalKeyConnectionError(RequestOptions options) =>
+    DioException.connectionError(
+      requestOptions: options,
+      reason: 'Connection lost',
+    );
+
 class _RevokedSessionAdapter implements HttpClientAdapter {
   int logoutRequests = 0;
   int signalKeyUploads = 0;
   bool acceptSignalKeys = false;
-  bool failNextSignalKeyUpload = false;
+  Exception Function(RequestOptions)? failNextSignalKeyUpload;
   bool respondWithHttp401 = false;
   int meRequests = 0;
   int stickerAlbumsRequests = 0;
@@ -468,12 +518,9 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
         options.method == 'POST' && options.path == '/signal/keys';
     if (isSignalKeyUpload) {
       signalKeyUploads++;
-      if (failNextSignalKeyUpload) {
-        failNextSignalKeyUpload = false;
-        throw DioException.connectionError(
-          requestOptions: options,
-          reason: 'Connection lost',
-        );
+      if (failNextSignalKeyUpload case final fail?) {
+        failNextSignalKeyUpload = null;
+        throw fail(options);
       }
       if (acceptSignalKeys) {
         return ResponseBody.fromString(

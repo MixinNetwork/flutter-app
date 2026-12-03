@@ -7,6 +7,7 @@ import 'package:cross_file/cross_file.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' show ClientException;
 import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart'
     show InvalidKeyException;
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
@@ -119,7 +120,7 @@ class AccountServer {
     await _finishInitialization();
   }
 
-  Future<void> _finishInitialization() async {
+  Future<void> _finishInitialization({bool isRetry = false}) async {
     if (!_canStartWorker) return;
 
     try {
@@ -133,8 +134,18 @@ class AccountServer {
       }
       return;
     } on DioException catch (e) {
-      if (e.response?.statusCode != authentication) rethrow;
-      return;
+      if (e.response?.statusCode == authentication) return;
+      final isTransportError = switch (e.type) {
+        DioExceptionType.connectionError ||
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.sendTimeout ||
+        DioExceptionType.receiveTimeout ||
+        DioExceptionType.badCertificate => true,
+        DioExceptionType.unknown => e.error is ClientException,
+        _ => false,
+      };
+      if (!isRetry && isTransportError) await signOutAndClear();
+      rethrow;
     } on InvalidKeyException catch (e, s) {
       w('$e, $s');
       await signOutAndClear();
@@ -301,9 +312,8 @@ class AccountServer {
   Future<void> reconnectBlaze() async {
     if (_isolateChannel == null &&
         connectedStateStream.valueOrNull == ConnectedState.hasLocalTimeError) {
-      await (_initializationRetry ??= _finishInitialization().whenComplete(
-        () => _initializationRetry = null,
-      ));
+      await (_initializationRetry ??= _finishInitialization(isRetry: true)
+          .whenComplete(() => _initializationRetry = null));
       return;
     }
     _sendEventToWorkerIsolate(MainIsolateEventType.reconnectBlaze);
