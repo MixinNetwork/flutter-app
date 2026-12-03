@@ -92,6 +92,7 @@ void main() {
   test(
     'HTTP authentication errors clear login without revoking again',
     () async {
+      adapter.serverTime = DateTime.now();
       await Future.wait([
         expectLater(
           server.client.accountApi.getMe(),
@@ -169,6 +170,15 @@ void main() {
 
   test('server clock skew does not clear login', () async {
     adapter.serverTime = DateTime.now().add(const Duration(minutes: 10));
+    await expectLater(
+      server.client.accountApi.getMe(),
+      throwsA(isA<MixinApiError>()),
+    );
+    expect(auth.signOutCount, 0);
+    expect(adapter.logoutRequests, 0);
+  });
+
+  test('a 401 without server time does not clear login', () async {
     await expectLater(
       server.client.accountApi.getMe(),
       throwsA(isA<MixinApiError>()),
