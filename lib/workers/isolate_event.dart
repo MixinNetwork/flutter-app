@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 import '../db/mixin_database.dart';
+import '../utils/mixin_api_client.dart';
 
 enum MainIsolateEventType {
   reconnectBlaze,
@@ -93,7 +94,9 @@ class WorkerApiError {
       code: code,
       authorizationHeader: authorizationHeader,
       serverTime: serverTime,
-      responseTime: DateTime.now(),
+      responseTime:
+          e.response?.extra[kResponseTimeStampKey] as DateTime? ??
+          DateTime.now(),
     );
   }
 }

@@ -15,6 +15,7 @@ import 'system/package_info.dart';
 const tenSecond = Duration(seconds: 10);
 
 const kRequestTimeStampKey = 'requestTimeStamp';
+const kResponseTimeStampKey = 'responseTimeStamp';
 
 Future<String>? _userAgentFuture;
 Future<String?> _deviceId = getDeviceId();
@@ -156,6 +157,7 @@ class _HttpErrorBodyTransformer extends Transformer {
     RequestOptions options,
     ResponseBody responseBody,
   ) async {
+    responseBody.extra[kResponseTimeStampKey] = DateTime.now();
     try {
       return await _delegate.transformResponse(options, responseBody);
     } catch (_) {

@@ -383,6 +383,40 @@ void main() {
     );
   }
 
+  test('a delayed HTTP 401 body failure preserves the clock error', () async {
+    await prepareSignalKeyUpload();
+    adapter.signalKeyUploadFailures[1] = (_) {
+      final serverTime = DateTime.now().add(const Duration(seconds: 61));
+      return ResponseBody(
+        Stream.fromFuture(
+          Future<Uint8List>.delayed(const Duration(seconds: 2), () {
+            throw ClientException('Response body interrupted');
+          }),
+        ),
+        401,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+          'x-server-time': ['${serverTime.microsecondsSinceEpoch * 1000}'],
+        },
+      );
+    };
+
+    await initServer().timeout(_startupTimeout);
+
+    expect(
+      (
+        sessionId: auth.current?.account.sessionId,
+        logoutRequests: adapter.logoutRequests,
+        connectedState: server.connectedStateStream.valueOrNull,
+      ),
+      (
+        sessionId: 'session',
+        logoutRequests: 0,
+        connectedState: ConnectedState.hasLocalTimeError,
+      ),
+    );
+  });
+
   test('an upgrade required during startup is reported to the UI', () async {
     await prepareSignalKeyUpload();
     adapter.errorCode = oldVersion;
