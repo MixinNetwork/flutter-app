@@ -79,6 +79,35 @@ void main() {
     expect(await database.jobDao.jobById(jobs.single.jobId), isNotNull);
   });
 
+  test('a failed local recall rolls back its send job', () async {
+    final db = database.mixinDatabase;
+    await db.customStatement('''
+      CREATE TRIGGER reject_recall BEFORE UPDATE OF category ON messages
+      BEGIN
+        SELECT RAISE(ABORT, 'recall rejected');
+      END;
+    ''');
+    final jobs = <Job>[];
+    final helper = SendMessageHelper(
+      database,
+      _UnusedAttachmentUtil(),
+      jobs.add,
+    );
+
+    await expectLater(
+      helper.sendRecallMessage('conversation', ['message'], 'me'),
+      throwsA(
+        predicate((error) => '$error'.contains('recall rejected')),
+      ),
+    );
+
+    final message = await database.messageDao.findMessageByMessageId('message');
+    expect(message?.category, MessageCategory.plainText);
+    expect(message?.content, 'hello');
+    expect(await db.select(db.jobs).get(), isEmpty);
+    expect(jobs, isEmpty);
+  });
+
   test('a recall keeps an uncached actor as the actor', () async {
     await database.mixinDatabase
         .into(database.mixinDatabase.users)

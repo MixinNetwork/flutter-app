@@ -710,6 +710,8 @@ class SendMessageHelper {
           currentUserId: currentUserId,
         );
       });
+      // A separate reader can handle the DAO events before this commit.
+      _database.messageDao.notifyRecalled(conversationId, messageId);
       _addSendingJob(job);
     }
   }

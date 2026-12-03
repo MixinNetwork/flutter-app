@@ -1455,12 +1455,13 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     await _recallPinMessage(conversationId, messageId);
 
     await db.pinMessageDao.deleteByIds([messageId]);
-    final miniMessageItem = MiniMessageItem(
-      messageId: messageId,
-      conversationId: conversationId,
-    );
+    notifyRecalled(conversationId, messageId);
+  }
 
-    DataBaseEventBus.instance.insertOrReplaceMessages([miniMessageItem]);
+  void notifyRecalled(String conversationId, String messageId) {
+    DataBaseEventBus.instance.insertOrReplaceMessages([
+      MiniMessageItem(messageId: messageId, conversationId: conversationId),
+    ]);
     DataBaseEventBus.instance.updateConversation(conversationId);
     DataBaseEventBus.instance.notificationMessage(
       MiniNotificationMessage(
