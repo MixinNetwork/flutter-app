@@ -24,6 +24,8 @@ import 'package:flutter_app/utils/mixin_api_client.dart';
 import 'package:flutter_app/workers/isolate_event.dart';
 import 'package:flutter_app/workers/message_worker_isolate.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart'
+    show InvalidKeyException;
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:rhttp/src/rust/api/client.dart' as rust;
@@ -147,6 +149,40 @@ void main() {
     );
   });
 
+  test('a transport failure during Continue keeps the clock error', () async {
+    await prepareSignalKeyUpload();
+    await initServer();
+    adapter.failNextSignalKeyUpload = true;
+
+    await expectLater(
+      server.reconnectBlaze(),
+      throwsA(
+        isA<DioException>().having(
+          (error) => error.type,
+          'type',
+          DioExceptionType.connectionError,
+        ),
+      ),
+    );
+
+    expect(adapter.signalKeyUploads, 2);
+    expect(
+      (
+        sessionId: auth.current?.account.sessionId,
+        logoutRequests: adapter.logoutRequests,
+        connectedState: server.connectedStateStream.valueOrNull,
+      ),
+      (
+        sessionId: 'session',
+        logoutRequests: 0,
+        connectedState: ConnectedState.hasLocalTimeError,
+      ),
+    );
+
+    await server.reconnectBlaze();
+    expect(adapter.signalKeyUploads, 3);
+  });
+
   test('a startup 401 with synchronized clocks clears login', () async {
     await prepareSignalKeyUpload();
     adapter.serverTimeOffset = Duration.zero;
@@ -158,6 +194,45 @@ void main() {
     expect(server.connectedStateStream.valueOrNull, isNull);
   });
 
+  test('a startup HTTP 401 without server time shows a clock error', () async {
+    await prepareSignalKeyUpload();
+    adapter.respondWithHttp401 = true;
+
+    try {
+      await initServer();
+    } finally {
+      expect(adapter.signalKeyUploads, 1);
+      expect(
+        (
+          sessionId: auth.current?.account.sessionId,
+          logoutRequests: adapter.logoutRequests,
+          connectedState: server.connectedStateStream.valueOrNull,
+        ),
+        (
+          sessionId: 'session',
+          logoutRequests: 0,
+          connectedState: ConnectedState.hasLocalTimeError,
+        ),
+      );
+    }
+  });
+
+  test('a startup HTTP 401 with synchronized clocks clears login', () async {
+    await prepareSignalKeyUpload();
+    adapter
+      ..respondWithHttp401 = true
+      ..serverTimeOffset = Duration.zero;
+
+    try {
+      await initServer();
+    } finally {
+      expect(adapter.signalKeyUploads, 1);
+      expect(auth.current, isNull);
+      expect(adapter.logoutRequests, 0);
+      expect(server.connectedStateStream.valueOrNull, isNull);
+    }
+  });
+
   test('an upgrade required during startup is reported to the UI', () async {
     await prepareSignalKeyUpload();
     adapter.errorCode = oldVersion;
@@ -167,6 +242,18 @@ void main() {
     expect(auth.current?.account.sessionId, 'session');
     expect(server.isUpdateRequired.valueOrNull, isTrue);
     expect(server.connectedStateStream.valueOrNull, isNull);
+  });
+
+  test('a missing local Signal identity clears login', () async {
+    final signalDatabase = SignalDatabase.get;
+    await signalDatabase.delete(signalDatabase.identities).go();
+    server.uploadSignalKeys = true;
+
+    await expectLater(initServer(), throwsA(isA<InvalidKeyException>()));
+
+    expect(adapter.signalKeyUploads, 0);
+    expect(adapter.logoutRequests, 1);
+    expect(auth.current, isNull);
   });
 
   test(
@@ -361,6 +448,8 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
   int logoutRequests = 0;
   int signalKeyUploads = 0;
   bool acceptSignalKeys = false;
+  bool failNextSignalKeyUpload = false;
+  bool respondWithHttp401 = false;
   int meRequests = 0;
   int stickerAlbumsRequests = 0;
   Future<void>? stickerAlbumsGate;
@@ -375,8 +464,17 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    if (options.method == 'POST' && options.path == '/signal/keys') {
+    final isSignalKeyUpload =
+        options.method == 'POST' && options.path == '/signal/keys';
+    if (isSignalKeyUpload) {
       signalKeyUploads++;
+      if (failNextSignalKeyUpload) {
+        failNextSignalKeyUpload = false;
+        throw DioException.connectionError(
+          requestOptions: options,
+          reason: 'Connection lost',
+        );
+      }
       if (acceptSignalKeys) {
         return ResponseBody.fromString(
           '{"data":null}',
@@ -421,6 +519,17 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
     if (logoutRequests > 3) return Completer<ResponseBody>().future;
     final offset = serverTimeOffset;
     final serverTime = offset == null ? null : DateTime.now().add(offset);
+    if (isSignalKeyUpload && respondWithHttp401) {
+      return ResponseBody.fromString(
+        'Unauthorized',
+        401,
+        headers: {
+          Headers.contentTypeHeader: ['text/plain'],
+          if (serverTime != null)
+            'x-server-time': ['${serverTime.microsecondsSinceEpoch * 1000}'],
+        },
+      );
+    }
     final status = errorCode == oldVersion ? 202 : 401;
     final description = errorCode == oldVersion
         ? 'Update required.'

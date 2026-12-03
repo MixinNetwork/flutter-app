@@ -72,9 +72,14 @@ class WorkerApiError {
   final DateTime? responseTime;
 
   static WorkerApiError? fromDioException(DioException e) {
-    if (e is! MixinApiError) return null;
-    final error = e.error;
-    if (error is! MixinError) return null;
+    final int code;
+    if (e case MixinApiError(:final MixinError error)) {
+      code = error.code;
+    } else if (e.response?.statusCode == authentication) {
+      code = authentication;
+    } else {
+      return null;
+    }
     final authorizationValue = e.requestOptions.headers['Authorization'];
     final authorizationHeader = authorizationValue is String
         ? authorizationValue
@@ -85,7 +90,7 @@ class WorkerApiError {
       e.response?.headers.value('x-server-time') ?? '',
     );
     return WorkerApiError(
-      code: error.code,
+      code: code,
       authorizationHeader: authorizationHeader,
       serverTime: serverTime,
       responseTime: DateTime.now(),

@@ -7,6 +7,8 @@ import 'package:cross_file/cross_file.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/services.dart';
+import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart'
+    show InvalidKeyException;
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:stream_channel/isolate_channel.dart';
@@ -130,7 +132,10 @@ class AccountServer {
         _upgradeGate.require();
       }
       return;
-    } catch (e, s) {
+    } on DioException catch (e) {
+      if (e.response?.statusCode != authentication) rethrow;
+      return;
+    } on InvalidKeyException catch (e, s) {
       w('$e, $s');
       await signOutAndClear();
       rethrow;
