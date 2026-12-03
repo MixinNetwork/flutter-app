@@ -1455,12 +1455,18 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     await _recallPinMessage(conversationId, messageId);
 
     await db.pinMessageDao.deleteByIds([messageId]);
-    final miniMessageItem = MiniMessageItem(
-      messageId: messageId,
-      conversationId: conversationId,
-    );
+    notifyRecalled(conversationId, messageId);
+  }
 
-    DataBaseEventBus.instance.insertOrReplaceMessages([miniMessageItem]);
+  /// Publishes the recall of [messageId]. When the recall ran inside a
+  /// transaction, callers must run this again after the commit, because a
+  /// separate read connection cannot see the row while the transaction is
+  /// open. The notification event only dismisses the notification of the
+  /// recalled message, which is idempotent, so it shows nothing twice.
+  void notifyRecalled(String conversationId, String messageId) {
+    DataBaseEventBus.instance.insertOrReplaceMessages([
+      MiniMessageItem(messageId: messageId, conversationId: conversationId),
+    ]);
     DataBaseEventBus.instance.updateConversation(conversationId);
     DataBaseEventBus.instance.notificationMessage(
       MiniNotificationMessage(

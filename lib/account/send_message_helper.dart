@@ -711,7 +711,7 @@ class SendMessageHelper {
         );
       });
       // A separate reader can handle the DAO events before this commit.
-      _database.mixinDatabase.eventBus.updateConversation(conversationId);
+      _database.messageDao.notifyRecalled(conversationId, messageId);
       _addSendingJob(job);
     }
   }

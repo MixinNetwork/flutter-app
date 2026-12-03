@@ -13,6 +13,7 @@ import 'package:flutter_app/account/send_message_helper.dart';
 import 'package:flutter_app/blaze/vo/recall_message.dart';
 import 'package:flutter_app/core/conversation/conversation_list_store.dart';
 import 'package:flutter_app/crypto/signal/signal_protocol.dart';
+import 'package:flutter_app/db/dao/message_dao.dart';
 import 'package:flutter_app/db/database.dart';
 import 'package:flutter_app/db/database_event_bus.dart';
 import 'package:flutter_app/db/fts_database.dart';
@@ -53,7 +54,7 @@ void main() {
 
           final QueryExecutor executor;
           MixinDatabase? listDatabase;
-          if (selfRecall && isLatest) {
+          if (selfRecall) {
             // A WAL reader can see the previous preview while a recall commits.
             final directory = await Directory.systemTemp.createTemp('recall-');
             addTearDown(() => directory.delete(recursive: true));
@@ -136,6 +137,25 @@ void main() {
           addTearDown(listSubscription.cancel);
           if (listDatabase != null) reads.watchNextRead();
 
+          // A consumer of the message event must read the recalled row,
+          // even through a connection that cannot see an open transaction.
+          final eventReads = <String?>[];
+          StreamSubscription<List<MiniMessageItem>>? messageEventSubscription;
+          if (listDatabase != null) {
+            messageEventSubscription = DataBaseEventBus.instance
+                .watchInsertOrReplaceMessageIdsStream(messageIds: [messageId])
+                .listen((events) async {
+                  if (!events.any((event) => event.messageId == messageId)) {
+                    return;
+                  }
+                  final row = await listDatabase!.messageDao
+                      .findMessageByMessageId(messageId);
+                  eventReads.add(row?.category);
+                  reads.completeMessageEventRead();
+                });
+            addTearDown(messageEventSubscription.cancel);
+          }
+
           if (selfRecall) {
             await SendMessageHelper(
               database,
@@ -189,6 +209,23 @@ void main() {
           );
           expect(store.items.single, preview);
           expect(deltaIds, isLatest ? {conversationId} : isEmpty);
+
+          if (listDatabase != null) {
+            // The after-commit event listener runs after sendRecallMessage
+            // returns, so wait for the last read to catch up.
+            final deadline = DateTime.now().add(const Duration(seconds: 2));
+            while (eventReads.length < 2 && DateTime.now().isBefore(deadline)) {
+              await Future<void>.delayed(const Duration(milliseconds: 10));
+            }
+            expect(
+              eventReads.last,
+              MessageCategory.messageRecall,
+              reason:
+                  'The last insertOrReplaceMessages event for the recalled '
+                  'message must already be committed when the event arrives. '
+                  'Reads: $eventReads',
+            );
+          }
         },
       );
     }
@@ -201,13 +238,24 @@ class _ReadListBeforeCommit extends QueryInterceptor {
   final List<String> changedIds;
   QueryExecutor? listExecutor;
   Completer<void>? _listRead;
+  final Completer<void> _messageEventRead = Completer<void>();
 
   void watchNextRead() => _listRead = Completer<void>();
+
+  void completeMessageEventRead() {
+    if (!_messageEventRead.isCompleted) _messageEventRead.complete();
+  }
 
   @override
   Future<void> commitTransaction(TransactionExecutor inner) async {
     if (changedIds.isNotEmpty) {
-      await _listRead!.future.timeout(const Duration(seconds: 2));
+      // Hold the commit until the consumers of the events fired inside this
+      // transaction did their reads, so their reads are pinned to the
+      // uncommitted state.
+      await Future.wait([
+        _listRead!.future,
+        _messageEventRead.future,
+      ]).timeout(const Duration(seconds: 2), onTimeout: () => []);
     }
     await super.commitTransaction(inner);
   }
