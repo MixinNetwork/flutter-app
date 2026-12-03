@@ -35,6 +35,8 @@ import 'package:rhttp/src/rust/api/client.dart' as rust;
 import 'package:rhttp/src/rust/frb_generated.dart';
 import 'package:stream_channel/isolate_channel.dart';
 
+const _startupTimeout = Duration(seconds: 20);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   PackageInfo.setMockInitialValues(
@@ -94,7 +96,14 @@ void main() {
       adapter: adapter,
     );
     addTearDown(() async {
-      server.checkSignalKeyTimer?.cancel();
+      final workerExited = server.jobSubscribers.isEmpty
+          ? null
+          : server.connectedStateStream
+                .firstWhere((state) => state == ConnectedState.disconnected)
+                .timeout(const Duration(seconds: 2));
+      await server.stop();
+      await workerExited;
+      await Future.wait(server.jobSubscribers.map((s) => s.cancel()));
       server.client.dio.close(force: true);
       AccountServer.sid = null;
       await clearKeyValues();
@@ -134,23 +143,9 @@ void main() {
     );
   }
 
-  void stopWorkerAfterTest() {
-    addTearDown(() async {
-      final workerExited = server.jobSubscribers.isEmpty
-          ? null
-          : server.connectedStateStream
-                .firstWhere((state) => state == ConnectedState.disconnected)
-                .timeout(const Duration(seconds: 2));
-      await server.stop();
-      await workerExited;
-      await Future.wait(server.jobSubscribers.map((s) => s.cancel()));
-    });
-  }
-
   test('Continue retries the Signal upload and starts the worker', () async {
     await prepareSignalKeyUpload();
     await initServer();
-    stopWorkerAfterTest();
     adapter.acceptSignalKeys = true;
 
     await Future.wait([server.reconnectBlaze(), server.reconnectBlaze()]);
@@ -162,7 +157,6 @@ void main() {
 
   test('a stale-token startup 401 retries with a fresh token', () async {
     await prepareSignalKeyUpload();
-    stopWorkerAfterTest();
     adapter
       ..respondWithHttp401 = true
       ..staleTokenRejections = 1
@@ -180,7 +174,6 @@ void main() {
 
   test('repeated stale-token startup 401s leave Continue available', () async {
     await prepareSignalKeyUpload();
-    stopWorkerAfterTest();
     adapter
       ..respondWithHttp401 = true
       ..staleTokenRejections = 2
@@ -203,89 +196,121 @@ void main() {
     expect(auth.current?.account.sessionId, 'session');
   });
 
-  for (final (description, failUpload, failureType) in [
-    ('Dio', _signalKeyConnectionError, DioExceptionType.connectionError),
+  for (final (description, failUpload, staleTokenRejections) in [
+    ('Dio connection error', _signalKeyConnectionError, 0),
     (
-      'HTTP adapter',
-      (RequestOptions _) => ClientException('Connection lost'),
-      DioExceptionType.unknown,
+      'HTTP adapter connection error',
+      (RequestOptions _) => throw ClientException('Connection lost'),
+      0,
     ),
     (
-      'server error',
-      (RequestOptions options) => DioException.badResponse(
-        statusCode: 500,
-        requestOptions: options,
-        response: Response(requestOptions: options, statusCode: 500),
+      'HTTP 500',
+      (RequestOptions _) => ResponseBody.fromString('Server error', 500),
+      0,
+    ),
+    (
+      'API error 500',
+      (RequestOptions _) => ResponseBody.fromString(
+        '{"error":{"status":500,"code":500,"description":"Server error"}}',
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
       ),
-      DioExceptionType.badResponse,
+      0,
     ),
+    ('fresh-token retry connection error', _signalKeyConnectionError, 1),
   ]) {
-    test(
-      'a request failure during initial startup clears login ($description)',
-      () async {
-        await initKeyValues('123');
-        expect(PrivacyKeyValue.instance.hasPushSignalKeys, isFalse);
-        await prepareSignalKeyUpload();
-        adapter.failNextSignalKeyUpload = failUpload;
+    test('startup recovers from a $description without signing out', () async {
+      await prepareSignalKeyUpload();
+      adapter
+        ..respondWithHttp401 = true
+        ..staleTokenRejections = staleTokenRejections
+        ..acceptSignalKeys = true;
+      adapter.signalKeyUploadFailures[staleTokenRejections + 1] = failUpload;
 
-        DioExceptionType? failure;
-        try {
-          await initServer();
-        } on DioException catch (error) {
-          failure = error.type;
-        }
-
-        expect(adapter.signalKeyUploads, 1);
+      try {
+        await initServer().timeout(_startupTimeout);
+      } finally {
         expect(
-          (
-            sessionId: auth.current?.account.sessionId,
-            logoutRequests: adapter.logoutRequests,
-            connectedState: server.connectedStateStream.valueOrNull,
-            failure: failure,
-          ),
-          (
-            sessionId: null,
-            logoutRequests: 1,
-            connectedState: null,
-            failure: failureType,
-          ),
+          (auth.current?.account.sessionId, adapter.logoutRequests),
+          ('session', 0),
         );
-      },
-    );
+      }
+
+      expect(adapter.signalKeyUploads, staleTokenRejections + 2);
+      expect(PrivacyKeyValue.instance.hasPushSignalKeys, isTrue);
+      await expectWorkerStarted();
+    });
   }
 
-  test('a transport failure during Continue keeps the clock error', () async {
+  test(
+    'Continue recovers from a transport failure and starts the worker',
+    () async {
+      await prepareSignalKeyUpload();
+      await initServer();
+      adapter
+        ..signalKeyUploadFailures[2] = _signalKeyConnectionError
+        ..acceptSignalKeys = true;
+
+      await server.reconnectBlaze().timeout(const Duration(seconds: 6));
+
+      expect(adapter.signalKeyUploads, 3);
+      expect(auth.current?.account.sessionId, 'session');
+      expect(adapter.logoutRequests, 0);
+      await expectWorkerStarted();
+    },
+  );
+
+  test('stopping startup prevents another upload and keeps login', () async {
     await prepareSignalKeyUpload();
-    await initServer();
-    adapter.failNextSignalKeyUpload = _signalKeyConnectionError;
+    final firstUpload = Completer<void>();
+    adapter
+      ..signalKeyUploadFailures[1] = (options) {
+        firstUpload.complete();
+        return _signalKeyConnectionError(options);
+      }
+      ..acceptSignalKeys = true;
 
-    await expectLater(
-      server.reconnectBlaze(),
-      throwsA(
-        isA<DioException>().having(
-          (error) => error.type,
-          'type',
-          DioExceptionType.connectionError,
-        ),
+    final initialization = initServer().timeout(_startupTimeout);
+    await firstUpload.future;
+    await server.stop();
+    await initialization;
+
+    expect(adapter.signalKeyUploads, 1);
+    expect(auth.current?.account.sessionId, 'session');
+    expect(adapter.logoutRequests, 0);
+    expect(server.connectedStateStream.valueOrNull, isNull);
+    expect(PrivacyKeyValue.instance.hasPushSignalKeys, isFalse);
+  });
+
+  test('an in-sync 401 arriving after stop keeps login', () async {
+    await prepareSignalKeyUpload();
+    final uploadStarted = Completer<void>();
+    final response = Completer<ResponseBody>();
+    adapter.signalKeyUploadFailures[1] = (_) {
+      uploadStarted.complete();
+      return response.future;
+    };
+
+    final initialization = initServer().timeout(_startupTimeout);
+    await uploadStarted.future;
+    await server.stop();
+    response.complete(
+      ResponseBody.fromString(
+        'Unauthorized',
+        401,
+        headers: {
+          'x-server-time': ['${DateTime.now().microsecondsSinceEpoch * 1000}'],
+        },
       ),
     );
+    await initialization;
 
-    expect(adapter.signalKeyUploads, 2);
-    expect(
-      (
-        sessionId: auth.current?.account.sessionId,
-        logoutRequests: adapter.logoutRequests,
-        connectedState: server.connectedStateStream.valueOrNull,
-      ),
-      (
-        sessionId: 'session',
-        logoutRequests: 0,
-        connectedState: ConnectedState.hasLocalTimeError,
-      ),
-    );
-
-    await server.reconnectBlaze();
-    expect(adapter.signalKeyUploads, 3);
+    expect(adapter.signalKeyUploads, 1);
+    expect(auth.current?.account.sessionId, 'session');
+    expect(adapter.logoutRequests, 0);
+    expect(server.connectedStateStream.valueOrNull, isNull);
   });
 
   test('a startup 401 with synchronized clocks clears login', () async {
@@ -299,9 +324,10 @@ void main() {
     expect(server.connectedStateStream.valueOrNull, isNull);
   });
 
-  for (final (description, malformed) in [
-    ('plain text', false),
-    ('malformed JSON', true),
+  for (final (description, body) in [
+    ('plain text', 'Unauthorized'),
+    ('malformed JSON', '{"error":'),
+    ('body-stream failure', null),
   ]) {
     test(
       'a startup HTTP 401 ($description) without server time shows a clock error',
@@ -309,10 +335,10 @@ void main() {
         await prepareSignalKeyUpload();
         adapter
           ..respondWithHttp401 = true
-          ..malformedHttp401 = malformed;
+          ..http401Body = body;
 
         try {
-          await initServer();
+          await initServer().timeout(_startupTimeout);
         } finally {
           expect(
             (
@@ -337,11 +363,11 @@ void main() {
         await prepareSignalKeyUpload();
         adapter
           ..respondWithHttp401 = true
-          ..malformedHttp401 = malformed
+          ..http401Body = body
           ..serverTimeOffset = Duration.zero;
 
         try {
-          await initServer();
+          await initServer().timeout(_startupTimeout);
         } finally {
           expect(
             (
@@ -361,9 +387,11 @@ void main() {
     await prepareSignalKeyUpload();
     adapter.errorCode = oldVersion;
 
-    await initServer();
+    await initServer().timeout(_startupTimeout);
 
     expect(auth.current?.account.sessionId, 'session');
+    expect(adapter.signalKeyUploads, 1);
+    expect(adapter.logoutRequests, 0);
     expect(server.isUpdateRequired.valueOrNull, isTrue);
     expect(server.connectedStateStream.valueOrNull, isNull);
   });
@@ -544,13 +572,8 @@ class _TestAccountServer extends AccountServer {
     );
     if (uploadSignalKeys) return super.checkSignalKeys();
 
-    // Stop initialization before starting background workers.
-    final options = RequestOptions(path: '/signal/keys');
-    throw MixinApiError(
-      requestOptions: options,
-      response: Response(requestOptions: options),
-      error: MixinError(500, 500, 'Initialization stopped for test'),
-    );
+    // The adapter reports a clock error before any worker starts.
+    await client.accountApi.getSignalKeyCount();
   }
 }
 
@@ -568,8 +591,8 @@ Future<void> _startTestWorker(IsolateInitParams params) async {
   Isolate.exit();
 }
 
-DioException _signalKeyConnectionError(RequestOptions options) =>
-    DioException.connectionError(
+ResponseBody _signalKeyConnectionError(RequestOptions options) =>
+    throw DioException.connectionError(
       requestOptions: options,
       reason: 'Connection lost',
     );
@@ -580,9 +603,10 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
   final signalKeyAuthorizations = <String>[];
   int staleTokenRejections = 0;
   bool acceptSignalKeys = false;
-  Exception Function(RequestOptions)? failNextSignalKeyUpload;
+  final signalKeyUploadFailures =
+      <int, FutureOr<ResponseBody> Function(RequestOptions)>{};
   bool respondWithHttp401 = false;
-  bool malformedHttp401 = false;
+  String? http401Body = 'Unauthorized';
   int meRequests = 0;
   int stickerAlbumsRequests = 0;
   Future<void>? stickerAlbumsGate;
@@ -603,9 +627,8 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
       signalKeyUploads++;
       final authorization = options.headers['Authorization'] as String;
       signalKeyAuthorizations.add(authorization);
-      if (failNextSignalKeyUpload case final fail?) {
-        failNextSignalKeyUpload = null;
-        throw fail(options);
+      if (signalKeyUploadFailures.remove(signalKeyUploads) case final fail?) {
+        return fail(options);
       }
       if (signalKeyUploads <= staleTokenRejections) {
         // Simulate a response arriving after the token has aged by two minutes.
@@ -662,17 +685,23 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
     final offset = serverTimeOffset;
     final serverTime = offset == null ? null : DateTime.now().add(offset);
     if (isSignalKeyUpload && respondWithHttp401) {
-      return ResponseBody.fromString(
-        malformedHttp401 ? '{"error":' : 'Unauthorized',
-        401,
-        headers: {
-          Headers.contentTypeHeader: malformedHttp401
-              ? [Headers.jsonContentType]
-              : ['text/plain'],
-          if (serverTime != null)
-            'x-server-time': ['${serverTime.microsecondsSinceEpoch * 1000}'],
-        },
-      );
+      final body = http401Body;
+      final contentType = body == 'Unauthorized'
+          ? 'text/plain'
+          : Headers.jsonContentType;
+      final headers = {
+        Headers.contentTypeHeader: [contentType],
+        if (serverTime != null)
+          'x-server-time': ['${serverTime.microsecondsSinceEpoch * 1000}'],
+      };
+      if (body == null) {
+        return ResponseBody(
+          Stream<Uint8List>.error(ClientException('Response body interrupted')),
+          401,
+          headers: headers,
+        );
+      }
+      return ResponseBody.fromString(body, 401, headers: headers);
     }
     final status = errorCode == oldVersion ? 202 : 401;
     final description = errorCode == oldVersion

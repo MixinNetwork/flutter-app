@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -39,8 +41,10 @@ class AccountServerOpener
   late final String privateKey;
   late final GetCurrentConversationId currentConversationId;
 
+  AccountServer? _accountServer;
+
   Future<void> _init() async {
-    final accountServer = AccountServer(
+    final accountServer = _accountServer = AccountServer(
       multiAuthNotifier: multiAuthChangeNotifier,
       settingChangeNotifier: settingChangeNotifier,
       database: database,
@@ -54,12 +58,12 @@ class AccountServerOpener
       privateKey,
     );
 
-    state = AsyncValue.data(accountServer);
+    if (mounted) state = AsyncValue.data(accountServer);
   }
 
   @override
-  Future<void> dispose() async {
-    await state.valueOrNull?.stop();
+  void dispose() {
+    unawaited(_accountServer?.stop());
     super.dispose();
   }
 }

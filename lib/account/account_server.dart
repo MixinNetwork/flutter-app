@@ -77,10 +77,15 @@ class AccountServer {
       ConversationListStore(database.mixinDatabase);
   Timer? checkSignalKeyTimer;
   Future<void>? _initializationRetry;
+  Map<String, dynamic>? _pendingSignalKeys;
+  bool _waitingForClockSync = false;
   bool _stopped = false;
 
   bool get _canStartWorker =>
-      !_stopped && _signOutFuture == null && !_upgradeGate.isRequired;
+      !_stopped &&
+      !_waitingForClockSync &&
+      _signOutFuture == null &&
+      !_upgradeGate.isRequired;
 
   bool get _loginByPhoneNumber =>
       AccountKeyValue.instance.primarySessionId == null;
@@ -103,55 +108,39 @@ class AccountServer {
 
     await initKeyValues(identityNumber);
 
+    if (_stopped) return;
     await _initClient();
-
-    checkSignalKeyTimer = Timer.periodic(const Duration(days: 1), (timer) {
-      i('refreshSignalKeys periodic');
-      unawaited(() async {
-        try {
-          await checkSignalKey(client);
-        } catch (e, s) {
-          w('refreshSignalKeys periodic failed: $e, $s');
-        }
-      }());
-    });
-
     await _finishInitialization();
   }
 
-  Future<void> _finishInitialization({bool isRetry = false}) async {
-    if (!_canStartWorker) return;
-
-    try {
-      await checkSignalKeys();
-    } catch (e, s) {
-      if (e is DioException) {
-        final code = WorkerApiError.fromDioException(e)?.code;
-        if (code == authentication) {
-          if (_canStartWorker &&
-              connectedStateStream.valueOrNull !=
-                  ConnectedState.hasLocalTimeError) {
-            _notifyBlazeWaitSyncTime();
-          }
+  Future<void> _finishInitialization() async {
+    _waitingForClockSync = false;
+    while (_canStartWorker) {
+      try {
+        await checkSignalKeys();
+        break;
+      } catch (error, stackTrace) {
+        if (!_canStartWorker) return;
+        if (error is InvalidKeyException) {
+          await signOutAndClear();
+          rethrow;
+        }
+        if (error is DioException &&
+            WorkerApiError.fromDioException(error)?.code == authentication) {
+          // A second delayed token still needs the clock recovery screen.
+          _notifyBlazeWaitSyncTime();
           return;
         }
-        if (e is MixinApiError) {
-          if (code == oldVersion) {
-            checkSignalKeyTimer?.cancel();
-            checkSignalKeyTimer = null;
-            _upgradeGate.require();
-          }
-          return;
-        }
+        w('Signal key upload failed: $error, $stackTrace');
+        await Future<void>.delayed(const Duration(seconds: 2));
       }
-      w('$e, $s');
-      // A Continue retry keeps the session so the user can try again.
-      if (!isRetry || e is InvalidKeyException) await signOutAndClear();
-      rethrow;
     }
 
     if (!_canStartWorker) return;
 
+    checkSignalKeyTimer = Timer.periodic(const Duration(days: 1), (_) {
+      unawaited(_refreshSignalKeys());
+    });
     unawaited(conversationListStore.start());
     unawaited(_start());
 
@@ -223,6 +212,8 @@ class AccountServer {
   ValueStream<bool> get isUpdateRequired => _isUpdateRequired;
 
   void _onUpgradeRequired() {
+    checkSignalKeyTimer?.cancel();
+    checkSignalKeyTimer = null;
     _isUpdateRequired.value = true;
     if (_isolateChannel != null) {
       _sendEventToWorkerIsolate(MainIsolateEventType.requireUpgrade);
@@ -237,7 +228,7 @@ class AccountServer {
   }
 
   Future<void> _handleApiError(WorkerApiError error) async {
-    if (_signOutFuture != null) return;
+    if (_stopped || _signOutFuture != null) return;
     if (error.code == authentication) {
       if (isBearerTokenDelayed(
         error.authorizationHeader,
@@ -313,8 +304,9 @@ class AccountServer {
   Future<void> reconnectBlaze() async {
     if (_isolateChannel == null &&
         connectedStateStream.valueOrNull == ConnectedState.hasLocalTimeError) {
-      await (_initializationRetry ??= _finishInitialization(isRetry: true)
-          .whenComplete(() => _initializationRetry = null));
+      await (_initializationRetry ??= _finishInitialization().whenComplete(
+        () => _initializationRetry = null,
+      ));
       return;
     }
     _sendEventToWorkerIsolate(MainIsolateEventType.reconnectBlaze);
@@ -322,6 +314,7 @@ class AccountServer {
 
   void _notifyBlazeWaitSyncTime() {
     if (_isolateChannel == null) {
+      _waitingForClockSync = true;
       _connectedStateBehaviorSubject.add(ConnectedState.hasLocalTimeError);
       return;
     }
@@ -957,13 +950,23 @@ class AccountServer {
     await _injector.insertUpdateUsers(friends);
   }
 
+  Future<void> _refreshSignalKeys() async {
+    try {
+      await checkSignalKey(client);
+    } catch (error, stackTrace) {
+      w('Signal key refresh failed: $error, $stackTrace');
+    }
+  }
+
   Future<void> checkSignalKeys() async {
     if (PrivacyKeyValue.instance.hasPushSignalKeys) {
-      unawaited(checkSignalKey(client));
+      unawaited(_refreshSignalKeys());
       return;
     }
 
-    final keys = (await generateKeys()).toJson();
+    // Generating keys persists a new batch of prekeys on disk.
+    final keys = _pendingSignalKeys ??= (await generateKeys()).toJson();
+    if (!_canStartWorker) return;
     try {
       await client.accountApi.pushSignalKeys(keys);
     } on DioException catch (e) {
@@ -978,7 +981,8 @@ class AccountServer {
       }
       await client.accountApi.pushSignalKeys(keys);
     }
-    PrivacyKeyValue.instance.hasPushSignalKeys = true;
+    if (_canStartWorker) PrivacyKeyValue.instance.hasPushSignalKeys = true;
+    _pendingSignalKeys = null;
   }
 
   Future<void>? _refreshStickerInFlight;

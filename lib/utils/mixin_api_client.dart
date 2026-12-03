@@ -158,7 +158,7 @@ class _HttpErrorBodyTransformer extends Transformer {
   ) async {
     try {
       return await _delegate.transformResponse(options, responseBody);
-    } on FormatException {
+    } catch (_) {
       if (options.validateStatus(responseBody.statusCode)) rethrow;
       // Dio attaches the status and headers to its error after this returns.
       return null;
