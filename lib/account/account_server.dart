@@ -216,7 +216,7 @@ class AccountServer {
       }
       if (isClockSkewed(
         error.serverTime,
-        requestTime: error.requestTime ?? DateTime.now(),
+        now: error.responseTime ?? DateTime.now(),
       )) {
         _notifyBlazeWaitSyncTime();
         return;

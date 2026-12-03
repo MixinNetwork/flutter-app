@@ -41,10 +41,10 @@ bool isBearerTokenDelayed(
 }
 
 /// [serverTime] is the `x-server-time` header, in nanoseconds.
-bool isClockSkewed(int? serverTime, {required DateTime requestTime}) {
+bool isClockSkewed(int? serverTime, {required DateTime now}) {
   if (serverTime == null) return false;
   final time = DateTime.fromMicrosecondsSinceEpoch(serverTime ~/ 1000);
-  return time.difference(requestTime).abs() > kClockSkewThreshold;
+  return time.difference(now).abs() > kClockSkewThreshold;
 }
 
 String? _extractBearerToken(String? authorizationHeader) {

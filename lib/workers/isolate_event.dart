@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 import '../db/mixin_database.dart';
-import '../utils/mixin_api_client.dart';
 
 enum MainIsolateEventType {
   reconnectBlaze,
@@ -64,13 +63,13 @@ class WorkerApiError {
     required this.code,
     this.authorizationHeader,
     this.serverTime,
-    this.requestTime,
+    this.responseTime,
   });
 
   final int code;
   final String? authorizationHeader;
   final int? serverTime;
-  final DateTime? requestTime;
+  final DateTime? responseTime;
 
   static WorkerApiError? fromDioException(DioException e) {
     if (e is! MixinApiError) return null;
@@ -85,12 +84,11 @@ class WorkerApiError {
     final serverTime = int.tryParse(
       e.response?.headers.value('x-server-time') ?? '',
     );
-    final requestTime = e.requestOptions.extra[kRequestTimeStampKey];
     return WorkerApiError(
       code: error.code,
       authorizationHeader: authorizationHeader,
       serverTime: serverTime,
-      requestTime: requestTime is DateTime ? requestTime : null,
+      responseTime: DateTime.now(),
     );
   }
 }
