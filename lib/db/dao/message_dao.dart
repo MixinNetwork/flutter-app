@@ -1458,11 +1458,6 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     notifyRecalled(conversationId, messageId);
   }
 
-  /// Publishes the recall of [messageId]. When the recall ran inside a
-  /// transaction, callers must run this again after the commit, because a
-  /// separate read connection cannot see the row while the transaction is
-  /// open. The notification event only dismisses the notification of the
-  /// recalled message, which is idempotent, so it shows nothing twice.
   void notifyRecalled(String conversationId, String messageId) {
     DataBaseEventBus.instance.insertOrReplaceMessages([
       MiniMessageItem(messageId: messageId, conversationId: conversationId),

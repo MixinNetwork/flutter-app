@@ -55,7 +55,6 @@ void main() {
           final QueryExecutor executor;
           MixinDatabase? listDatabase;
           if (selfRecall) {
-            // A WAL reader can see the previous preview while a recall commits.
             final directory = await Directory.systemTemp.createTemp('recall-');
             addTearDown(() => directory.delete(recursive: true));
             final file = File('${directory.path}/test.db');
@@ -137,8 +136,6 @@ void main() {
           addTearDown(listSubscription.cancel);
           if (listDatabase != null) reads.watchNextRead();
 
-          // A consumer of the message event must read the recalled row,
-          // even through a connection that cannot see an open transaction.
           final eventReads = <String?>[];
           StreamSubscription<List<MiniMessageItem>>? messageEventSubscription;
           if (listDatabase != null) {
@@ -211,8 +208,6 @@ void main() {
           expect(deltaIds, isLatest ? {conversationId} : isEmpty);
 
           if (listDatabase != null) {
-            // The after-commit event listener runs after sendRecallMessage
-            // returns, so wait for the last read to catch up.
             final deadline = DateTime.now().add(const Duration(seconds: 2));
             while (eventReads.length < 2 && DateTime.now().isBefore(deadline)) {
               await Future<void>.delayed(const Duration(milliseconds: 10));
