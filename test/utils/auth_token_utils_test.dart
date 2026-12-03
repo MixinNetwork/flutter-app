@@ -32,6 +32,26 @@ void main() {
       );
     });
 
+    test('server time more than one minute away is a clock skew', () {
+      final requestTime = DateTime.utc(2026, 12, 3, 12);
+      int serverTime(Duration offset) =>
+          requestTime.add(offset).microsecondsSinceEpoch * 1000;
+
+      for (final (offset, skewed) in [
+        (const Duration(seconds: 59), false),
+        (const Duration(seconds: -59), false),
+        (const Duration(seconds: 61), true),
+        (const Duration(seconds: -61), true),
+      ]) {
+        expect(
+          isClockSkewed(serverTime(offset), requestTime: requestTime),
+          skewed,
+          reason: '$offset',
+        );
+      }
+      expect(isClockSkewed(null, requestTime: requestTime), isFalse);
+    });
+
     test('ignores malformed authorization header', () {
       expect(isBearerTokenDelayed('invalid'), isFalse);
       expect(bearerTokenIssuedAt('invalid'), isNull);

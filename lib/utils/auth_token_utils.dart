@@ -1,6 +1,7 @@
 import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
 
 const kAuthTokenDelayThreshold = Duration(seconds: 60);
+const kClockSkewThreshold = Duration(minutes: 1);
 
 DateTime? bearerTokenIssuedAt(String? authorizationHeader) {
   final token = _extractBearerToken(authorizationHeader);
@@ -37,6 +38,13 @@ bool isBearerTokenDelayed(
 
   final currentTime = (now ?? DateTime.now()).toUtc();
   return currentTime.difference(issuedAt).abs() > threshold;
+}
+
+/// [serverTime] is the `x-server-time` header, in nanoseconds.
+bool isClockSkewed(int? serverTime, {required DateTime requestTime}) {
+  if (serverTime == null) return false;
+  final time = DateTime.fromMicrosecondsSinceEpoch(serverTime ~/ 1000);
+  return time.difference(requestTime).abs() > kClockSkewThreshold;
 }
 
 String? _extractBearerToken(String? authorizationHeader) {

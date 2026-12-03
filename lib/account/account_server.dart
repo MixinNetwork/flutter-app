@@ -214,14 +214,12 @@ class AccountServer {
         i('ignore authentication error for delayed auth token');
         return;
       }
-      final serverTime = error.serverTime;
-      if (serverTime != null) {
-        final time = DateTime.fromMicrosecondsSinceEpoch(serverTime ~/ 1000);
-        final difference = time.difference(error.requestTime ?? DateTime.now());
-        if (difference.abs() >= const Duration(minutes: 5)) {
-          _notifyBlazeWaitSyncTime();
-          return;
-        }
+      if (isClockSkewed(
+        error.serverTime,
+        requestTime: error.requestTime ?? DateTime.now(),
+      )) {
+        _notifyBlazeWaitSyncTime();
+        return;
       }
       await signOutAndClear(revokeSession: false);
     } else if (error.code == oldVersion) {
