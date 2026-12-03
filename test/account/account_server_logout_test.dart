@@ -19,6 +19,7 @@ import 'package:flutter_app/db/fts_database.dart';
 import 'package:flutter_app/db/mixin_database.dart' hide Sticker;
 import 'package:flutter_app/ui/provider/multi_auth_provider.dart';
 import 'package:flutter_app/ui/provider/setting_provider.dart';
+import 'package:flutter_app/utils/auth_token_utils.dart';
 import 'package:flutter_app/utils/file.dart';
 import 'package:flutter_app/utils/hive_key_values.dart';
 import 'package:flutter_app/utils/mixin_api_client.dart';
@@ -124,9 +125,16 @@ void main() {
     );
   }
 
-  test('Continue retries the Signal upload and starts the worker', () async {
-    await prepareSignalKeyUpload();
-    await initServer();
+  Future<void> expectWorkerStarted() async {
+    expect(
+      await server.connectedStateStream
+          .firstWhere((state) => state == ConnectedState.connecting)
+          .timeout(const Duration(seconds: 2)),
+      ConnectedState.connecting,
+    );
+  }
+
+  void stopWorkerAfterTest() {
     addTearDown(() async {
       final workerExited = server.jobSubscribers.isEmpty
           ? null
@@ -137,18 +145,62 @@ void main() {
       await workerExited;
       await Future.wait(server.jobSubscribers.map((s) => s.cancel()));
     });
+  }
+
+  test('Continue retries the Signal upload and starts the worker', () async {
+    await prepareSignalKeyUpload();
+    await initServer();
+    stopWorkerAfterTest();
     adapter.acceptSignalKeys = true;
 
     await Future.wait([server.reconnectBlaze(), server.reconnectBlaze()]);
 
+    await expectWorkerStarted();
     expect(adapter.signalKeyUploads, 2);
     expect(auth.current?.account.sessionId, 'session');
+  });
+
+  test('a stale-token startup 401 retries with a fresh token', () async {
+    await prepareSignalKeyUpload();
+    stopWorkerAfterTest();
+    adapter
+      ..respondWithHttp401 = true
+      ..staleTokenRejections = 1
+      ..acceptSignalKeys = true;
+
+    await initServer();
+
+    await expectWorkerStarted();
+    expect(auth.current?.account.sessionId, 'session');
+    expect(adapter.logoutRequests, 0);
+    expect(adapter.signalKeyUploads, 2);
+    expect(adapter.signalKeyAuthorizations.toSet(), hasLength(2));
+    expect(isBearerTokenDelayed(adapter.signalKeyAuthorizations.last), isFalse);
+  });
+
+  test('repeated stale-token startup 401s leave Continue available', () async {
+    await prepareSignalKeyUpload();
+    stopWorkerAfterTest();
+    adapter
+      ..respondWithHttp401 = true
+      ..staleTokenRejections = 2
+      ..acceptSignalKeys = true;
+
+    await initServer();
+
     expect(
-      await server.connectedStateStream
-          .firstWhere((state) => state != ConnectedState.hasLocalTimeError)
-          .timeout(const Duration(seconds: 2)),
-      ConnectedState.connecting,
+      server.connectedStateStream.valueOrNull,
+      ConnectedState.hasLocalTimeError,
     );
+    expect(auth.current?.account.sessionId, 'session');
+    expect(adapter.logoutRequests, 0);
+    expect(adapter.signalKeyUploads, 2);
+
+    await server.reconnectBlaze();
+
+    await expectWorkerStarted();
+    expect(adapter.signalKeyUploads, 3);
+    expect(auth.current?.account.sessionId, 'session');
   });
 
   for (final (description, failUpload, failureType) in [
@@ -247,44 +299,63 @@ void main() {
     expect(server.connectedStateStream.valueOrNull, isNull);
   });
 
-  test('a startup HTTP 401 without server time shows a clock error', () async {
-    await prepareSignalKeyUpload();
-    adapter.respondWithHttp401 = true;
+  for (final (description, malformed) in [
+    ('plain text', false),
+    ('malformed JSON', true),
+  ]) {
+    test(
+      'a startup HTTP 401 ($description) without server time shows a clock error',
+      () async {
+        await prepareSignalKeyUpload();
+        adapter
+          ..respondWithHttp401 = true
+          ..malformedHttp401 = malformed;
 
-    try {
-      await initServer();
-    } finally {
-      expect(adapter.signalKeyUploads, 1);
-      expect(
-        (
-          sessionId: auth.current?.account.sessionId,
-          logoutRequests: adapter.logoutRequests,
-          connectedState: server.connectedStateStream.valueOrNull,
-        ),
-        (
-          sessionId: 'session',
-          logoutRequests: 0,
-          connectedState: ConnectedState.hasLocalTimeError,
-        ),
-      );
-    }
-  });
+        try {
+          await initServer();
+        } finally {
+          expect(
+            (
+              sessionId: auth.current?.account.sessionId,
+              logoutRequests: adapter.logoutRequests,
+              connectedState: server.connectedStateStream.valueOrNull,
+            ),
+            (
+              sessionId: 'session',
+              logoutRequests: 0,
+              connectedState: ConnectedState.hasLocalTimeError,
+            ),
+          );
+          expect(adapter.signalKeyUploads, 1);
+        }
+      },
+    );
 
-  test('a startup HTTP 401 with synchronized clocks clears login', () async {
-    await prepareSignalKeyUpload();
-    adapter
-      ..respondWithHttp401 = true
-      ..serverTimeOffset = Duration.zero;
+    test(
+      'a startup HTTP 401 ($description) with synchronized clocks clears login',
+      () async {
+        await prepareSignalKeyUpload();
+        adapter
+          ..respondWithHttp401 = true
+          ..malformedHttp401 = malformed
+          ..serverTimeOffset = Duration.zero;
 
-    try {
-      await initServer();
-    } finally {
-      expect(adapter.signalKeyUploads, 1);
-      expect(auth.current, isNull);
-      expect(adapter.logoutRequests, 0);
-      expect(server.connectedStateStream.valueOrNull, isNull);
-    }
-  });
+        try {
+          await initServer();
+        } finally {
+          expect(
+            (
+              sessionId: auth.current?.account.sessionId,
+              logoutRequests: adapter.logoutRequests,
+              connectedState: server.connectedStateStream.valueOrNull,
+            ),
+            (sessionId: null, logoutRequests: 0, connectedState: null),
+          );
+          expect(adapter.signalKeyUploads, 1);
+        }
+      },
+    );
+  }
 
   test('an upgrade required during startup is reported to the UI', () async {
     await prepareSignalKeyUpload();
@@ -506,9 +577,12 @@ DioException _signalKeyConnectionError(RequestOptions options) =>
 class _RevokedSessionAdapter implements HttpClientAdapter {
   int logoutRequests = 0;
   int signalKeyUploads = 0;
+  final signalKeyAuthorizations = <String>[];
+  int staleTokenRejections = 0;
   bool acceptSignalKeys = false;
   Exception Function(RequestOptions)? failNextSignalKeyUpload;
   bool respondWithHttp401 = false;
+  bool malformedHttp401 = false;
   int meRequests = 0;
   int stickerAlbumsRequests = 0;
   Future<void>? stickerAlbumsGate;
@@ -527,11 +601,23 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
         options.method == 'POST' && options.path == '/signal/keys';
     if (isSignalKeyUpload) {
       signalKeyUploads++;
+      final authorization = options.headers['Authorization'] as String;
+      signalKeyAuthorizations.add(authorization);
       if (failNextSignalKeyUpload case final fail?) {
         failNextSignalKeyUpload = null;
         throw fail(options);
       }
-      if (acceptSignalKeys) {
+      if (signalKeyUploads <= staleTokenRejections) {
+        // Simulate a response arriving after the token has aged by two minutes.
+        final parts = authorization.split('.');
+        final issuedAt =
+            DateTime.now()
+                .subtract(const Duration(minutes: 2))
+                .millisecondsSinceEpoch ~/
+            1000;
+        parts[1] = base64Url.encode(utf8.encode('{"iat":$issuedAt}'));
+        options.headers['Authorization'] = parts.join('.');
+      } else if (acceptSignalKeys) {
         return ResponseBody.fromString(
           '{"data":null}',
           200,
@@ -577,10 +663,12 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
     final serverTime = offset == null ? null : DateTime.now().add(offset);
     if (isSignalKeyUpload && respondWithHttp401) {
       return ResponseBody.fromString(
-        'Unauthorized',
+        malformedHttp401 ? '{"error":' : 'Unauthorized',
         401,
         headers: {
-          Headers.contentTypeHeader: ['text/plain'],
+          Headers.contentTypeHeader: malformedHttp401
+              ? [Headers.jsonContentType]
+              : ['text/plain'],
           if (serverTime != null)
             'x-server-time': ['${serverTime.microsecondsSinceEpoch * 1000}'],
         },

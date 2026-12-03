@@ -138,7 +138,32 @@ Client createClient({
       ),
     ],
   );
+  client.dio.transformer = _HttpErrorBodyTransformer(client.dio.transformer);
   return client;
+}
+
+class _HttpErrorBodyTransformer extends Transformer {
+  _HttpErrorBodyTransformer(this._delegate);
+
+  final Transformer _delegate;
+
+  @override
+  Future<String> transformRequest(RequestOptions options) =>
+      _delegate.transformRequest(options);
+
+  @override
+  Future<dynamic> transformResponse(
+    RequestOptions options,
+    ResponseBody responseBody,
+  ) async {
+    try {
+      return await _delegate.transformResponse(options, responseBody);
+    } on FormatException {
+      if (options.validateStatus(responseBody.statusCode)) rethrow;
+      // Dio attaches the status and headers to its error after this returns.
+      return null;
+    }
+  }
 }
 
 final _formatter = DateFormat('yyyy-MM-dd HH:mm:ss.SSS');

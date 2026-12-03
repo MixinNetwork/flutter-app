@@ -124,17 +124,25 @@ class AccountServer {
 
     try {
       await checkSignalKeys();
-    } on MixinApiError catch (e) {
-      final err = e.error;
-      if (err is MixinError && err.code == oldVersion) {
-        checkSignalKeyTimer?.cancel();
-        checkSignalKeyTimer = null;
-        _upgradeGate.require();
-      }
-      return;
     } catch (e, s) {
-      if (e is DioException && e.response?.statusCode == authentication) {
-        return;
+      if (e is DioException) {
+        final code = WorkerApiError.fromDioException(e)?.code;
+        if (code == authentication) {
+          if (_canStartWorker &&
+              connectedStateStream.valueOrNull !=
+                  ConnectedState.hasLocalTimeError) {
+            _notifyBlazeWaitSyncTime();
+          }
+          return;
+        }
+        if (e is MixinApiError) {
+          if (code == oldVersion) {
+            checkSignalKeyTimer?.cancel();
+            checkSignalKeyTimer = null;
+            _upgradeGate.require();
+          }
+          return;
+        }
       }
       w('$e, $s');
       // A Continue retry keeps the session so the user can try again.
@@ -231,7 +239,10 @@ class AccountServer {
   Future<void> _handleApiError(WorkerApiError error) async {
     if (_signOutFuture != null) return;
     if (error.code == authentication) {
-      if (isBearerTokenDelayed(error.authorizationHeader)) {
+      if (isBearerTokenDelayed(
+        error.authorizationHeader,
+        now: error.responseTime,
+      )) {
         i('ignore authentication error for delayed auth token');
         return;
       }
@@ -947,13 +958,27 @@ class AccountServer {
   }
 
   Future<void> checkSignalKeys() async {
-    final hasPushSignalKeys = PrivacyKeyValue.instance.hasPushSignalKeys;
-    if (hasPushSignalKeys) {
+    if (PrivacyKeyValue.instance.hasPushSignalKeys) {
       unawaited(checkSignalKey(client));
-    } else {
-      await refreshSignalKeys(client);
-      PrivacyKeyValue.instance.hasPushSignalKeys = true;
+      return;
     }
+
+    final keys = (await generateKeys()).toJson();
+    try {
+      await client.accountApi.pushSignalKeys(keys);
+    } on DioException catch (e) {
+      final error = WorkerApiError.fromDioException(e);
+      if (!_canStartWorker ||
+          error?.code != authentication ||
+          !isBearerTokenDelayed(
+            error?.authorizationHeader,
+            now: error?.responseTime,
+          )) {
+        rethrow;
+      }
+      await client.accountApi.pushSignalKeys(keys);
+    }
+    PrivacyKeyValue.instance.hasPushSignalKeys = true;
   }
 
   Future<void>? _refreshStickerInFlight;
