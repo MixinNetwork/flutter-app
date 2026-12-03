@@ -158,7 +158,7 @@ class _LocalTimeError extends StatelessWidget {
                       await context.accountServer.reconnectBlaze();
                     } catch (_) {}
 
-                    loading.value = false;
+                    if (context.mounted) loading.value = false;
                   },
                   child: Text(context.l10n.continueText),
                 ),

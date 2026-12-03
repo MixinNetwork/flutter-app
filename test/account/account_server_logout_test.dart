@@ -4,11 +4,15 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_app/account/account_server.dart';
+import 'package:flutter_app/blaze/blaze.dart';
+import 'package:flutter_app/crypto/signal/signal_database.dart';
+import 'package:flutter_app/crypto/signal/signal_protocol.dart';
 import 'package:flutter_app/db/database.dart';
 import 'package:flutter_app/db/fts_database.dart';
 import 'package:flutter_app/db/mixin_database.dart' hide Sticker;
@@ -17,11 +21,14 @@ import 'package:flutter_app/ui/provider/setting_provider.dart';
 import 'package:flutter_app/utils/file.dart';
 import 'package:flutter_app/utils/hive_key_values.dart';
 import 'package:flutter_app/utils/mixin_api_client.dart';
+import 'package:flutter_app/workers/isolate_event.dart';
+import 'package:flutter_app/workers/message_worker_isolate.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:rhttp/src/rust/api/client.dart' as rust;
 import 'package:rhttp/src/rust/frb_generated.dart';
+import 'package:stream_channel/isolate_channel.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -43,10 +50,31 @@ void main() {
   late _AuthNotifier auth;
   late _RevokedSessionAdapter adapter;
   late Database database;
+  late Directory directory;
 
-  setUp(() async {
-    final directory = await Directory.systemTemp.createTemp('logout-test-');
+  Future<void> initServer() => server.initServer(
+    'user',
+    'session',
+    '123',
+    base64Encode(List.filled(64, 1)),
+  );
+
+  Future<void> prepareSignalKeyUpload() async {
+    server.uploadSignalKeys = true;
+    await SignalProtocol.initSignal(null);
+  }
+
+  setUpAll(() async {
+    directory = await Directory.systemTemp.createTemp('account-server-test-');
     mixinDocumentsDirectory = directory;
+  });
+
+  tearDownAll(() async {
+    await SignalDatabase.get.close();
+    await directory.delete(recursive: true);
+  });
+
+  setUp(() {
     database = Database(
       MixinDatabase(NativeDatabase.memory()),
       FtsDatabase(NativeDatabase.memory()),
@@ -66,20 +94,85 @@ void main() {
       AccountServer.sid = null;
       await clearKeyValues();
       await database.dispose();
-      await directory.delete(recursive: true);
       auth.dispose();
     });
-    await server.initServer(
-      'user',
-      'session',
-      '123',
-      base64Encode(List.filled(64, 1)),
+  });
+
+  for (final (description, skew) in [
+    ('without server time', null),
+    ('with two minutes of clock skew', const Duration(minutes: 2)),
+  ]) {
+    test(
+      'a startup 401 $description keeps login and shows a clock error',
+      () async {
+        await prepareSignalKeyUpload();
+        adapter.serverTimeOffset = skew;
+
+        await initServer();
+
+        expect(adapter.signalKeyUploads, 1);
+        expect(auth.current?.account.sessionId, 'session');
+        expect(
+          server.connectedStateStream.valueOrNull,
+          ConnectedState.hasLocalTimeError,
+        );
+      },
     );
+  }
+
+  test('Continue retries the Signal upload and starts the worker', () async {
+    await prepareSignalKeyUpload();
+    await initServer();
+    addTearDown(() async {
+      final workerExited = server.jobSubscribers.isEmpty
+          ? null
+          : server.connectedStateStream
+                .firstWhere((state) => state == ConnectedState.disconnected)
+                .timeout(const Duration(seconds: 2));
+      await server.stop();
+      await workerExited;
+      await Future.wait(server.jobSubscribers.map((s) => s.cancel()));
+    });
+    adapter.acceptSignalKeys = true;
+
+    await Future.wait([server.reconnectBlaze(), server.reconnectBlaze()]);
+
+    expect(adapter.signalKeyUploads, 2);
+    expect(auth.current?.account.sessionId, 'session');
+    expect(
+      await server.connectedStateStream
+          .firstWhere((state) => state != ConnectedState.hasLocalTimeError)
+          .timeout(const Duration(seconds: 2)),
+      ConnectedState.connecting,
+    );
+  });
+
+  test('a startup 401 with synchronized clocks clears login', () async {
+    await prepareSignalKeyUpload();
+    adapter.serverTimeOffset = Duration.zero;
+
+    await initServer();
+
+    expect(auth.current, isNull);
+    expect(adapter.logoutRequests, 0);
+    expect(server.connectedStateStream.valueOrNull, isNull);
+  });
+
+  test('an upgrade required during startup is reported to the UI', () async {
+    await prepareSignalKeyUpload();
+    adapter.errorCode = oldVersion;
+
+    await initServer();
+
+    expect(auth.current?.account.sessionId, 'session');
+    expect(server.isUpdateRequired.valueOrNull, isTrue);
+    expect(server.connectedStateStream.valueOrNull, isNull);
   });
 
   test(
     'manual logout completes when the session has already been revoked',
     () async {
+      await initServer();
       await expectLater(
         server.signOutAndClear().timeout(const Duration(seconds: 2)),
         completes,
@@ -92,7 +185,8 @@ void main() {
   test(
     'HTTP authentication errors clear login without revoking again',
     () async {
-      adapter.serverTime = DateTime.now();
+      await initServer();
+      adapter.serverTimeOffset = Duration.zero;
       await Future.wait([
         expectLater(
           server.client.accountApi.getMe(),
@@ -110,6 +204,7 @@ void main() {
   );
 
   test('concurrent logout calls share one cleanup', () async {
+    await initServer();
     final first = server.signOutAndClear();
     final second = server.signOutAndClear();
     expect(identical(first, second), isTrue);
@@ -119,6 +214,7 @@ void main() {
   });
 
   test('concurrent sticker refreshes share one request', () async {
+    await initServer();
     final gate = Completer<void>();
     adapter.stickerAlbumsGate = gate.future;
 
@@ -141,6 +237,7 @@ void main() {
   });
 
   test('the first favorite sticker fetches only its album', () async {
+    await initServer();
     final sticker = Sticker.fromJson(const {
       'sticker_id': 'added',
       'album_id': 'personal',
@@ -169,7 +266,8 @@ void main() {
   });
 
   test('server clock skew does not clear login', () async {
-    adapter.serverTime = DateTime.now().add(const Duration(minutes: 10));
+    await initServer();
+    adapter.serverTimeOffset = const Duration(minutes: 10);
     await expectLater(
       server.client.accountApi.getMe(),
       throwsA(isA<MixinApiError>()),
@@ -179,6 +277,7 @@ void main() {
   });
 
   test('a 401 without server time does not clear login', () async {
+    await initServer();
     await expectLater(
       server.client.accountApi.getMe(),
       throwsA(isA<MixinApiError>()),
@@ -190,6 +289,7 @@ void main() {
   test(
     'HTTP 10006 sets isUpdateRequired and blocks subsequent requests',
     () async {
+      await initServer();
       adapter.errorCode = oldVersion;
       await expectLater(
         server.client.accountApi.getMe(),
@@ -220,9 +320,10 @@ class _TestAccountServer extends AccountServer {
     required super.database,
     required super.currentConversationId,
     required this.adapter,
-  });
+  }) : super(workerEntryPoint: _startTestWorker);
 
   final HttpClientAdapter adapter;
+  bool uploadSignalKeys = false;
 
   @override
   Future<void> checkSignalKeys() async {
@@ -230,6 +331,8 @@ class _TestAccountServer extends AccountServer {
     client.dio.interceptors.removeWhere(
       (interceptor) => interceptor is MixinLogInterceptor,
     );
+    if (uploadSignalKeys) return super.checkSignalKeys();
+
     // Stop initialization before starting background workers.
     final options = RequestOptions(path: '/signal/keys');
     throw MixinApiError(
@@ -240,15 +343,31 @@ class _TestAccountServer extends AccountServer {
   }
 }
 
+Future<void> _startTestWorker(IsolateInitParams params) async {
+  final channel = IsolateChannel<Object?>.connectSend(params.sendPort);
+  channel.sink.add(
+    WorkerIsolateEventType.onBlazeConnectStateChanged.toEvent(
+      ConnectedState.connecting,
+    ),
+  );
+  await channel.stream.firstWhere(
+    (event) =>
+        event is MainIsolateEvent && event.type == MainIsolateEventType.exit,
+  );
+  Isolate.exit();
+}
+
 class _RevokedSessionAdapter implements HttpClientAdapter {
   int logoutRequests = 0;
+  int signalKeyUploads = 0;
+  bool acceptSignalKeys = false;
   int meRequests = 0;
   int stickerAlbumsRequests = 0;
   Future<void>? stickerAlbumsGate;
   final stickerAlbumsRequested = Completer<void>();
   int albumRequests = 0;
   int errorCode = authentication;
-  DateTime? serverTime;
+  Duration? serverTimeOffset;
 
   @override
   Future<ResponseBody> fetch(
@@ -256,6 +375,18 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
+    if (options.method == 'POST' && options.path == '/signal/keys') {
+      signalKeyUploads++;
+      if (acceptSignalKeys) {
+        return ResponseBody.fromString(
+          '{"data":null}',
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      }
+    }
     if (options.path == '/logout') logoutRequests++;
     if (options.path == '/me') meRequests++;
     if (options.path == '/albums/personal') {
@@ -288,6 +419,8 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
     // Bound the broken implementation's recursive requests without allowing
     // cleanup to complete, so the test reports the actual logout timeout.
     if (logoutRequests > 3) return Completer<ResponseBody>().future;
+    final offset = serverTimeOffset;
+    final serverTime = offset == null ? null : DateTime.now().add(offset);
     final status = errorCode == oldVersion ? 202 : 401;
     final description = errorCode == oldVersion
         ? 'Update required.'
@@ -298,7 +431,7 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
         if (serverTime != null)
-          'x-server-time': ['${serverTime!.microsecondsSinceEpoch * 1000}'],
+          'x-server-time': ['${serverTime.microsecondsSinceEpoch * 1000}'],
       },
     );
   }

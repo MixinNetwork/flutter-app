@@ -57,8 +57,10 @@ class AccountServer {
     required this.currentConversationId,
     this.userAgent,
     this.deviceId,
+    this._workerEntryPoint = startMessageProcessIsolate,
   });
 
+  final Future<void> Function(IsolateInitParams) _workerEntryPoint;
   static String? sid;
   late final _upgradeGate = ApiUpgradeGate(onRequired: _onUpgradeRequired);
 
@@ -72,6 +74,11 @@ class AccountServer {
   late final ConversationListStore conversationListStore =
       ConversationListStore(database.mixinDatabase);
   Timer? checkSignalKeyTimer;
+  Future<void>? _initializationRetry;
+  bool _stopped = false;
+
+  bool get _canStartWorker =>
+      !_stopped && _signOutFuture == null && !_upgradeGate.isRequired;
 
   bool get _loginByPhoneNumber =>
       AccountKeyValue.instance.primarySessionId == null;
@@ -107,6 +114,12 @@ class AccountServer {
       }());
     });
 
+    await _finishInitialization();
+  }
+
+  Future<void> _finishInitialization() async {
+    if (!_canStartWorker) return;
+
     try {
       await checkSignalKeys();
     } on MixinApiError catch (e) {
@@ -122,6 +135,8 @@ class AccountServer {
       await signOutAndClear();
       rethrow;
     }
+
+    if (!_canStartWorker) return;
 
     unawaited(conversationListStore.start());
     unawaited(_start());
@@ -186,7 +201,7 @@ class AccountServer {
       );
     }
 
-    appActiveListener.addListener(onActive);
+    if (!_stopped) appActiveListener.addListener(onActive);
   }
 
   final BehaviorSubject<bool> _isUpdateRequired = BehaviorSubject<bool>();
@@ -279,10 +294,21 @@ class AccountServer {
       _connectedStateBehaviorSubject;
 
   Future<void> reconnectBlaze() async {
+    if (_isolateChannel == null &&
+        connectedStateStream.valueOrNull == ConnectedState.hasLocalTimeError) {
+      await (_initializationRetry ??= _finishInitialization().whenComplete(
+        () => _initializationRetry = null,
+      ));
+      return;
+    }
     _sendEventToWorkerIsolate(MainIsolateEventType.reconnectBlaze);
   }
 
   void _notifyBlazeWaitSyncTime() {
+    if (_isolateChannel == null) {
+      _connectedStateBehaviorSubject.add(ConnectedState.hasLocalTimeError);
+      return;
+    }
     _sendEventToWorkerIsolate(MainIsolateEventType.disconnectBlazeWithTime);
   }
 
@@ -294,7 +320,7 @@ class AccountServer {
     final exitReceivePort = ReceivePort();
     final errorReceivePort = ReceivePort();
     await Isolate.spawn(
-      startMessageProcessIsolate,
+      _workerEntryPoint,
       IsolateInitParams(
         sendPort: receivePort.sendPort,
         identityNumber: identityNumber,
@@ -876,6 +902,7 @@ class AccountServer {
   }
 
   Future<void> stop() async {
+    _stopped = true;
     appActiveListener.removeListener(onActive);
     checkSignalKeyTimer?.cancel();
     _sendEventToWorkerIsolate(MainIsolateEventType.exit);
