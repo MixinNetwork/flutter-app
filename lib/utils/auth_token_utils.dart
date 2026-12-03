@@ -40,9 +40,11 @@ bool isBearerTokenDelayed(
   return currentTime.difference(issuedAt).abs() > threshold;
 }
 
-/// [serverTime] is the `x-server-time` header, in nanoseconds.
+/// [serverTime] is the `x-server-time` header, in nanoseconds. Without it
+/// the session cannot be told apart from a clock error, so like the mobile
+/// clients this does not sign out.
 bool isClockSkewed(int? serverTime, {required DateTime now}) {
-  if (serverTime == null) return false;
+  if (serverTime == null) return true;
   final time = DateTime.fromMicrosecondsSinceEpoch(serverTime ~/ 1000);
   return time.difference(now).abs() > kClockSkewThreshold;
 }
