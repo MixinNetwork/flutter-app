@@ -169,6 +169,14 @@ void main() {
             );
           }
 
+          if (selfRecall) {
+            expect(
+              reads.precommitContentType,
+              MessageCategory.plainText,
+              reason: 'The chat list must read the preview before commit.',
+            );
+          }
+
           final message = await database.messageDao.findMessageByMessageId(
             messageId,
           );
@@ -232,6 +240,7 @@ class _ReadListBeforeCommit extends QueryInterceptor {
 
   final List<String> changedIds;
   QueryExecutor? listExecutor;
+  Object? precommitContentType;
   Completer<void>? _listRead;
   final Completer<void> _messageEventRead = Completer<void>();
 
@@ -243,14 +252,14 @@ class _ReadListBeforeCommit extends QueryInterceptor {
 
   @override
   Future<void> commitTransaction(TransactionExecutor inner) async {
-    if (changedIds.isNotEmpty) {
-      // Hold the commit until the consumers of the events fired inside this
-      // transaction did their reads, so their reads are pinned to the
-      // uncommitted state.
+    final listRead = _listRead;
+    if (changedIds.isNotEmpty && listRead != null) {
+      // Both event consumers must read the committed snapshot before it changes.
       await Future.wait([
-        _listRead!.future,
+        listRead.future,
         _messageEventRead.future,
       ]).timeout(const Duration(seconds: 2), onTimeout: () => []);
+      _listRead = null;
     }
     await super.commitTransaction(inner);
   }
@@ -265,7 +274,10 @@ class _ReadListBeforeCommit extends QueryInterceptor {
     final listRead = _listRead;
     if (identical(executor, listExecutor) &&
         listRead != null &&
-        !listRead.isCompleted) {
+        !listRead.isCompleted &&
+        statement.contains('lastMessage.category AS contentType') &&
+        statement.contains('WHERE "conversation"."conversation_id" IN (')) {
+      precommitContentType = rows.singleOrNull?['contentType'];
       listRead.complete();
     }
     return rows;
