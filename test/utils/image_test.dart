@@ -262,7 +262,112 @@ void main() {
     },
   );
 
+  test('compressImage sizes a large PNG using its EXIF orientation', () {
+    final source = img.Image(width: 2000, height: 1000, numChannels: 4);
+    img.fillRect(
+      source,
+      x1: 200,
+      y1: 100,
+      x2: 399,
+      y2: 299,
+      color: img.ColorRgba8(250, 40, 20, 255),
+    );
+    final input = _insertPngChunksAfterIhdr(img.encodePng(source), [
+      _pngChunk('eXIf', _tiff(_imageWithGpsAndOrientation().exif)),
+    ]);
+
+    final (output, type, width, height) = compressImage(input)!;
+
+    expect((type, width, height), (ImageType.png, 960, 1920));
+    final decoded = img.decodePng(output)!;
+    expect((decoded.width, decoded.height), (960, 1920));
+    expect(decoded.getPixel(720, 250).toList(), [250, 40, 20, 255]);
+    expect(decoded.getPixel(650, 250).a, 0);
+    expect(decoded.getPixel(720, 400).a, 0);
+  });
+
   group('stripImageMetadata metadata stripping', () {
+    // Adapted from Kim's JpegDeleteMetadataBehindImageDataTest and
+    // JpegDeleteMetadataKeepSetTest (Stefan Oltmann, Apache-2.0).
+    test('testDeleteMetadataRemovesSegmentsBetweenProgressiveScans', () {
+      final sos = _jpegSegment(0xda, [1, 1, 0, 0, 0x3f, 0]);
+      final sentinel = ascii.encode('KIM_TEST_DATA');
+      const firstScan = [0x11, 0xff, 0x00, 0xe1, 0xff, 0xd0, 0x22];
+      const lastScan = [0x44, 0xff, 0xd7];
+      final tables = [
+        ..._jpegSegment(0xc4, [0, 1]),
+        ..._jpegSegment(0xdb, [0, 2]),
+        ..._jpegSegment(0xdd, [0, 3]),
+      ];
+      final input = Uint8List.fromList([
+        0xff,
+        0xd8,
+        ...sos,
+        ...firstScan,
+        ..._jpegSegment(0xe1, sentinel),
+        ..._jpegSegment(0xfe, sentinel),
+        ...tables,
+        ...sos,
+        ...lastScan,
+        ..._jpegSegment(0xe1, sentinel),
+        ..._jpegSegment(0xfe, sentinel),
+        0xff,
+        0xd9,
+        ...sentinel,
+        0xff,
+        0xd9,
+      ]);
+
+      expect(stripImageMetadata(input), [
+        0xff,
+        0xd8,
+        ...sos,
+        ...firstScan,
+        ...tables,
+        ...sos,
+        ...lastScan,
+        0xff,
+        0xd9,
+      ]);
+    });
+
+    test('testDeleteMetadataRemovesAppAndCommentSegmentsBetweenScans', () {
+      final sos = _jpegSegment(0xda, [1, 1, 0, 0, 0x3f, 0]);
+      final dht = _jpegSegment(0xc4, [0, 1]);
+      final input = Uint8List.fromList([
+        0xff,
+        0xd8,
+        ...sos,
+        0x11,
+        0x22,
+        0x33,
+        ..._jpegSegment(0xe0, ascii.encode('JFIF\x00')),
+        ..._jpegSegment(0xed, ascii.encode('Photoshop 3.0')),
+        ..._jpegSegment(0xe2, ascii.encode('ICC_PROFILE\x00\x01\x01FOREIGN')),
+        ..._jpegSegment(0xee, ascii.encode('Adobe')),
+        ..._jpegSegment(0xfe, ascii.encode('COMMENT')),
+        ...dht,
+        ...sos,
+        0x44,
+        0xff,
+        0xd9,
+      ]);
+
+      expect(stripImageMetadata(input), [
+        0xff,
+        0xd8,
+        ...sos,
+        0x11,
+        0x22,
+        0x33,
+        ...dht,
+        ...sos,
+        0x44,
+        0xff,
+        0xd9,
+      ]);
+    });
+
     test('JPEG resynchronizes after a stray header byte and removes GPS', () {
       final base = img.encodeJpg(_imageWithGpsAndOrientation());
       final firstApp1 = 4 + ByteData.sublistView(base).getUint16(4);
@@ -446,26 +551,32 @@ void main() {
 
     test('a truncated JPEG metadata segment cannot pass through', () {
       final base = img.encodeJpg(img.Image(width: 4, height: 2));
-      final input = _insertJpegSegmentsAfterSoi(base, [
-        Uint8List.fromList([
+      for (final offset in [2, base.length - 2]) {
+        final input = Uint8List.fromList([
+          ...base.take(offset),
           0xff,
           0xe1,
           0xff,
           0xff,
           ...ascii.encode('secret-gps'),
-        ]),
-      ]);
+          ...base.skip(offset),
+        ]);
+        expect(() => stripImageMetadata(input), throwsException);
+      }
+    });
 
-      expect(
-        () => stripImageMetadata(input),
-        throwsA(
-          isA<Exception>().having(
-            (error) => error.toString(),
-            'message',
-            'Exception: compress failed',
-          ),
-        ),
+    test('PNG rejects an invalid chunk length that hides later text', () {
+      final oversized = _pngChunk('pHYs', Uint8List(9));
+      ByteData.sublistView(oversized).setUint32(0, 0xffffffff);
+      final input = _insertPngChunksAfterIhdr(
+        img.encodePng(img.Image(width: 4, height: 2)),
+        [
+          oversized,
+          _pngChunk('tEXt', Uint8List.fromList(ascii.encode('Title\x00gps'))),
+        ],
       );
+
+      expect(() => stripImageMetadata(input), throwsException);
     });
 
     test('PNG drops an XMP chunk appended after IEND', () {
@@ -527,6 +638,61 @@ void main() {
         expect(stripImageMetadata(output), output);
       },
     );
+
+    test('still PNG preserves color and pixel chunks byte-for-byte', () {
+      final source = img.Image(width: 4, height: 2);
+      final gamma = _pngChunk('gAMA', Uint8List.fromList([0, 0, 0xb1, 0x8f]));
+      final chromaticities = img.OutputBuffer(bigEndian: true);
+      [
+        31270,
+        32900,
+        64000,
+        33000,
+        30000,
+        60000,
+        15000,
+        6000,
+      ].forEach(chromaticities.writeUint32);
+      final chroma = _pngChunk('cHRM', chromaticities.getBytes());
+      final srgb = _pngChunk('sRGB', Uint8List.fromList([0]));
+      final text = _pngChunk(
+        'tEXt',
+        Uint8List.fromList(ascii.encode('Title\x00camera')),
+      );
+      for (final base in [
+        _insertPngChunksAfterIhdr(img.encodePng(source), [gamma, chroma, srgb]),
+        img.encodePng(source..iccProfile = _testIccProfile()),
+      ]) {
+        final input = _insertPngChunksAfterIhdr(base, [text]);
+        expect(stripImageMetadata(input), base);
+      }
+    });
+
+    test('lossy WebP keeps VP8 bytes and shrinks after XMP removal', () {
+      // A 16×16 RGB gradient encoded as lossy WebP.
+      final base = base64Decode(
+        'UklGRkgAAABXRUJQVlA4IDwAAADwAQCdASoQABAAAkA4JbACdAEPDBLyyoAA'
+        '/v0gSFszfoL7OJ8W3qD1gUipJgn/jFX/q5BZ/+hsP/9doAA=',
+      );
+      final input = _webpWithChunks([
+        ('VP8X', Uint8List.fromList([0x04, 0, 0, 0, 15, 0, 0, 15, 0, 0])),
+        ..._parseWebPChunks(base),
+        ('XMP ', Uint8List.fromList(ascii.encode('<x>location</x>'))),
+      ]);
+
+      final original = Uint8List.fromList(input);
+      final output = stripImageMetadata(input);
+      final chunks = _parseWebPChunks(output);
+      expect(input, original);
+      expect(chunks.map((chunk) => chunk.$1), ['VP8X', 'VP8 ']);
+      expect(chunks.first.$2[0], 0);
+      expect(chunks.last.$2, _parseWebPChunks(base).single.$2);
+      expect(output.length, lessThan(input.length));
+      expect(
+        img.decodeWebP(output)!.getBytes(),
+        img.decodeWebP(input)!.getBytes(),
+      );
+    });
 
     test('WebP keeps ICC and orientation with JPEG-prefixed EXIF', () {
       final source = _imageWithGpsAndOrientation()
@@ -628,7 +794,7 @@ void main() {
     });
 
     test(
-      'single-frame animated WebP drops EXIF and XMP and keeps the frame',
+      'single-frame animated WebP keeps EXIF orientation and the frame',
       () {
         final source = _imageWithGpsAndOrientation();
         source.addFrame(img.Image(width: source.width, height: source.height));
@@ -660,10 +826,19 @@ void main() {
 
         final output = stripImageMetadata(input);
         final chunks = _parseWebPChunks(output);
+        final decoded = img.decodeWebP(output)!;
 
+        expect(decoded.exif.imageIfd.orientation, 6);
+        expect(decoded.exif.imageIfd.data.keys, [0x0112]);
+        expect(decoded.exif.gpsIfd.data, isEmpty);
         expect(input, originalInput);
-        expect(chunks.map((chunk) => chunk.$1), ['VP8X', 'ANIM', 'ANMF']);
-        expect(chunks.first.$2[0], 0x02);
+        expect(chunks.map((chunk) => chunk.$1), [
+          'VP8X',
+          'ANIM',
+          'ANMF',
+          'EXIF',
+        ]);
+        expect(chunks.first.$2[0], 0x0a);
         expect(
           ByteData.sublistView(output).getUint32(4, Endian.little),
           output.length - 8,
@@ -671,7 +846,9 @@ void main() {
         final originalAnimation = _parseWebPChunks(input)
             .where((c) => c.$1 == 'ANIM' || c.$1 == 'ANMF');
         expect(
-          chunks.skip(1).map((c) => c.$2),
+          chunks
+              .where((c) => c.$1 == 'ANIM' || c.$1 == 'ANMF')
+              .map((c) => c.$2),
           originalAnimation.map((c) => c.$2),
         );
         expect(img.WebPDecoder().startDecode(output)!.numFrames, 1);

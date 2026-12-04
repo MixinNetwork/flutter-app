@@ -66,25 +66,15 @@ extension ImageTypeExtension on ImageType {
   }
   image.exif = _orientationExif(orientation);
 
-  if (image.width > _kMaxDimension || image.height > _kMaxDimension) {
-    final aspectRatio = image.width / image.height;
-    int targetWidth;
-    int targetHeight;
-
-    if (aspectRatio < 1 / 3) {
-      targetHeight = image.height;
-      targetWidth = image.width;
-    } else if (aspectRatio > 1) {
-      // landscape
-      targetWidth = _kMaxDimension;
-      targetHeight = (targetWidth / aspectRatio).round();
-    } else {
-      // portrait or square
-      targetHeight = _kMaxDimension;
-      targetWidth = (targetHeight * aspectRatio).round();
-    }
-
-    image = copyResize(image, width: targetWidth, height: targetHeight);
+  final (width, height) = orientation != null && orientation >= 5
+      ? (image.height, image.width)
+      : (image.width, image.height);
+  if (max(width, height) > _kMaxDimension) {
+    image = switch (width / height) {
+      < 1 / 3 => bakeOrientation(image),
+      > 1 => copyResize(image, width: _kMaxDimension),
+      _ => copyResize(image, height: _kMaxDimension),
+    };
   }
 
   final maxChannelValue = image.maxChannelValue;
@@ -143,45 +133,63 @@ bool _isJpegAppOrComment(int marker) =>
 Uint8List _stripJpegMetadata(Uint8List bytes) {
   const signatures = {0xe0: 'JFIF\x00', 0xe2: 'ICC_PROFILE\x00', 0xee: 'Adobe'};
   final view = ByteData.sublistView(bytes);
-  final header = BytesBuilder(copy: false)
+  final clean = BytesBuilder(copy: false)
     ..add(Uint8List.sublistView(bytes, 0, 2));
   var removedMetadata = false;
+  var sawScan = false;
+  int? scanStart;
   var offset = 2;
   while (offset < bytes.length) {
     // JPEG decoders resynchronize at the next marker after stray header bytes.
     final start = bytes.indexOf(0xff, offset);
     if (start == -1) break;
-    offset = start + 1;
-    while (offset < bytes.length && bytes[offset] == 0xff) {
-      offset++;
+    var code = start + 1;
+    while (code < bytes.length && bytes[code] == 0xff) {
+      code++;
     }
-    final payload = offset + 3;
-    if (payload > bytes.length) break;
-    final marker = bytes[offset];
-    if (marker <= 1 || (marker >= 0xd0 && marker <= 0xd9)) break;
-    final end = offset + 1 + view.getUint16(offset + 1);
-    if (end < payload || end > bytes.length) break;
-    if (marker == 0xda) {
-      if (!removedMetadata) return bytes;
-      final clean = header.takeBytes();
-      final orientation = _readOrientation(
-        () => decodeJpgExif(
-          Uint8List.sublistView(bytes, 0, start),
-        )?.imageIfd.orientation,
-      );
-      final withExif = orientation == null
-          ? clean
-          : injectJpgExif(clean, _orientationExif(orientation)) ?? clean;
-      return (BytesBuilder(copy: false)
-            ..add(withExif)
-            ..add(Uint8List.sublistView(bytes, start)))
+    if (code == bytes.length) break;
+    final marker = bytes[code];
+    if (scanStart != null) {
+      if (marker == 0 || (marker >= 0xd0 && marker <= 0xd7)) {
+        offset = code + 1;
+        continue;
+      }
+      clean.add(Uint8List.sublistView(bytes, scanStart, start));
+      scanStart = null;
+    }
+    if (marker == 0xd9 && sawScan) {
+      if (!removedMetadata && code + 1 == bytes.length) return bytes;
+      return (clean..add(Uint8List.sublistView(bytes, start, code + 1)))
           .takeBytes();
     }
 
-    final signature = signatures[marker];
+    offset = start;
+    final payload = code + 3;
+    if (marker == 0 || (marker >= 0xd0 && marker <= 0xd9)) break;
+    if (marker != 1 && payload > bytes.length) break;
+    final end = marker == 1 ? code + 1 : code + 1 + view.getUint16(code + 1);
+    if ((marker != 1 && end < payload) || end > bytes.length) break;
+    if (marker == 0xda) {
+      if (!sawScan && removedMetadata) {
+        final originalHeader = Uint8List.sublistView(bytes, 0, start);
+        final orientation = _readOrientation(
+          () => decodeJpgExif(originalHeader)?.imageIfd.orientation,
+        );
+        final header = clean.takeBytes();
+        clean.add(
+          orientation == null
+              ? header
+              : injectJpgExif(header, _orientationExif(orientation)) ?? header,
+        );
+      }
+      sawScan = true;
+      scanStart = end;
+    }
+    final signature = sawScan ? null : signatures[marker];
     final structural =
+        marker == 1 ||
         (marker >= 0xc0 && marker <= 0xcf && marker != 0xc8) ||
-        (marker >= 0xdb && marker <= 0xdd);
+        (marker >= 0xda && marker <= 0xdf);
     if (structural ||
         (signature != null &&
             String.fromCharCodes(
@@ -190,29 +198,23 @@ Uint8List _stripJpegMetadata(Uint8List bytes) {
                   min(end, payload + signature.length),
                 ) ==
                 signature)) {
-      header.add(Uint8List.sublistView(bytes, start, end));
+      clean.add(Uint8List.sublistView(bytes, start, end));
     } else {
       removedMetadata = true;
     }
     offset = end;
   }
 
+  if (scanStart != null) {
+    if (!removedMetadata) return bytes;
+    return (clean..add(Uint8List.sublistView(bytes, scanStart))).takeBytes();
+  }
   // An invalid segment length can hide the marker of a later APP or COM segment.
-  for (
-    var i = max(2, offset - 1);
-    !removedMetadata && i + 1 < bytes.length;
-    i++
-  ) {
+  for (var i = offset; !removedMetadata && i + 1 < bytes.length; i++) {
     removedMetadata = bytes[i] == 0xff && _isJpegAppOrComment(bytes[i + 1]);
   }
-  if (!removedMetadata) return bytes;
-  try {
-    final reencoded = compressImage(bytes);
-    if (reencoded != null) return reencoded.$1;
-  } catch (_) {
-    // The JPEG cannot be re-encoded.
-  }
-  throw Exception('compress failed');
+  if (removedMetadata) throw Exception('compress failed');
+  return bytes;
 }
 
 // image does not expose eXIf, zTXt, or iTXt from its PNG decoder.
@@ -253,17 +255,21 @@ Uint8List _stripPngMetadata(Uint8List bytes) {
   var isAnimated = false;
   int? orientation;
   for (final (start, end, type) in _pngChunks(bytes)) {
+    if (type == 'IEND' && end != start + 12) throw Exception('compress failed');
+    if (end > bytes.length) {
+      if (type == 'IEND') break;
+      throw Exception('compress failed');
+    }
     if (type == 'acTL') isAnimated = true;
     if (const {'eXIf', 'tEXt', 'zTXt', 'iTXt'}.contains(type)) {
       clean.add(Uint8List.sublistView(bytes, copiedUntil, start));
       copiedUntil = end;
-      if (type == 'eXIf' && end <= bytes.length) {
+      if (type == 'eXIf') {
         orientation ??= _tiffOrientation(
           Uint8List.sublistView(bytes, start + 8, end - 4),
         );
       }
     }
-    if (end > bytes.length) break;
     validEnd = end;
     hasEnd = type == 'IEND';
   }
@@ -272,31 +278,12 @@ Uint8List _stripPngMetadata(Uint8List bytes) {
         ? Uint8List.sublistView(bytes, 0, validEnd)
         : bytes;
   }
-  if (copiedUntil < validEnd) {
-    clean.add(Uint8List.sublistView(bytes, copiedUntil, validEnd));
-  }
+  clean.add(Uint8List.sublistView(bytes, copiedUntil, validEnd));
   if (!hasEnd) {
     if (isAnimated) throw Exception('compress failed');
     clean.add(const [0, 0, 0, 0, 73, 69, 78, 68, 0xae, 0x42, 0x60, 0x82]);
   }
-  var png = clean.takeBytes();
-  // Re-encoding would round fractional APNG frame delays to whole milliseconds.
-  if (isAnimated) return _withPngOrientation(png, orientation);
-  final decoder = PngDecoder();
-  try {
-    if (decoder.startDecode(png) case final PngInfo info) {
-      final image = decoder.decodeFrame(0);
-      if (image != null) {
-        png = PngEncoder(
-          cicpData: info.cicpData,
-          pixelDimensions: info.pixelDimensions,
-        ).encode(image);
-      }
-    }
-  } catch (_) {
-    // The filtered chunks are safe to use if the pixel data cannot be decoded.
-  }
-  return _withPngOrientation(png, orientation);
+  return _withPngOrientation(clean.takeBytes(), orientation);
 }
 
 int? _webPOrientation(String exif) => exif.isEmpty
@@ -309,11 +296,11 @@ Uint8List _stripWebPMetadata(Uint8List bytes) {
   final decoder = WebPDecoder();
   if (!decoder.isValidFile(bytes)) return bytes;
 
-  // WebPInfo exposes only the last EXIF and XMP chunks, which can be empty.
   final view = ByteData.sublistView(bytes);
   final clean = BytesBuilder(copy: false);
   var copiedUntil = 0;
-  var isAnimated = false;
+  int? flagsOffset;
+  int? orientation;
   for (var offset = 12; offset < bytes.length;) {
     final payload = offset + 8;
     if (payload > bytes.length) throw Exception('compress failed');
@@ -321,38 +308,50 @@ Uint8List _stripWebPMetadata(Uint8List bytes) {
     final end = payload + size + (size & 1);
     if (end > bytes.length) throw Exception('compress failed');
     final type = String.fromCharCodes(bytes, offset, offset + 4);
-    if (type == 'VP8X' && offset == 12 && size == 10) {
-      isAnimated = (bytes[payload] & 0x02) != 0;
-    }
+    if (type == 'VP8X' && offset == 12 && size == 10) flagsOffset = payload;
     if (type == 'EXIF' || type == 'XMP ') {
       clean.add(Uint8List.sublistView(bytes, copiedUntil, offset));
       copiedUntil = end;
+      if (type == 'EXIF') {
+        final exif = String.fromCharCodes(bytes, payload, payload + size);
+        orientation = _webPOrientation(exif) ?? orientation;
+      }
     }
     offset = end;
   }
   if (copiedUntil == 0) return bytes;
+  clean.add(Uint8List.sublistView(bytes, copiedUntil));
+  if (orientation != null) {
+    if (flagsOffset == null) throw Exception('compress failed');
+    final tiff = OutputBuffer();
+    _orientationExif(orientation).write(tiff);
+    final chunk = OutputBuffer()
+      ..writeBytes('EXIF'.codeUnits)
+      ..writeUint32(tiff.length)
+      ..writeBytes(tiff.getBytes());
+    if (tiff.length.isOdd) chunk.writeByte(0);
+    clean.add(chunk.getBytes());
+  }
+  final output = clean.toBytes();
+  if (flagsOffset != null) {
+    output[flagsOffset] =
+        (output[flagsOffset] & ~0x0c) | (orientation == null ? 0 : 0x08);
+  }
+  ByteData.sublistView(output).setUint32(4, output.length - 8, Endian.little);
 
+  // A readable WebP header does not prove that the frame bitstreams decode.
   try {
-    final info = decoder.startDecode(bytes);
-    if (info != null && (!isAnimated || info.numFrames >= 2)) {
-      final orientation = _webPOrientation(info.exif);
-      info.exif = '';
-      final image = isAnimated ? decoder.decode(bytes) : decoder.decodeFrame(0);
-      if (image != null && (!isAnimated || image.numFrames == info.numFrames)) {
-        image.exif = _orientationExif(orientation);
-        return encodeWebP(image);
-      }
+    final info = decoder.startDecode(output);
+    final frames = info == null ? 0 : (info.hasAnimation ? info.numFrames : 1);
+    if (frames > 0 &&
+        Iterable<int>.generate(frames)
+            .every((frame) => decoder.decodeFrame(frame) != null)) {
+      return output;
     }
   } catch (_) {
-    // Re-encoding is unavailable for these pixels or frames.
+    // Treat a decoder error the same as an unreadable frame.
   }
-  if (!isAnimated) throw Exception('compress failed');
-
-  final output = (clean..add(Uint8List.sublistView(bytes, copiedUntil)))
-      .toBytes();
-  output[20] &= ~0x0c; // EXIF and XMP flags in VP8X.
-  ByteData.sublistView(output).setUint32(4, output.length - 8, Endian.little);
-  return output;
+  throw Exception('compress failed');
 }
 
 Future<(Uint8List, ImageType, int, int)?> compressWithIsolate(Uint8List data) =>
