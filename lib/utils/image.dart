@@ -1,6 +1,8 @@
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart' show getCrc32;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart';
@@ -48,33 +50,42 @@ extension ImageTypeExtension on ImageType {
     );
   }
 
-  if (image.width > _kMaxDimension || image.height > _kMaxDimension) {
-    final aspectRatio = image.width / image.height;
-    int targetWidth;
-    int targetHeight;
-
-    if (aspectRatio < 1 / 3) {
-      targetHeight = image.height;
-      targetWidth = image.width;
-    } else if (aspectRatio > 1) {
-      // landscape
-      targetWidth = _kMaxDimension;
-      targetHeight = (targetWidth / aspectRatio).round();
-    } else {
-      // portrait or square
-      targetHeight = _kMaxDimension;
-      targetWidth = (targetHeight * aspectRatio).round();
+  var orientation = _readOrientation(() => image!.exif.imageIfd.orientation);
+  if (decoder is WebPDecoder && orientation == null) {
+    orientation = _webPOrientation(decoder.info?.exif ?? '');
+  }
+  if (decoder is PngDecoder) {
+    for (final (start, end, type) in _pngChunks(data)) {
+      if (type == 'eXIf' && end <= data.length) {
+        orientation ??= _tiffOrientation(
+          Uint8List.sublistView(data, start + 8, end - 4),
+        );
+        if (orientation != null) break;
+      }
     }
+  }
+  image.exif = _orientationExif(orientation);
 
-    image = copyResize(image, width: targetWidth, height: targetHeight);
+  final (width, height) = orientation != null && orientation >= 5
+      ? (image.height, image.width)
+      : (image.width, image.height);
+  if (max(width, height) > _kMaxDimension) {
+    image = switch (width / height) {
+      < 1 / 3 => bakeOrientation(image),
+      > 1 => copyResize(image, width: _kMaxDimension),
+      _ => copyResize(image, height: _kMaxDimension),
+    };
   }
 
   final maxChannelValue = image.maxChannelValue;
   final hasTransparency = image.any((pixel) => pixel.a < maxChannelValue);
 
   if (hasTransparency) {
+    for (final frame in image.frames) {
+      frame.textData = null;
+    }
     return (
-      Uint8List.fromList(encodePng(image)),
+      _withPngOrientation(encodePng(image), image.exif.imageIfd.orientation),
       ImageType.png,
       image.width,
       image.height,
@@ -87,6 +98,260 @@ extension ImageTypeExtension on ImageType {
     image.width,
     image.height,
   );
+}
+
+Uint8List stripImageMetadata(Uint8List bytes) {
+  if (bytes.length >= 2 && bytes[0] == 0xff && bytes[1] == 0xd8) {
+    return _stripJpegMetadata(bytes);
+  }
+  if (PngDecoder().isValidFile(bytes)) return _stripPngMetadata(bytes);
+  return _stripWebPMetadata(bytes);
+}
+
+Future<Uint8List> stripImageMetadataWithIsolate(Uint8List bytes) =>
+    runLoadBalancer(stripImageMetadata, bytes);
+
+int? _readOrientation(int? Function() read) {
+  try {
+    final value = read();
+    return value != null && value >= 1 && value <= 8 ? value : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+ExifData _orientationExif(int? orientation) =>
+    ExifData()..imageIfd.orientation = orientation;
+
+int? _tiffOrientation(List<int> tiff) => _readOrientation(
+  () => ExifData.fromInputBuffer(InputBuffer(tiff)).imageIfd.orientation,
+);
+
+bool _isJpegAppOrComment(int marker) =>
+    (marker >= 0xe0 && marker <= 0xef) || marker == 0xfe;
+
+Uint8List _stripJpegMetadata(Uint8List bytes) {
+  const signatures = {0xe0: 'JFIF\x00', 0xe2: 'ICC_PROFILE\x00', 0xee: 'Adobe'};
+  final view = ByteData.sublistView(bytes);
+  final clean = BytesBuilder(copy: false)
+    ..add(Uint8List.sublistView(bytes, 0, 2));
+  var removedMetadata = false;
+  var sawScan = false;
+  int? scanStart;
+  var offset = 2;
+  while (offset < bytes.length) {
+    // JPEG decoders resynchronize at the next marker after stray header bytes.
+    final start = bytes.indexOf(0xff, offset);
+    if (start == -1) break;
+    var code = start + 1;
+    while (code < bytes.length && bytes[code] == 0xff) {
+      code++;
+    }
+    if (code == bytes.length) break;
+    final marker = bytes[code];
+    if (scanStart != null) {
+      if (marker == 0 || (marker >= 0xd0 && marker <= 0xd7)) {
+        offset = code + 1;
+        continue;
+      }
+      clean.add(Uint8List.sublistView(bytes, scanStart, start));
+      scanStart = null;
+    }
+    if (marker == 0xd9 && sawScan) {
+      if (!removedMetadata && code + 1 == bytes.length) return bytes;
+      return (clean..add(Uint8List.sublistView(bytes, start, code + 1)))
+          .takeBytes();
+    }
+
+    offset = start;
+    final payload = code + 3;
+    if (marker == 0 || (marker >= 0xd0 && marker <= 0xd9)) break;
+    if (marker != 1 && payload > bytes.length) break;
+    final end = marker == 1 ? code + 1 : code + 1 + view.getUint16(code + 1);
+    if ((marker != 1 && end < payload) || end > bytes.length) break;
+    if (marker == 0xda) {
+      if (!sawScan && removedMetadata) {
+        final originalHeader = Uint8List.sublistView(bytes, 0, start);
+        final orientation = _readOrientation(
+          () => decodeJpgExif(originalHeader)?.imageIfd.orientation,
+        );
+        final header = clean.takeBytes();
+        clean.add(
+          orientation == null
+              ? header
+              : injectJpgExif(header, _orientationExif(orientation)) ?? header,
+        );
+      }
+      sawScan = true;
+      scanStart = end;
+    }
+    final signature = sawScan ? null : signatures[marker];
+    final structural =
+        marker == 1 ||
+        (marker >= 0xc0 && marker <= 0xcf && marker != 0xc8) ||
+        (marker >= 0xda && marker <= 0xdf);
+    if (structural ||
+        (signature != null &&
+            String.fromCharCodes(
+                  bytes,
+                  payload,
+                  min(end, payload + signature.length),
+                ) ==
+                signature)) {
+      clean.add(Uint8List.sublistView(bytes, start, end));
+    } else {
+      removedMetadata = true;
+    }
+    offset = end;
+  }
+
+  if (scanStart != null) {
+    if (!removedMetadata) return bytes;
+    return (clean..add(Uint8List.sublistView(bytes, scanStart))).takeBytes();
+  }
+  // An invalid segment length can hide the marker of a later APP or COM segment.
+  for (var i = offset; !removedMetadata && i + 1 < bytes.length; i++) {
+    removedMetadata = bytes[i] == 0xff && _isJpegAppOrComment(bytes[i + 1]);
+  }
+  if (removedMetadata) throw Exception('compress failed');
+  return bytes;
+}
+
+// image does not expose eXIf, zTXt, or iTXt from its PNG decoder.
+Iterable<(int, int, String)> _pngChunks(Uint8List bytes) sync* {
+  final view = ByteData.sublistView(bytes);
+  for (var start = 8; start + 8 <= bytes.length;) {
+    final end = start + 12 + view.getUint32(start);
+    final type = String.fromCharCodes(bytes, start + 4, start + 8);
+    yield (start, end, type);
+    if (type == 'IEND' || end > bytes.length) break;
+    start = end;
+  }
+}
+
+Uint8List _withPngOrientation(Uint8List png, int? orientation) {
+  const headerSize = 33; // PNG signature and IHDR chunk.
+  if (orientation == null || png.length < headerSize) return png;
+  final tiff = OutputBuffer();
+  _orientationExif(orientation).write(tiff);
+  final chunk = OutputBuffer(bigEndian: true)
+    ..writeBytes('eXIf'.codeUnits)
+    ..writeBytes(tiff.getBytes());
+  final data = chunk.getBytes();
+  return (OutputBuffer(bigEndian: true, size: png.length + data.length + 8)
+        ..writeBytes(Uint8List.sublistView(png, 0, headerSize))
+        ..writeUint32(data.length - 4)
+        ..writeBytes(data)
+        ..writeUint32(getCrc32(data))
+        ..writeBytes(Uint8List.sublistView(png, headerSize)))
+      .getBytes();
+}
+
+Uint8List _stripPngMetadata(Uint8List bytes) {
+  final clean = BytesBuilder(copy: false);
+  var copiedUntil = 0;
+  var validEnd = 8;
+  var hasEnd = false;
+  var isAnimated = false;
+  int? orientation;
+  for (final (start, end, type) in _pngChunks(bytes)) {
+    if (type == 'IEND' && end != start + 12) throw Exception('compress failed');
+    if (end > bytes.length) {
+      if (type == 'IEND') break;
+      throw Exception('compress failed');
+    }
+    if (type == 'acTL') isAnimated = true;
+    if (const {'eXIf', 'tEXt', 'zTXt', 'iTXt'}.contains(type)) {
+      clean.add(Uint8List.sublistView(bytes, copiedUntil, start));
+      copiedUntil = end;
+      if (type == 'eXIf') {
+        orientation ??= _tiffOrientation(
+          Uint8List.sublistView(bytes, start + 8, end - 4),
+        );
+      }
+    }
+    validEnd = end;
+    hasEnd = type == 'IEND';
+  }
+  if (copiedUntil == 0) {
+    return hasEnd && validEnd < bytes.length
+        ? Uint8List.sublistView(bytes, 0, validEnd)
+        : bytes;
+  }
+  clean.add(Uint8List.sublistView(bytes, copiedUntil, validEnd));
+  if (!hasEnd) {
+    if (isAnimated) throw Exception('compress failed');
+    clean.add(const [0, 0, 0, 0, 73, 69, 78, 68, 0xae, 0x42, 0x60, 0x82]);
+  }
+  return _withPngOrientation(clean.takeBytes(), orientation);
+}
+
+int? _webPOrientation(String exif) => exif.isEmpty
+    ? null
+    : _tiffOrientation(
+        (exif.startsWith('Exif\x00\x00') ? exif.substring(6) : exif).codeUnits,
+      );
+
+Uint8List _stripWebPMetadata(Uint8List bytes) {
+  final decoder = WebPDecoder();
+  if (!decoder.isValidFile(bytes)) return bytes;
+
+  final view = ByteData.sublistView(bytes);
+  final clean = BytesBuilder(copy: false);
+  var copiedUntil = 0;
+  int? flagsOffset;
+  int? orientation;
+  for (var offset = 12; offset < bytes.length;) {
+    final payload = offset + 8;
+    if (payload > bytes.length) throw Exception('compress failed');
+    final size = view.getUint32(offset + 4, Endian.little);
+    final end = payload + size + (size & 1);
+    if (end > bytes.length) throw Exception('compress failed');
+    final type = String.fromCharCodes(bytes, offset, offset + 4);
+    if (type == 'VP8X' && offset == 12 && size == 10) flagsOffset = payload;
+    if (type == 'EXIF' || type == 'XMP ') {
+      clean.add(Uint8List.sublistView(bytes, copiedUntil, offset));
+      copiedUntil = end;
+      if (type == 'EXIF') {
+        final exif = String.fromCharCodes(bytes, payload, payload + size);
+        orientation = _webPOrientation(exif) ?? orientation;
+      }
+    }
+    offset = end;
+  }
+  if (copiedUntil == 0) return bytes;
+  clean.add(Uint8List.sublistView(bytes, copiedUntil));
+  if (orientation != null) {
+    if (flagsOffset == null) throw Exception('compress failed');
+    final tiff = OutputBuffer();
+    _orientationExif(orientation).write(tiff);
+    final chunk = OutputBuffer()
+      ..writeBytes('EXIF'.codeUnits)
+      ..writeUint32(tiff.length)
+      ..writeBytes(tiff.getBytes());
+    if (tiff.length.isOdd) chunk.writeByte(0);
+    clean.add(chunk.getBytes());
+  }
+  final output = clean.toBytes();
+  if (flagsOffset != null) {
+    output[flagsOffset] =
+        (output[flagsOffset] & ~0x0c) | (orientation == null ? 0 : 0x08);
+  }
+  ByteData.sublistView(output).setUint32(4, output.length - 8, Endian.little);
+
+  // A readable WebP header does not prove that the frame bitstreams decode.
+  try {
+    final info = decoder.startDecode(output);
+    final frames = info == null ? 0 : (info.hasAnimation ? info.numFrames : 1);
+    if (frames > 0 &&
+        Iterable<int>.generate(frames)
+            .every((frame) => decoder.decodeFrame(frame) != null)) {
+      return output;
+    }
+  } catch (_) {
+    // Treat a decoder error the same as an unreadable frame.
+  }
+  throw Exception('compress failed');
 }
 
 Future<(Uint8List, ImageType, int, int)?> compressWithIsolate(Uint8List data) =>
