@@ -212,8 +212,7 @@ Uint8List _stripJpegMetadata(Uint8List bytes) {
   } catch (_) {
     // The JPEG cannot be re-encoded.
   }
-  // The send path decodes the attachment again to make a thumbnail.
-  return encodeJpg(Image(width: 1, height: 1));
+  throw Exception('compress failed');
 }
 
 // image does not expose eXIf, zTXt, or iTXt from its PNG decoder.
@@ -251,10 +250,10 @@ Uint8List _stripPngMetadata(Uint8List bytes) {
   var copiedUntil = 0;
   var validEnd = 8;
   var hasEnd = false;
+  var isAnimated = false;
   int? orientation;
   for (final (start, end, type) in _pngChunks(bytes)) {
-    // APNG delays are fractional, but image decodes them as whole milliseconds.
-    if (type == 'acTL') return bytes;
+    if (type == 'acTL') isAnimated = true;
     if (const {'eXIf', 'tEXt', 'zTXt', 'iTXt'}.contains(type)) {
       clean.add(Uint8List.sublistView(bytes, copiedUntil, start));
       copiedUntil = end;
@@ -277,9 +276,12 @@ Uint8List _stripPngMetadata(Uint8List bytes) {
     clean.add(Uint8List.sublistView(bytes, copiedUntil, validEnd));
   }
   if (!hasEnd) {
+    if (isAnimated) throw Exception('compress failed');
     clean.add(const [0, 0, 0, 0, 73, 69, 78, 68, 0xae, 0x42, 0x60, 0x82]);
   }
   var png = clean.takeBytes();
+  // Re-encoding would round fractional APNG frame delays to whole milliseconds.
+  if (isAnimated) return _withPngOrientation(png, orientation);
   final decoder = PngDecoder();
   try {
     if (decoder.startDecode(png) case final PngInfo info) {
@@ -304,25 +306,53 @@ int? _webPOrientation(String exif) => exif.isEmpty
       );
 
 Uint8List _stripWebPMetadata(Uint8List bytes) {
-  final decoder = WebPDecoder(bytes);
-  final info = decoder.info;
-  if (info == null || (info.exif.isEmpty && info.xmp.isEmpty)) return bytes;
-  final orientation = _webPOrientation(info.exif);
-  info.exif = '';
+  final decoder = WebPDecoder();
+  if (!decoder.isValidFile(bytes)) return bytes;
+
+  // WebPInfo exposes only the last EXIF and XMP chunks, which can be empty.
+  final view = ByteData.sublistView(bytes);
+  final clean = BytesBuilder(copy: false);
+  var copiedUntil = 0;
+  var isAnimated = false;
+  for (var offset = 12; offset < bytes.length;) {
+    final payload = offset + 8;
+    if (payload > bytes.length) throw Exception('compress failed');
+    final size = view.getUint32(offset + 4, Endian.little);
+    final end = payload + size + (size & 1);
+    if (end > bytes.length) throw Exception('compress failed');
+    final type = String.fromCharCodes(bytes, offset, offset + 4);
+    if (type == 'VP8X' && offset == 12 && size == 10) {
+      isAnimated = (bytes[payload] & 0x02) != 0;
+    }
+    if (type == 'EXIF' || type == 'XMP ') {
+      clean.add(Uint8List.sublistView(bytes, copiedUntil, offset));
+      copiedUntil = end;
+    }
+    offset = end;
+  }
+  if (copiedUntil == 0) return bytes;
+
   try {
-    final image = info.hasAnimation
-        ? decoder.decode(bytes)
-        : decoder.decodeFrame(0);
-    if (image != null &&
-        (!info.hasAnimation ||
-            (image.numFrames >= 2 && image.numFrames == info.numFrames))) {
-      image.exif = _orientationExif(orientation);
-      return encodeWebP(image);
+    final info = decoder.startDecode(bytes);
+    if (info != null && (!isAnimated || info.numFrames >= 2)) {
+      final orientation = _webPOrientation(info.exif);
+      info.exif = '';
+      final image = isAnimated ? decoder.decode(bytes) : decoder.decodeFrame(0);
+      if (image != null && (!isAnimated || image.numFrames == info.numFrames)) {
+        image.exif = _orientationExif(orientation);
+        return encodeWebP(image);
+      }
     }
   } catch (_) {
-    // The source could still contain metadata.
+    // Re-encoding is unavailable for these pixels or frames.
   }
-  return info.hasAnimation ? bytes : encodeWebP(Image(width: 1, height: 1));
+  if (!isAnimated) throw Exception('compress failed');
+
+  final output = (clean..add(Uint8List.sublistView(bytes, copiedUntil)))
+      .toBytes();
+  output[20] &= ~0x0c; // EXIF and XMP flags in VP8X.
+  ByteData.sublistView(output).setUint32(4, output.length - 8, Endian.little);
+  return output;
 }
 
 Future<(Uint8List, ImageType, int, int)?> compressWithIsolate(Uint8List data) =>

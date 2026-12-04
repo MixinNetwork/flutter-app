@@ -3,6 +3,7 @@ library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate' show RemoteError;
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -26,10 +27,13 @@ void main() {
 
   late SendMessageHelper sender;
   late _CapturingAttachmentUtil attachments;
+  late Database database;
+  late List<Job> queuedJobs;
+  late int preparationFailures;
 
   setUp(() async {
     final directory = await Directory.systemTemp.createTemp();
-    final database = Database(
+    database = Database(
       MixinDatabase(NativeDatabase.memory()),
       FtsDatabase(NativeDatabase.memory()),
     );
@@ -54,7 +58,14 @@ void main() {
           ),
         );
     attachments = _CapturingAttachmentUtil(directory);
-    sender = SendMessageHelper(database, attachments, (_) {});
+    queuedJobs = [];
+    preparationFailures = 0;
+    sender = SendMessageHelper(
+      database,
+      attachments,
+      queuedJobs.add,
+      onImagePreparationFailed: () => preparationFailures++,
+    );
   });
 
   test(
@@ -122,6 +133,56 @@ void main() {
       },
     );
   }
+
+  test('unrecoverable WebP metadata aborts the send before upload', () async {
+    final input = img.encodeWebP(_imageWithGps());
+    const chunkStart = 30; // The VP8L chunk follows the RIFF and VP8X headers.
+    expect(
+      String.fromCharCodes(input.sublist(chunkStart, chunkStart + 4)),
+      'VP8L',
+    );
+    final size = ByteData.sublistView(input)
+        .getUint32(chunkStart + 4, Endian.little);
+    const bitstreamStart = chunkStart + 8;
+    input.fillRange(bitstreamStart + 5, bitstreamStart + size, 0xff);
+    final decoder = img.WebPDecoder();
+    expect(decoder.startDecode(input)!.exif, isNotEmpty);
+    expect(() => decoder.decodeFrame(0), throwsA(isA<img.ImageException>()));
+    final previous = loadBalancer;
+    final worker = await LoadBalancer.create(1, IsolateRunner.spawn);
+    loadBalancer = worker;
+    addTearDown(() async {
+      loadBalancer = previous;
+      await worker.close();
+    });
+
+    await expectLater(
+      sender.sendImageMessage(
+        conversationId: 'conversation',
+        senderId: 'sender',
+        category: MessageCategory.plainImage,
+        bytes: input,
+      ),
+      throwsA(
+        isA<RemoteError>().having(
+          (error) => error.toString(),
+          'message',
+          'Exception: compress failed',
+        ),
+      ),
+    );
+
+    expect(preparationFailures, 1);
+    expect(attachments.uploaded, isNull);
+    expect(attachments.directory.listSync(), isEmpty);
+    expect(
+      await database.mixinDatabase
+          .select(database.mixinDatabase.messages)
+          .get(),
+      isEmpty,
+    );
+    expect(queuedJobs, isEmpty);
+  });
 
   test('uncompressed PNG without EXIF uploads the original bytes', () async {
     final input = img.encodePng(img.Image(width: 2, height: 1));

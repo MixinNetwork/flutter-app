@@ -456,10 +456,16 @@ void main() {
         ]),
       ]);
 
-      final output = stripImageMetadata(input);
-
-      expect(latin1.decode(output), isNot(contains('secret-gps')));
-      expect(img.decodeJpg(output), isNotNull);
+      expect(
+        () => stripImageMetadata(input),
+        throwsA(
+          isA<Exception>().having(
+            (error) => error.toString(),
+            'message',
+            'Exception: compress failed',
+          ),
+        ),
+      );
     });
 
     test('PNG drops an XMP chunk appended after IEND', () {
@@ -579,6 +585,30 @@ void main() {
       expect(stripImageMetadata(output), output);
     });
 
+    test('an empty WebP XMP chunk cannot hide an earlier XMP chunk', () {
+      final source = img.Image(width: 4, height: 2)
+        ..iccProfile = _testIccProfile();
+      final withXmp = _appendWebPChunk(
+        img.encodeWebP(source),
+        _webpChunk('XMP ', Uint8List.fromList(ascii.encode('<x>private</x>'))),
+        setVp8xFlags: 0x04,
+      );
+      final input = _appendWebPChunk(withXmp, _webpChunk('XMP ', Uint8List(0)));
+
+      final output = stripImageMetadata(input);
+
+      expect(_parseWebPChunks(output).map((c) => c.$1), [
+        'VP8X',
+        'ICCP',
+        'VP8L',
+      ]);
+      expect(img.decodeWebP(output)!.iccProfile!.data, source.iccProfile!.data);
+      expect(
+        img.decodeWebP(output)!.getBytes(),
+        img.decodeWebP(input)!.getBytes(),
+      );
+    });
+
     test('WebP with two EXIF chunks keeps exactly one orientation', () {
       final source = _imageWithGpsAndOrientation();
       final input = _appendWebPChunk(
@@ -597,27 +627,67 @@ void main() {
       expect(decoded.exif.gpsIfd.data, isEmpty);
     });
 
-    test('single-frame animated WebP is returned byte-identical', () {
-      final source = _imageWithGpsAndOrientation();
-      source.addFrame(img.Image(width: source.width, height: source.height));
-      var sawFrame = false;
-      final input = _webpWithChunks(
-        _parseWebPChunks(img.encodeWebP(source)).where((chunk) {
-          if (chunk.$1 != 'ANMF') return true;
-          if (sawFrame) return false;
-          return sawFrame = true;
-        }),
-      );
-      final info = img.WebPDecoder().startDecode(input)!;
-      expect(info.hasAnimation, isTrue);
-      expect(info.numFrames, 1);
+    test(
+      'single-frame animated WebP drops EXIF and XMP and keeps the frame',
+      () {
+        final source = _imageWithGpsAndOrientation();
+        source.addFrame(img.Image(width: source.width, height: source.height));
+        var sawFrame = false;
+        final input = _appendWebPChunk(
+          _webpWithChunks(
+            _parseWebPChunks(img.encodeWebP(source)).where((chunk) {
+              if (chunk.$1 != 'ANMF') return true;
+              if (sawFrame) return false;
+              return sawFrame = true;
+            }),
+          ),
+          _webpChunk(
+            'XMP ',
+            Uint8List.fromList(ascii.encode('<x>location</x>')),
+          ),
+          setVp8xFlags: 0x04,
+        );
+        final originalInput = Uint8List.fromList(input);
+        final info = img.WebPDecoder().startDecode(input)!;
+        expect(info.hasAnimation, isTrue);
+        expect(info.numFrames, 1);
+        expect(
+          img.WebPDecoder()
+              .startDecode(img.encodeWebP(img.decodeWebP(input)!))!
+              .hasAnimation,
+          isFalse,
+        );
 
-      expect(stripImageMetadata(input), input);
-    });
+        final output = stripImageMetadata(input);
+        final chunks = _parseWebPChunks(output);
 
-    test('APNG with fractional frame delay is returned byte-identical', () {
+        expect(input, originalInput);
+        expect(chunks.map((chunk) => chunk.$1), ['VP8X', 'ANIM', 'ANMF']);
+        expect(chunks.first.$2[0], 0x02);
+        expect(
+          ByteData.sublistView(output).getUint32(4, Endian.little),
+          output.length - 8,
+        );
+        final originalAnimation = _parseWebPChunks(input)
+            .where((c) => c.$1 == 'ANIM' || c.$1 == 'ANMF');
+        expect(
+          chunks.skip(1).map((c) => c.$2),
+          originalAnimation.map((c) => c.$2),
+        );
+        expect(img.WebPDecoder().startDecode(output)!.numFrames, 1);
+        expect(
+          img.decodeWebP(output)!.getBytes(),
+          img.decodeWebP(input)!.getBytes(),
+        );
+      },
+    );
+
+    test('APNG drops XMP and GPS without changing animation chunks', () {
       final source = img.Image(width: 4, height: 2, frameDuration: 12)
-        ..addFrame(img.Image(width: 4, height: 2, frameDuration: 25));
+        ..addFrame(
+          img.Image(width: 4, height: 2, frameDuration: 25)
+            ..setPixelRgb(0, 0, 100, 50, 25),
+        );
       final png = (img.PngEncoder()..repeat = 3).encode(source);
       final input = _insertPngChunksAfterIhdr(
         Uint8List.fromList([
@@ -633,14 +703,43 @@ void main() {
                   : data,
             ),
         ]),
-        [_pngChunk('eXIf', _tiff(_imageWithGpsAndOrientation().exif))],
+        [
+          _pngChunk('eXIf', _tiff(_imageWithGpsAndOrientation().exif)),
+          _pngChunk(
+            'tEXt',
+            Uint8List.fromList(
+              ascii.encode('XML:com.adobe.xmp\x00<x>private</x>'),
+            ),
+          ),
+        ],
       );
-      expect(img.decodePng(input)!.frames.map((f) => f.frameDuration), [
-        333,
-        333,
-      ]);
+      final original = img.decodePng(input)!;
+      expect(original.frames.map((f) => f.frameDuration), [333, 333]);
 
-      expect(stripImageMetadata(input), input);
+      final output = stripImageMetadata(input);
+      final chunks = _parsePngChunks(output);
+      expect(
+        chunks.where((c) => const {'tEXt', 'zTXt', 'iTXt'}.contains(c.$1)),
+        isEmpty,
+      );
+      final exif = img.ExifData.fromInputBuffer(
+        img.InputBuffer(chunks.singleWhere((c) => c.$1 == 'eXIf').$2),
+      );
+      expect(exif.imageIfd.data.keys, [0x0112]);
+      expect(exif.imageIfd.orientation, 6);
+      expect(exif.gpsIfd.data, isEmpty);
+      expect(
+        chunks.where((c) => c.$1 != 'eXIf').map((c) => c.$2),
+        _parsePngChunks(input)
+            .where((c) => !const {'eXIf', 'tEXt'}.contains(c.$1))
+            .map((c) => c.$2),
+      );
+      final decoded = img.decodePng(output)!;
+      expect(
+        decoded.frames.map((f) => f.getBytes()),
+        original.frames.map((f) => f.getBytes()),
+      );
+      expect(decoded.frames.map((f) => f.frameDuration), [333, 333]);
     });
     test(
       'JPEG with XMP GPS and IPTC removes XMP/IPTC, keeps orientation and scan data',

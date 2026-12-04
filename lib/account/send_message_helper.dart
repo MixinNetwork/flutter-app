@@ -38,7 +38,12 @@ const jpegMimeType = 'image/jpeg';
 const gifMimeType = 'image/gif';
 
 class SendMessageHelper {
-  SendMessageHelper(this._database, this._attachmentUtil, this._addSendingJob);
+  SendMessageHelper(
+    this._database,
+    this._attachmentUtil,
+    this._addSendingJob, {
+    this._onImagePreparationFailed,
+  });
 
   final Database _database;
   late final MessageDao _messageDao = _database.messageDao;
@@ -50,6 +55,7 @@ class SendMessageHelper {
       _database.transcriptMessageDao;
   final AttachmentUtil _attachmentUtil;
   final Function(Job) _addSendingJob;
+  final void Function()? _onImagePreparationFailed;
 
   Future<void> _insertSendMessageToDb(
     Message message, {
@@ -148,35 +154,40 @@ class SendMessageHelper {
     final String mimeType;
     final String fileName;
 
-    if (compress) {
-      final result = await compressWithIsolate(_bytes);
-      if (result == null) throw Exception('compress failed');
-      final ImageType type;
-      (_bytes, type, imageWidth, imageHeight) = result;
-      mimeType = type.mimeType;
-      fileName =
-          '${file?.name.pathBasenameWithoutExtension ?? messageId}.${type.extension}';
-    } else {
-      mimeType =
-          file?.mimeType ??
-          lookupMimeType(
-            file?.path ?? '',
-            headerBytes: _bytes.take(defaultMagicNumbersMaxLength).toList(),
-          ) ??
-          'image/jpeg';
-      // Only retrieve image bounds info.
-      final buffer = await ui.ImmutableBuffer.fromUint8List(_bytes);
-      final descriptor = await ui.ImageDescriptor.encoded(buffer);
+    try {
+      if (compress) {
+        final result = await compressWithIsolate(_bytes);
+        if (result == null) throw Exception('compress failed');
+        final ImageType type;
+        (_bytes, type, imageWidth, imageHeight) = result;
+        mimeType = type.mimeType;
+        fileName =
+            '${file?.name.pathBasenameWithoutExtension ?? messageId}.${type.extension}';
+      } else {
+        mimeType =
+            file?.mimeType ??
+            lookupMimeType(
+              file?.path ?? '',
+              headerBytes: _bytes.take(defaultMagicNumbersMaxLength).toList(),
+            ) ??
+            'image/jpeg';
+        // Only retrieve image bounds info.
+        final buffer = await ui.ImmutableBuffer.fromUint8List(_bytes);
+        final descriptor = await ui.ImageDescriptor.encoded(buffer);
 
-      imageWidth = descriptor.width;
-      imageHeight = descriptor.height;
-      fileName = file?.name ?? '$messageId.${extensionFromMime(mimeType)}';
+        imageWidth = descriptor.width;
+        imageHeight = descriptor.height;
+        fileName = file?.name ?? '$messageId.${extensionFromMime(mimeType)}';
 
-      final sanitized = await stripImageMetadataWithIsolate(_bytes);
-      if (uploadedAttachment != null && !listEquals(sanitized, _bytes)) {
-        uploadedAttachment = null;
+        final sanitized = await stripImageMetadataWithIsolate(_bytes);
+        if (uploadedAttachment != null && !listEquals(sanitized, _bytes)) {
+          uploadedAttachment = null;
+        }
+        _bytes = sanitized;
       }
-      _bytes = sanitized;
+    } catch (_) {
+      _onImagePreparationFailed?.call();
+      rethrow;
     }
 
     var attachment = _attachmentUtil.getAttachmentFile(
