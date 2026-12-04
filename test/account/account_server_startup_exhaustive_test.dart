@@ -58,6 +58,8 @@ final _privateKey = base64Encode(List.filled(64, 1));
 // It ignores key bytes across fresh accounts; each replay checks wire equality.
 // An interleaved replay has one extra action at an observed boundary, with
 // accept forever after its specified prefix. Stop also gets one post-stop tap.
+// During Continue's in-flight upload the extra action can be a completed /me
+// 401, with or without server time, before the upload response is released.
 // A clock or Retry state has a no-tap observation, then a recovery branch.
 // After the prefix, there is at most one recovery tap with accept available.
 // CI runs the witnesses. Set CLOCK_VERIFY_FULL=1 to explore all depth-four words.
@@ -110,6 +112,10 @@ void main() {
         }
         for (final point in run.actionPoints) {
           for (final action in _Action.values) {
+            if (action.isConcurrent401 &&
+                !run.continueUploads.contains(point)) {
+              continue;
+            }
             enqueue(_Scenario(scenario.prefix, action: (point, action)));
           }
         }
@@ -132,7 +138,7 @@ void main() {
         }
 
         countWords(0, nextState['']);
-        expect(results.wordsByLength, [1, 12, 144, 1728, 20736]);
+        expect(results.wordsByLength, [1, 15, 225, 3375, 50625]);
       }
     } finally {
       await results.finish(stopwatch.elapsed, representative.length);
@@ -151,9 +157,16 @@ Iterable<_Scenario> _witnesses() sync* {
     _Reply.unauthorized,
     _Reply.upgrade,
     _Reply.stale,
+    ..._truncated401,
     ..._nonClockFailures,
   ]) {
     yield _Scenario([_Reply.skew, reply]);
+  }
+  for (final action in [_Action.meWithoutServerTime, _Action.meInSync]) {
+    yield _Scenario(
+      [_Reply.skew, _Reply.accept],
+      action: ((2, _Point.inFlight), action),
+    );
   }
   for (final reply in [
     _Reply.badData,
@@ -188,8 +201,11 @@ enum _Reply {
   noServerTime,
   stale,
   broken401Body,
+  broken401BodySkew,
+  broken401BodyInSync,
   transport,
   http500,
+  http408,
   rateLimited,
   badData,
   http400,
@@ -201,18 +217,18 @@ enum _Reply {
     skew => _http401(offset: const Duration(minutes: 2)),
     noServerTime => _http401(),
     stale => _stale401(options),
-    broken401Body => ResponseBody(
-      Stream<Uint8List>.error(ClientException('Interrupted response body')),
-      401,
-      headers: {
-        Headers.contentTypeHeader: [Headers.jsonContentType],
-      },
+    broken401Body => _http401(truncated: true),
+    broken401BodySkew => _http401(
+      offset: const Duration(minutes: 2),
+      truncated: true,
     ),
+    broken401BodyInSync => _http401(offset: Duration.zero, truncated: true),
     transport => throw DioException.connectionError(
       requestOptions: options,
       reason: 'Connection lost',
     ),
     http500 => ResponseBody.fromString('Server error', 500),
+    http408 => ResponseBody.fromString('Request timeout', 408),
     rateLimited => ResponseBody.fromString('Rate limited', 429),
     badData => _json(200, '{"error":{"status":400,"code":10002}}'),
     http400 => ResponseBody.fromString('Bad request', 400),
@@ -223,9 +239,15 @@ enum _Reply {
 const _transient = {
   _Reply.transport,
   _Reply.http500,
+  _Reply.http408,
   _Reply.rateLimited,
-  _Reply.broken401Body,
 };
+const _truncated401 = {
+  _Reply.broken401Body,
+  _Reply.broken401BodySkew,
+  _Reply.broken401BodyInSync,
+};
+const _inSync401 = {_Reply.unauthorized, _Reply.broken401BodyInSync};
 const _permanent = {_Reply.badData, _Reply.http400};
 const _nonClockFailures = {..._transient, ..._permanent};
 
@@ -233,7 +255,14 @@ enum _Operation { init, retry, resume }
 
 enum _Point { initCalled, inFlight, backoff, settled }
 
-enum _Action { resume, stop }
+enum _Action {
+  resume,
+  stop,
+  meWithoutServerTime,
+  meInSync;
+
+  bool get isConcurrent401 => this == meWithoutServerTime || this == meInSync;
+}
 
 typedef _Boundary = (int, _Point);
 typedef _Observation = ({
@@ -296,6 +325,7 @@ class _Results {
   int requests = 0;
   int boundaries = 0;
   int interleavings = 0;
+  final concurrent401s = <String, int>{};
   String summary = '';
 
   void record(
@@ -332,6 +362,7 @@ class _Results {
       'httpUploads': requests,
       'boundaryVisits': boundaries,
       'interleavings': interleavings,
+      'concurrent401s': concurrent401s,
       'branchStates': branchStates,
       'wordsByLength': wordsByLength,
       'wordsWithUnreadSuffix': unreadSuffixes,
@@ -385,6 +416,7 @@ class _Adapter implements HttpClientAdapter {
   final StreamController<_Event> events;
   int uploads = 0;
   int logouts = 0;
+  bool? meInSync;
 
   @override
   Future<ResponseBody> fetch(
@@ -395,6 +427,9 @@ class _Adapter implements HttpClientAdapter {
     if (options.path == '/logout') {
       logouts++;
       return _json(200, '{"data":null}');
+    }
+    if (options.path == '/me' && options.method == 'GET' && meInSync != null) {
+      return _http401(offset: meInSync! ? Duration.zero : null);
     }
     if (options.path == '/signal/keys/count' && options.method == 'GET') {
       return _json(200, '{"data":{"one_time_pre_keys_count":701}}');
@@ -418,6 +453,7 @@ class _Adapter implements HttpClientAdapter {
 class _Replay {
   _BranchState? branch;
   final actionPoints = <_Boundary>{};
+  final continueUploads = <_Boundary>{};
 }
 
 Future<_Replay> _replay(_Scenario scenario, _Results results) async {
@@ -479,6 +515,8 @@ Future<_Replay> _replay(_Scenario scenario, _Results results) async {
   int? stopConnectionEvents;
   int? stopUpgradeEvents;
   _Observation? stopObservation;
+  _Reply? pendingTruncated401;
+  _Action? concurrent401;
 
   bool getClockError() =>
       server.connectedStateStream.valueOrNull ==
@@ -505,10 +543,30 @@ Future<_Replay> _replay(_Scenario scenario, _Results results) async {
     }
   }
 
+  void checkTruncated401({required bool settled}) {
+    final reply = pendingTruncated401;
+    if (reply == null) return;
+    pendingTruncated401 = null;
+    final state = observe();
+    final inSync = _inSync401.contains(reply);
+    final expectedOutcome = inSync
+        ? state.startup == AccountStartupState.signedOut && state.signedOut
+        : state.startup == AccountStartupState.clockError &&
+              getClockError() &&
+              !state.signedOut;
+    if (!settled || !expectedOutcome) {
+      violation(
+        'P9',
+        '${reply.name} must decide from HTTP 401 headers before retrying; observed $state',
+      );
+    }
+  }
+
   final removeAuthListener = auth.addListener((state) {
     if (state.current == null &&
         !scenario.missingIdentity &&
-        replies.lastOrNull != _Reply.unauthorized) {
+        adapter.meInSync != true &&
+        !_inSync401.contains(replies.lastOrNull)) {
       violation('P1', 'session cleared after ${replies.lastOrNull?.name}');
     }
   }, fireImmediately: false);
@@ -579,8 +637,11 @@ Future<_Replay> _replay(_Scenario scenario, _Results results) async {
     final belongsToPrefix =
         attempt == scenario.prefix.length ||
         (scenario.prefix.length == _depth && attempt == _depth + 1);
+    final continueUpload =
+        phase == _Point.inFlight && recovery == _Operation.resume;
     if (scenario.action == null && belongsToPrefix && !stopped) {
       replay.actionPoints.add(point);
+      if (continueUpload) replay.continueUploads.add(point);
     }
     if (actionTaken || scenario.action?.$1 != point) return;
     actionTaken = true;
@@ -588,8 +649,47 @@ Future<_Replay> _replay(_Scenario scenario, _Results results) async {
     if (phase == _Point.inFlight) {
       trace.add('POST /signal/keys[$attempt] in flight');
     }
-    if (scenario.action!.$2 == _Action.resume) {
+    final action = scenario.action!.$2;
+    if (action == _Action.resume) {
       resume(extra: true);
+    } else if (action.isConcurrent401) {
+      if (!continueUpload) {
+        violation('P10', 'expected Continue to own the in-flight upload');
+        return;
+      }
+      final inSync = action == _Action.meInSync;
+      concurrent401 = action;
+      results.concurrent401s.update(
+        action.name,
+        (count) => count + 1,
+        ifAbsent: () => 1,
+      );
+      trace.add('GET /me → ${action.name}');
+      adapter.meInSync = inSync;
+      try {
+        await expectLater(
+          appZone.run(server.client.accountApi.getMe).timeout(_ioWatchdog),
+          throwsA(
+            isA<DioException>().having(
+              (error) => error.response?.statusCode,
+              'status',
+              401,
+            ),
+          ),
+        );
+      } finally {
+        adapter.meInSync = null;
+      }
+      final expected = inSync
+          ? AccountStartupState.signedOut
+          : AccountStartupState.checkingClock;
+      if (server.startupState.value != expected ||
+          (auth.current == null) != inSync) {
+        violation(
+          'P10',
+          '${action.name} during Continue expected $expected; observed ${observe()}',
+        );
+      }
     } else {
       trace.add('stop()');
       final started = getWorkerStarted();
@@ -660,6 +760,7 @@ Future<_Replay> _replay(_Scenario scenario, _Results results) async {
       }
       switch (iterator.current) {
         case final _Upload upload:
+          checkTruncated401(settled: false);
           final attempt = replies.length + 1;
           results.requests++;
           if (firstPayload != null && upload.digest != firstPayload) {
@@ -708,9 +809,15 @@ Future<_Replay> _replay(_Scenario scenario, _Results results) async {
               ? scenario.prefix[attempt - 1]
               : scenario.repeat ?? _Reply.accept;
           replies.add(reply);
+          if (!stopped &&
+              auth.current != null &&
+              _truncated401.contains(reply)) {
+            pendingTruncated401 = reply;
+          }
           trace.add('POST /signal/keys → ${reply.name}');
           upload.response.complete(reply);
         case _Backoff(:final delay):
+          checkTruncated401(settled: false);
           await checkPoint((replies.length, _Point.backoff));
           if (!stopped && _permanent.contains(replies.lastOrNull)) {
             violation(
@@ -774,6 +881,32 @@ Future<_Replay> _replay(_Scenario scenario, _Results results) async {
           if (server.checkSignalKeyTimer?.isActive ?? false) {
             await waitForWorker();
           }
+          checkTruncated401(settled: true);
+          final concurrent = concurrent401;
+          if (concurrent != null) {
+            final state = observe();
+            if (concurrent == _Action.meInSync &&
+                (state.startup != AccountStartupState.signedOut ||
+                    !state.signedOut ||
+                    state.workerScheduled ||
+                    state.uploaded)) {
+              violation(
+                'P10',
+                'upload after a concurrent in-sync /me 401 restored startup; observed $state',
+              );
+            }
+            if (concurrent == _Action.meWithoutServerTime &&
+                replies.lastOrNull == _Reply.accept &&
+                (!getWorkerStarted() || !state.uploaded || state.signedOut)) {
+              violation(
+                'P10',
+                'accepted Continue upload after /me 401 did not finish startup; observed $state',
+              );
+            }
+            concurrent401 = null;
+          }
+          final signedOutDuringContinue =
+              concurrent == _Action.meInSync && auth.current == null;
           final startedAt = recoveryStartedAt;
           final noRecoveryUpload = startedAt == replies.length;
           if (startedAt != null && !stopped) {
@@ -781,7 +914,7 @@ Future<_Replay> _replay(_Scenario scenario, _Results results) async {
             if (recovery == _Operation.resume) {
               if (uploads != 1) {
                 violation('P4', 'Continue made $uploads uploads');
-              } else {
+              } else if (!signedOutDuringContinue) {
                 final nonClockFailure = _nonClockFailures.contains(
                   replies.last,
                 );
@@ -801,7 +934,9 @@ Future<_Replay> _replay(_Scenario scenario, _Results results) async {
             } else if (uploads == 0) {
               violation('P5', 'Retry did not resume initialization');
             }
-            if (tailRecovery && !getWorkerStarted()) {
+            if (tailRecovery &&
+                !getWorkerStarted() &&
+                !signedOutDuringContinue) {
               violation('P3', 'one recovery tap with accept left ${observe()}');
             }
           }
@@ -901,17 +1036,26 @@ ResponseBody _json(int status, String body) => ResponseBody.fromString(
   },
 );
 
-ResponseBody _http401({Duration? offset}) => ResponseBody.fromString(
-  'Unauthorized',
-  401,
-  headers: {
-    Headers.contentTypeHeader: ['text/plain'],
+ResponseBody _http401({Duration? offset, bool truncated = false}) {
+  final contentType = truncated ? Headers.jsonContentType : 'text/plain';
+  final headers = {
+    Headers.contentTypeHeader: [contentType],
     if (offset != null)
       'x-server-time': [
         '${DateTime.now().add(offset).microsecondsSinceEpoch * 1000}',
       ],
-  },
-);
+  };
+  if (!truncated) {
+    return ResponseBody.fromString('Unauthorized', 401, headers: headers);
+  }
+
+  Stream<Uint8List> body() async* {
+    yield Uint8List.fromList(utf8.encode('{"error":'));
+    throw ClientException('Interrupted response body');
+  }
+
+  return ResponseBody(body(), 401, headers: headers);
+}
 
 ResponseBody _stale401(RequestOptions options) {
   final parts = (options.headers['Authorization'] as String).split('.');

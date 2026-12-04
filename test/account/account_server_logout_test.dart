@@ -170,6 +170,72 @@ void main() {
     expect(auth.current?.account.sessionId, 'session');
   });
 
+  for (final inSync in [false, true]) {
+    test(
+      'Continue with a concurrent /me 401 ${inSync ? 'signs out when in sync' : 'starts the worker without server time'}',
+      () async {
+        await prepareSignalKeyUpload();
+        await initServer();
+        final uploadStarted = Completer<void>();
+        final response = Completer<ResponseBody>();
+        adapter
+          ..signalKeyUploadFailures[2] = (_) {
+            uploadStarted.complete();
+            return response.future;
+          }
+          ..meResponse = () => ResponseBody.fromString(
+            'Unauthorized',
+            401,
+            headers: {
+              if (inSync)
+                'x-server-time': [
+                  '${DateTime.now().microsecondsSinceEpoch * 1000}',
+                ],
+            },
+          );
+
+        final continuation = server.reconnectBlaze();
+        await uploadStarted.future.timeout(_startupTimeout);
+        try {
+          await expectLater(
+            server.client.accountApi.getMe(),
+            throwsA(isA<DioException>()),
+          );
+        } finally {
+          response.complete(
+            ResponseBody.fromString(
+              '{"data":null}',
+              200,
+              headers: {
+                Headers.contentTypeHeader: [Headers.jsonContentType],
+              },
+            ),
+          );
+          await continuation.timeout(_startupTimeout);
+        }
+
+        expect(adapter.meRequests, 1);
+        expect(adapter.signalKeyUploads, 2);
+        expect(adapter.logoutRequests, 0);
+        if (inSync) {
+          expect(auth.current, isNull);
+          expect(server.startupState.value, AccountStartupState.signedOut);
+          expect(server.checkSignalKeyTimer, isNull);
+        } else {
+          expect(auth.current?.account.sessionId, 'session');
+          expect(
+            (
+              server.startupState.value,
+              PrivacyKeyValue.instance.hasPushSignalKeys,
+            ),
+            (AccountStartupState.ready, true),
+          );
+          await expectWorkerStarted();
+        }
+      },
+    );
+  }
+
   test('a stale-token startup 401 retries with a fresh token', () async {
     await prepareSignalKeyUpload();
     adapter
@@ -214,6 +280,11 @@ void main() {
   for (final (description, rejectUpload) in [
     ('bad data', _signalKeyBadData),
     ('a transport error', _signalKeyConnectionError),
+    for (final status in [408, 425, 429])
+      (
+        'HTTP $status',
+        (RequestOptions _) => ResponseBody.fromString('Try again', status),
+      ),
   ]) {
     test('Continue makes one upload attempt after $description', () async {
       await prepareSignalKeyUpload();
@@ -468,11 +539,12 @@ void main() {
       ),
       0,
     ),
-    (
-      'HTTP 429',
-      (RequestOptions _) => ResponseBody.fromString('Too many requests', 429),
-      0,
-    ),
+    for (final status in [408, 425, 429])
+      (
+        'HTTP $status',
+        (RequestOptions _) => ResponseBody.fromString('Try again', status),
+        0,
+      ),
     (
       'HTTP 400 body-stream failure',
       (RequestOptions _) => ResponseBody(
@@ -647,34 +719,46 @@ void main() {
     );
   }
 
-  for (final offset in [null, Duration.zero]) {
-    test(
-      'an unreadable HTTP 401 body retries with server offset $offset',
-      () async {
-        await prepareSignalKeyUpload();
-        adapter.acceptSignalKeys = true;
-        adapter.signalKeyUploadFailures[1] = (_) => ResponseBody(
-          Stream<Uint8List>.error(ClientException('Response body interrupted')),
-          401,
-          headers: {
-            Headers.contentTypeHeader: [Headers.jsonContentType],
-            if (offset != null)
-              'x-server-time': [
-                '${DateTime.now().add(offset).microsecondsSinceEpoch * 1000}',
-              ],
-          },
-        );
-        final retryDelays = <Duration>[];
+  for (final (description, offset) in [
+    ('missing server time', null),
+    ('two minutes of clock skew', const Duration(minutes: 2)),
+    ('synchronized clocks', Duration.zero),
+  ]) {
+    test('a truncated HTTP 401 body honors $description', () async {
+      await prepareSignalKeyUpload();
+      adapter.acceptSignalKeys = true;
+      adapter.signalKeyUploadFailures[1] = (_) => ResponseBody(
+        (() async* {
+          yield Uint8List.fromList(utf8.encode('{"error":'));
+          throw ClientException('Response body interrupted');
+        })(),
+        401,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+          if (offset != null)
+            'x-server-time': [
+              '${DateTime.now().add(offset).microsecondsSinceEpoch * 1000}',
+            ],
+        },
+      );
+      final retryDelays = <Duration>[];
 
-        await initServer(retryDelays: retryDelays).timeout(_startupTimeout);
+      await initServer(retryDelays: retryDelays).timeout(_startupTimeout);
 
-        expect(retryDelays, [const Duration(seconds: 2)]);
-        expect(adapter.signalKeyUploads, 2);
-        expect(auth.current?.account.sessionId, 'session');
-        expect(adapter.logoutRequests, 0);
-        await expectWorkerStarted();
-      },
-    );
+      final inSync = offset == Duration.zero;
+      expect(
+        server.startupState.value,
+        inSync ? AccountStartupState.signedOut : AccountStartupState.clockError,
+      );
+      expect(
+        server.connectedStateStream.valueOrNull,
+        inSync ? isNull : ConnectedState.hasLocalTimeError,
+      );
+      expect(auth.current?.account.sessionId, inSync ? isNull : 'session');
+      expect(retryDelays, isEmpty);
+      expect(adapter.signalKeyUploads, 1);
+      expect(adapter.logoutRequests, 0);
+    });
   }
 
   test('a delayed HTTP 401 body preserves the response clock sample', () async {
@@ -984,6 +1068,7 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
   bool respondWithHttp401 = false;
   String? http401Body = 'Unauthorized';
   int meRequests = 0;
+  ResponseBody Function()? meResponse;
   int stickerAlbumsRequests = 0;
   Future<void>? stickerAlbumsGate;
   final stickerAlbumsRequested = Completer<void>();
@@ -1029,7 +1114,11 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
       }
     }
     if (options.path == '/logout') logoutRequests++;
-    if (options.path == '/me') meRequests++;
+    if (options.path == '/me') {
+      meRequests++;
+      final response = meResponse;
+      if (response != null) return response();
+    }
     if (options.path == '/albums/personal') {
       albumRequests++;
       return ResponseBody.fromString(

@@ -252,6 +252,8 @@ class AccountServer {
         status >= 400 &&
         status < 500 &&
         status != authentication &&
+        status != 408 &&
+        status != 425 &&
         status != 429;
   }
 
@@ -259,7 +261,9 @@ class AccountServer {
       error.response?.extra[kResponseBodyReadFailedKey] == true;
 
   WorkerApiError? _apiError(DioException error) =>
-      _canStartWorker && _didResponseBodyReadFail(error)
+      _canStartWorker &&
+          error.response?.statusCode != authentication &&
+          _didResponseBodyReadFail(error)
       ? null
       : WorkerApiError.fromDioException(error);
 
@@ -298,7 +302,10 @@ class AccountServer {
         error.serverTime,
         now: error.responseTime ?? DateTime.now(),
       )) {
-        _notifyBlazeWaitSyncTime();
+        // The awaited upload decides whether Continue needs the clock screen.
+        if (_startupState.value != AccountStartupState.checkingClock) {
+          _notifyBlazeWaitSyncTime();
+        }
         return;
       }
       await signOutAndClear(revokeSession: false);
