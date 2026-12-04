@@ -1,6 +1,7 @@
 @TestOn('linux || mac-os')
 library;
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -13,8 +14,10 @@ import 'package:flutter_app/db/fts_database.dart';
 import 'package:flutter_app/db/mixin_database.dart';
 import 'package:flutter_app/enum/message_category.dart';
 import 'package:flutter_app/utils/attachment/attachment_util.dart';
+import 'package:flutter_app/utils/load_balancer_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:isolate/isolate.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart'
     show ConversationCategory, ConversationStatus;
 
@@ -132,6 +135,26 @@ void main() {
 
     expect(attachments.uploaded, input);
   });
+
+  test(
+    'uncompressed image metadata stripping runs via loadBalancer',
+    () async {
+      final previous = loadBalancer;
+      final recording = _RecordingLoadBalancer();
+      loadBalancer = recording;
+      addTearDown(() => loadBalancer = previous);
+
+      final input = img.encodeJpg(_imageWithGps());
+      await sender.sendImageMessage(
+        conversationId: 'conversation',
+        senderId: 'sender',
+        category: MessageCategory.plainImage,
+        bytes: input,
+      );
+
+      expect(recording.imageStripCalls, 1);
+    },
+  );
 }
 
 img.Image _imageWithGps() {
@@ -205,5 +228,23 @@ class _CapturingAttachmentUtil extends Fake implements AttachmentUtil {
   }) async {
     uploaded = await file.readAsBytes();
     return AttachmentResult('new', null, null, null);
+  }
+}
+
+class _RecordingLoadBalancer extends Fake implements LoadBalancer {
+  int imageStripCalls = 0;
+
+  @override
+  Future<R> run<R, P>(
+    FutureOr<R> Function(P argument) function,
+    P argument, {
+    Duration? timeout,
+    FutureOr<R> Function()? onTimeout,
+    int load = 100,
+  }) async {
+    if (argument is Uint8List) {
+      imageStripCalls++;
+    }
+    return function(argument);
   }
 }

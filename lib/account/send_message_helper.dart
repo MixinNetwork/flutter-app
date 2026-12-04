@@ -172,7 +172,7 @@ class SendMessageHelper {
       imageHeight = descriptor.height;
       fileName = file?.name ?? '$messageId.${extensionFromMime(mimeType)}';
 
-      final sanitized = stripImageExif(_bytes);
+      final sanitized = await stripImageMetadataWithIsolate(_bytes);
       if (uploadedAttachment != null && !listEquals(sanitized, _bytes)) {
         uploadedAttachment = null;
       }
