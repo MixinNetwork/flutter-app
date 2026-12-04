@@ -156,6 +156,47 @@ void main() {
     },
   );
 
+  test('compressImage removes JPEG GPS EXIF and keeps orientation', () {
+    final source = img.Image(width: 16, height: 8);
+    img.fillRect(
+      source,
+      x1: 0,
+      y1: 0,
+      x2: 7,
+      y2: 7,
+      color: img.ColorRgb8(255, 255, 255),
+    );
+    source.exif.imageIfd.orientation = 6;
+    for (final (tag, parts) in [
+      (0x0002, [37, 45, 0]),
+      (0x0004, [122, 25, 0]),
+    ]) {
+      source.exif.gpsIfd[tag] = img.IfdValueRational.list(
+        parts
+            .map((part) => img.IfdValueRational(part, 1).toRational())
+            .toList(),
+      );
+    }
+    source.exif.gpsIfd
+      ..gpsLatitudeRef = 'N'
+      ..gpsLongitudeRef = 'W';
+    final encoded = img.encodeJpg(source);
+    final inputExif = img.decodeJpgExif(encoded)!;
+    expect(inputExif.gpsIfd.data.keys, containsAll([1, 2, 3, 4]));
+
+    final result = compressImage(encoded);
+
+    expect(result, isNotNull);
+    final (bytes, type, width, height) = result!;
+    expect(img.decodeJpgExif(bytes)?.gpsIfd.data ?? {}, isEmpty);
+    expect(type, ImageType.jpeg);
+    expect((width, height), (8, 16));
+    final decoded = img.decodeJpg(bytes)!;
+    expect((decoded.width, decoded.height), (8, 16));
+    expect(decoded.getPixel(4, 2).r, greaterThan(240));
+    expect(decoded.getPixel(4, 13).r, lessThan(15));
+  });
+
   test('compressImage preserves transparency for alpha images', () {
     final source = img.Image(width: 2, height: 1, numChannels: 4)
       ..setPixelRgba(0, 0, 0, 0, 0, 0)

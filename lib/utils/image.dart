@@ -81,6 +81,10 @@ extension ImageTypeExtension on ImageType {
     );
   }
 
+  // Preserve display orientation for formats that leave it in EXIF.
+  image.exif = ExifData()
+    ..imageIfd.orientation = image.exif.imageIfd.orientation;
+
   return (
     JpegEncoder(quality: _kQuality).encode(image),
     ImageType.jpeg,
