@@ -39,15 +39,16 @@ class ApiUpgradeRequiredException implements Exception {
 }
 
 class ApiUpgradeGate {
-  ApiUpgradeGate({this._onRequired});
+  ApiUpgradeGate({this._onRequired, this._canRequire});
 
   final void Function()? _onRequired;
+  final bool Function()? _canRequire;
   bool _required = false;
 
   bool get isRequired => _required;
 
   void require() {
-    if (_required) return;
+    if (_required || _canRequire?.call() == false) return;
     _required = true;
     _onRequired?.call();
   }

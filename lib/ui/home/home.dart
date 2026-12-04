@@ -8,6 +8,7 @@ import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
+import '../../account/account_server.dart';
 import '../../blaze/blaze.dart';
 import '../../utils/audio_message_player/audio_message_service.dart';
 import '../../utils/device_transfer/device_transfer_widget.dart';
@@ -153,12 +154,24 @@ class _LocalTimeError extends StatelessWidget {
               if (!loading.value)
                 MixinButton(
                   onTap: () async {
+                    final server = context.accountServer;
                     loading.value = true;
                     try {
-                      await context.accountServer.reconnectBlaze();
-                    } catch (_) {}
-
-                    if (context.mounted) loading.value = false;
+                      await server.reconnectBlaze();
+                    } catch (error) {
+                      if (context.mounted &&
+                          server.startupState.value ==
+                              AccountStartupState.clockError) {
+                        showToastFailed(
+                          error is MixinApiError && error.error is MixinError
+                              ? error
+                              : ToastError(context.l10n.errorNetworkTaskFailed),
+                          context: context,
+                        );
+                      }
+                    } finally {
+                      if (context.mounted) loading.value = false;
+                    }
                   },
                   child: Text(context.l10n.continueText),
                 ),

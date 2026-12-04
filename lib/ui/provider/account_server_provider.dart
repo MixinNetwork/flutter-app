@@ -43,6 +43,8 @@ class AccountServerOpener
 
   AccountServer? _accountServer;
 
+  AccountServer? get startingServer => _accountServer;
+
   Future<void> _init() async {
     final accountServer = _accountServer = AccountServer(
       multiAuthNotifier: multiAuthChangeNotifier,
@@ -58,7 +60,33 @@ class AccountServerOpener
       privateKey,
     );
 
-    if (mounted) state = AsyncValue.data(accountServer);
+    _publishIfInitialized(accountServer);
+  }
+
+  Future<void> retryInitialization() async {
+    final server = _accountServer;
+    if (server == null ||
+        server.startupState.value != AccountStartupState.retryRequired) {
+      return;
+    }
+    await server.retryInitialization();
+    _publishIfInitialized(server);
+  }
+
+  void _publishIfInitialized(AccountServer server) {
+    if (!mounted) return;
+    switch (server.startupState.value) {
+      case AccountStartupState.ready ||
+          AccountStartupState.clockError ||
+          AccountStartupState.upgradeRequired:
+        state = AsyncValue.data(server);
+      case AccountStartupState.loading ||
+          AccountStartupState.retryRequired ||
+          AccountStartupState.checkingClock ||
+          AccountStartupState.signedOut ||
+          AccountStartupState.stopped:
+        break;
+    }
   }
 
   @override

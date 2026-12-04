@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:math' show min;
 
 import 'package:cross_file/cross_file.dart';
 import 'package:dio/dio.dart';
@@ -52,6 +51,17 @@ import 'account_key_value.dart';
 import 'send_message_helper.dart';
 import 'show_pin_message_key_value.dart';
 
+enum AccountStartupState {
+  loading,
+  retryRequired,
+  clockError,
+  checkingClock,
+  ready,
+  signedOut,
+  upgradeRequired,
+  stopped,
+}
+
 class AccountServer {
   AccountServer({
     required this.multiAuthNotifier,
@@ -65,7 +75,11 @@ class AccountServer {
 
   final Future<void> Function(IsolateInitParams) _workerEntryPoint;
   static String? sid;
-  late final _upgradeGate = ApiUpgradeGate(onRequired: _onUpgradeRequired);
+  late final _upgradeGate = ApiUpgradeGate(
+    onRequired: _onUpgradeRequired,
+    canRequire: () =>
+        !_stopped && _startupState.value != AccountStartupState.signedOut,
+  );
 
   set language(String language) =>
       client.dio.options.headers['Accept-Language'] = language;
@@ -79,14 +93,16 @@ class AccountServer {
   Timer? checkSignalKeyTimer;
   Future<void>? _initializationRetry;
   Map<String, dynamic>? _pendingSignalKeys;
-  bool _waitingForClockSync = false;
-  bool _stopped = false;
+  final _startupState = BehaviorSubject.seeded(AccountStartupState.loading);
 
-  bool get _canStartWorker =>
-      !_stopped &&
-      !_waitingForClockSync &&
-      _signOutFuture == null &&
-      !_upgradeGate.isRequired;
+  ValueStream<AccountStartupState> get startupState => _startupState;
+
+  bool get _stopped => _startupState.value == AccountStartupState.stopped;
+
+  bool get _canStartWorker => switch (_startupState.value) {
+    AccountStartupState.loading || AccountStartupState.checkingClock => true,
+    _ => false,
+  };
 
   bool get _loginByPhoneNumber =>
       AccountKeyValue.instance.primarySessionId == null;
@@ -114,44 +130,47 @@ class AccountServer {
     await _finishInitialization();
   }
 
-  Future<void> _finishInitialization({bool retryOnFailure = true}) async {
+  Future<void> retryInitialization() async {
+    if (_startupState.value != AccountStartupState.retryRequired) return;
+    _startupState.value = AccountStartupState.loading;
+    await _finishInitialization();
+  }
+
+  Future<void> _finishInitialization({
+    bool continuingAfterClockError = false,
+  }) async {
     const retryDelay = Duration(seconds: 2);
-    var rejectionDelay = retryDelay;
-    _waitingForClockSync = false;
     while (_canStartWorker) {
       try {
-        await checkSignalKeys(retryDelayedToken: retryOnFailure);
+        await checkSignalKeys(retryDelayedToken: !continuingAfterClockError);
         break;
       } catch (error, stackTrace) {
         if (!_canStartWorker) return;
         if (error is InvalidKeyException) {
           await signOutAndClear();
-          rethrow;
+          if (!continuingAfterClockError) rethrow;
+          return;
         }
-        if (error is DioException &&
-            WorkerApiError.fromDioException(error)?.code == authentication) {
-          // A second delayed token still needs the clock recovery screen.
+        if (error is DioException && _apiError(error)?.code == authentication) {
+          // A delayed token can still need the clock recovery screen.
           _notifyBlazeWaitSyncTime();
           return;
         }
         w('Signal key upload failed: $error, $stackTrace');
-        if (!retryOnFailure) {
-          _waitingForClockSync = true;
+        if (continuingAfterClockError) {
+          _startupState.value = AccountStartupState.clockError;
+          rethrow;
+        }
+        if (_isPermanentSignalKeyRejection(error)) {
+          _startupState.value = AccountStartupState.retryRequired;
           return;
         }
-
-        var delay = retryDelay;
-        if (_isPermanentSignalKeyRejection(error)) {
-          delay = rejectionDelay;
-          rejectionDelay = Duration(
-            seconds: min(rejectionDelay.inSeconds * 2, 30),
-          );
-        }
-        await Future<void>.delayed(delay);
+        await Future<void>.delayed(retryDelay);
       }
     }
 
     if (!_canStartWorker) return;
+    _startupState.value = AccountStartupState.ready;
 
     checkSignalKeyTimer = Timer.periodic(const Duration(days: 1), (_) {
       unawaited(_refreshSignalKeys());
@@ -222,18 +241,27 @@ class AccountServer {
     if (!_stopped) appActiveListener.addListener(onActive);
   }
 
-  bool _isPermanentSignalKeyRejection(Object error) => switch (error) {
-    MixinApiError(error: MixinError(:final code)) =>
-      code != 429 && (code < 500 || code >= 600),
-    DioException(
-      response: Response(statusCode: final int status, :final extra),
-    ) =>
-      status >= 400 &&
-          status < 500 &&
-          status != 429 &&
-          extra[kResponseBodyReadFailedKey] != true,
-    _ => false,
-  };
+  bool _isPermanentSignalKeyRejection(Object error) {
+    if (error is! DioException || _didResponseBodyReadFail(error)) return false;
+    final apiError = error.error;
+    if (apiError is MixinError && apiError.code == badData) return true;
+    final status = apiError is MixinError
+        ? apiError.status ?? apiError.code
+        : error.response?.statusCode;
+    return status != null &&
+        status >= 400 &&
+        status < 500 &&
+        status != authentication &&
+        status != 429;
+  }
+
+  bool _didResponseBodyReadFail(DioException error) =>
+      error.response?.extra[kResponseBodyReadFailedKey] == true;
+
+  WorkerApiError? _apiError(DioException error) =>
+      _canStartWorker && _didResponseBodyReadFail(error)
+      ? null
+      : WorkerApiError.fromDioException(error);
 
   final BehaviorSubject<bool> _isUpdateRequired = BehaviorSubject<bool>();
 
@@ -242,6 +270,7 @@ class AccountServer {
   void _onUpgradeRequired() {
     checkSignalKeyTimer?.cancel();
     checkSignalKeyTimer = null;
+    _setTerminalState(AccountStartupState.upgradeRequired);
     _isUpdateRequired.value = true;
     if (_isolateChannel != null) {
       _sendEventToWorkerIsolate(MainIsolateEventType.requireUpgrade);
@@ -249,14 +278,14 @@ class AccountServer {
   }
 
   Future<void> _onClientRequestError(DioException e) async {
-    final apiError = WorkerApiError.fromDioException(e);
+    final apiError = _apiError(e);
     if (apiError != null) {
       await _handleApiError(apiError);
     }
   }
 
   Future<void> _handleApiError(WorkerApiError error) async {
-    if (_stopped || _signOutFuture != null) return;
+    if (_stopped || _signOutFuture != null || _upgradeGate.isRequired) return;
     if (error.code == authentication) {
       if (isBearerTokenDelayed(
         error.authorizationHeader,
@@ -300,6 +329,24 @@ class AccountServer {
       ],
       upgradeGate: _upgradeGate,
     )..configProxySetting(database.settingProperties);
+    client.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          if (_stopped &&
+              options.method == 'POST' &&
+              options.path == '/signal/keys') {
+            handler.reject(
+              DioException.requestCancelled(
+                requestOptions: options,
+                reason: 'Account server stopped',
+              ),
+            );
+            return;
+          }
+          handler.next(options);
+        },
+      ),
+    );
 
     attachmentUtil = AttachmentUtil.init(client, database, identityNumber);
     _sendMessageHelper = SendMessageHelper(
@@ -330,19 +377,29 @@ class AccountServer {
       _connectedStateBehaviorSubject;
 
   Future<void> reconnectBlaze() async {
-    if (_isolateChannel == null &&
-        connectedStateStream.valueOrNull == ConnectedState.hasLocalTimeError) {
-      await (_initializationRetry ??= _finishInitialization(
-        retryOnFailure: false,
-      ).whenComplete(() => _initializationRetry = null));
-      return;
+    final retry = _initializationRetry;
+    if (retry != null) return retry;
+    if (_startupState.value == AccountStartupState.clockError) {
+      _startupState.value = AccountStartupState.checkingClock;
+      return _initializationRetry = _finishInitialization(
+        continuingAfterClockError: true,
+      ).whenComplete(() => _initializationRetry = null);
     }
-    _sendEventToWorkerIsolate(MainIsolateEventType.reconnectBlaze);
+    if (!_stopped && _isolateChannel != null) {
+      _sendEventToWorkerIsolate(MainIsolateEventType.reconnectBlaze);
+    }
+  }
+
+  void _setTerminalState(AccountStartupState state) {
+    _startupState.value = state;
+    if (connectedStateStream.valueOrNull == ConnectedState.hasLocalTimeError) {
+      _connectedStateBehaviorSubject.add(ConnectedState.disconnected);
+    }
   }
 
   void _notifyBlazeWaitSyncTime() {
     if (_isolateChannel == null) {
-      _waitingForClockSync = true;
+      _startupState.value = AccountStartupState.clockError;
       _connectedStateBehaviorSubject.add(ConnectedState.hasLocalTimeError);
       return;
     }
@@ -405,7 +462,9 @@ class AccountServer {
       case WorkerIsolateEventType.onIsolateReady:
         d('message process service ready');
       case WorkerIsolateEventType.onBlazeConnectStateChanged:
-        _connectedStateBehaviorSubject.add(event.argument as ConnectedState);
+        if (_startupState.value == AccountStartupState.ready) {
+          _connectedStateBehaviorSubject.add(event.argument as ConnectedState);
+        }
       case WorkerIsolateEventType.onApiRequestedError:
         _handleApiError(event.argument as WorkerApiError);
       case WorkerIsolateEventType.onUpgradeRequired:
@@ -471,10 +530,13 @@ class AccountServer {
 
   Future<void>? _signOutFuture;
 
-  Future<void> signOutAndClear({bool revokeSession = true}) =>
-      _signOutFuture ??= _signOutAndClear(revokeSession: revokeSession);
+  Future<void> signOutAndClear({bool revokeSession = true}) {
+    if (_stopped && _signOutFuture == null) return Future.value();
+    return _signOutFuture ??= _signOutAndClear(revokeSession: revokeSession);
+  }
 
   Future<void> _signOutAndClear({required bool revokeSession}) async {
+    _setTerminalState(AccountStartupState.signedOut);
     _sendEventToWorkerIsolate(MainIsolateEventType.exit);
     checkSignalKeyTimer?.cancel();
     if (revokeSession) {
@@ -939,11 +1001,12 @@ class AccountServer {
   }
 
   Future<void> stop() async {
-    _stopped = true;
+    _setTerminalState(AccountStartupState.stopped);
     appActiveListener.removeListener(onActive);
     checkSignalKeyTimer?.cancel();
     _sendEventToWorkerIsolate(MainIsolateEventType.exit);
     await conversationListStore.close();
+    await _signOutFuture;
   }
 
   void release() {
@@ -998,7 +1061,7 @@ class AccountServer {
     try {
       await client.accountApi.pushSignalKeys(keys);
     } on DioException catch (e) {
-      final error = WorkerApiError.fromDioException(e);
+      final error = _apiError(e);
       if (!retryDelayedToken ||
           !_canStartWorker ||
           error?.code != authentication ||

@@ -11,24 +11,31 @@ import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_app/account/account_server.dart';
 import 'package:flutter_app/blaze/blaze.dart';
+import 'package:flutter_app/constants/brightness_theme_data.dart';
 import 'package:flutter_app/crypto/privacy_key_value.dart';
 import 'package:flutter_app/crypto/signal/signal_database.dart';
 import 'package:flutter_app/crypto/signal/signal_protocol.dart';
 import 'package:flutter_app/db/database.dart';
 import 'package:flutter_app/db/fts_database.dart';
 import 'package:flutter_app/db/mixin_database.dart' hide Sticker;
+import 'package:flutter_app/generated/l10n.dart';
+import 'package:flutter_app/ui/landing/landing.dart';
+import 'package:flutter_app/ui/provider/account_server_provider.dart';
 import 'package:flutter_app/ui/provider/multi_auth_provider.dart';
 import 'package:flutter_app/ui/provider/setting_provider.dart';
 import 'package:flutter_app/utils/auth_token_utils.dart';
 import 'package:flutter_app/utils/file.dart';
 import 'package:flutter_app/utils/hive_key_values.dart';
 import 'package:flutter_app/utils/mixin_api_client.dart';
+import 'package:flutter_app/widgets/brightness_observer.dart';
 import 'package:flutter_app/workers/isolate_event.dart';
 import 'package:flutter_app/workers/message_worker_isolate.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:http/http.dart' show ClientException;
 import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart'
     show InvalidKeyException;
+import 'package:material_ui/material_ui.dart' show MaterialApp, SizedBox;
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:rhttp/src/rust/api/client.dart' as rust;
@@ -37,7 +44,7 @@ import 'package:stream_channel/isolate_channel.dart';
 
 const _startupTimeout = Duration(seconds: 20);
 
-void main() {
+void initializeAccountServerTestPlatform() {
   TestWidgetsFlutterBinding.ensureInitialized();
   PackageInfo.setMockInitialValues(
     appName: 'Mixin',
@@ -52,35 +59,26 @@ void main() {
         const MethodChannel('desktop_webview_window'),
         (_) async => null,
       );
+}
 
-  late _TestAccountServer server;
+void main() {
+  initializeAccountServerTestPlatform();
+
+  late AccountServerTestFixture server;
   late _AuthNotifier auth;
   late _RevokedSessionAdapter adapter;
   late Database database;
   late Directory directory;
 
-  Future<void> initServer({List<Duration>? retryDelays}) {
-    Future<void> initialize() => server.initServer(
+  Future<void> initServer({List<Duration>? retryDelays}) => withRetryDelays(
+    () => server.initServer(
       'user',
       'session',
       '123',
       base64Encode(List.filled(64, 1)),
-    );
-
-    if (retryDelays == null) return initialize();
-    return runZoned(
-      initialize,
-      zoneSpecification: ZoneSpecification(
-        createTimer: (self, parent, zone, delay, callback) {
-          if (delay >= const Duration(seconds: 2) && delay != tenSecond) {
-            retryDelays.add(delay);
-            return parent.createTimer(zone, Duration.zero, callback);
-          }
-          return parent.createTimer(zone, delay, callback);
-        },
-      ),
-    );
-  }
+    ),
+    retryDelays,
+  );
 
   Future<void> prepareSignalKeyUpload() async {
     server.uploadSignalKeys = true;
@@ -104,12 +102,13 @@ void main() {
     );
     auth = _AuthNotifier();
     adapter = _RevokedSessionAdapter();
-    server = _TestAccountServer(
+    server = AccountServerTestFixture(
       multiAuthNotifier: auth,
       settingChangeNotifier: _UnusedSettings(),
       database: database,
       currentConversationId: () => null,
       adapter: adapter,
+      uploadSignalKeys: false,
     );
     addTearDown(() async {
       final workerExited = server.jobSubscribers.isEmpty
@@ -221,7 +220,10 @@ void main() {
       await initServer();
       adapter.repeatedSignalKeyFailure = rejectUpload;
 
-      await server.reconnectBlaze().timeout(const Duration(seconds: 3));
+      await expectLater(
+        server.reconnectBlaze().timeout(const Duration(seconds: 3)),
+        throwsA(isA<DioException>()),
+      );
 
       expect(adapter.signalKeyUploads, 2);
       expect(auth.current?.account.sessionId, 'session');
@@ -282,38 +284,169 @@ void main() {
       (RequestOptions _) => ResponseBody.fromString('Bad request', 400),
     ),
   ]) {
-    test('startup backs off and caps retries after $description', () async {
+    test('startup waits for manual Retry after $description', () async {
       await prepareSignalKeyUpload();
-      adapter.acceptSignalKeys = true;
-      for (var attempt = 1; attempt <= 6; attempt++) {
-        adapter.signalKeyUploadFailures[attempt] = rejectUpload;
-      }
+      adapter
+        ..acceptSignalKeys = true
+        ..signalKeyUploadFailures[1] = rejectUpload;
       final retryDelays = <Duration>[];
 
       await initServer(retryDelays: retryDelays).timeout(_startupTimeout);
 
-      expect(retryDelays.map((delay) => delay.inSeconds), [
-        2,
-        4,
-        8,
-        16,
-        30,
-        30,
-      ]);
+      expect(retryDelays, isEmpty);
       expect(auth.current?.account.sessionId, 'session');
       expect(adapter.logoutRequests, 0);
-      expect(adapter.signalKeyUploads, 7);
+      expect(adapter.signalKeyUploads, 1);
+      expect(PrivacyKeyValue.instance.hasPushSignalKeys, isFalse);
+      expect(server.startupState.value, AccountStartupState.retryRequired);
+
+      await Future.wait([
+        server.retryInitialization(),
+        server.retryInitialization(),
+      ]);
+
+      await expectWorkerStarted();
+      expect(adapter.signalKeyUploads, 2);
       expect(
         adapter.signalKeyPayloads,
         everyElement(adapter.signalKeyPayloads.first),
       );
-      expect(PrivacyKeyValue.instance.hasPushSignalKeys, isTrue);
-      await expectWorkerStarted();
     });
   }
 
+  testWidgets('the startup screen offers Retry after permanent rejection', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await prepareSignalKeyUpload();
+      adapter
+        ..acceptSignalKeys = true
+        ..signalKeyUploadFailures[1] = _signalKeyBadData;
+      await initServer();
+    });
+    final opener = _LandingOpener(server);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [accountServerProvider.overrideWith((_) => opener)],
+        child: const BrightnessData(
+          value: 0,
+          brightnessThemeData: lightBrightnessThemeData,
+          child: MaterialApp(
+            localizationsDelegates: [Localization.delegate],
+            home: LandingPage(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final retry = find.text('Retry');
+    expect(retry, findsOneWidget);
+    expect(find.text(Localization.current.chatHintE2e), findsNothing);
+    await tester.runAsync(() async {
+      await tester.tap(retry);
+      await opener.recovery!.timeout(_startupTimeout);
+      await expectWorkerStarted();
+    });
+    expect(adapter.signalKeyUploads, 2);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  test(
+    'manual Retry backs off on a transient failure and stops on permanent rejection',
+    () async {
+      await prepareSignalKeyUpload();
+      adapter
+        ..acceptSignalKeys = true
+        ..signalKeyUploadFailures[1] = _signalKeyBadData
+        ..signalKeyUploadFailures[2] = _signalKeyConnectionError
+        ..signalKeyUploadFailures[3] = _signalKeyBadData;
+      final retryDelays = <Duration>[];
+      await initServer(retryDelays: retryDelays).timeout(_startupTimeout);
+
+      await withRetryDelays(
+        server.retryInitialization,
+        retryDelays,
+      ).timeout(_startupTimeout);
+
+      expect(retryDelays, [const Duration(seconds: 2)]);
+      expect(server.startupState.value, AccountStartupState.retryRequired);
+      expect(adapter.signalKeyUploads, 3);
+      expect(auth.current?.account.sessionId, 'session');
+      await server.retryInitialization();
+      await expectWorkerStarted();
+      expect(adapter.signalKeyUploads, 4);
+    },
+  );
+
+  for (final upgrade in [false, true]) {
+    test(
+      'Continue clears the clock screen after ${upgrade ? 'upgrade required' : 'sign-out'}',
+      () async {
+        await prepareSignalKeyUpload();
+        await initServer();
+        expect(
+          server.connectedStateStream.valueOrNull,
+          ConnectedState.hasLocalTimeError,
+        );
+        if (upgrade) {
+          adapter.errorCode = oldVersion;
+        } else {
+          adapter.serverTimeOffset = Duration.zero;
+        }
+
+        await server.reconnectBlaze();
+
+        expect(auth.current?.account.sessionId, upgrade ? 'session' : isNull);
+        expect(
+          server.isUpdateRequired.valueOrNull,
+          upgrade ? isTrue : isNot(true),
+        );
+        expect(
+          server.connectedStateStream.valueOrNull,
+          isNot(ConnectedState.hasLocalTimeError),
+        );
+      },
+    );
+  }
+
+  test('oldVersion arriving after stop does not publish an upgrade', () async {
+    await prepareSignalKeyUpload();
+    final requested = Completer<void>();
+    final response = Completer<ResponseBody>();
+    adapter.signalKeyUploadFailures[1] = (_) {
+      requested.complete();
+      return response.future;
+    };
+    final initialization = initServer();
+    await requested.future;
+    await server.stop();
+    response.complete(
+      ResponseBody.fromString(
+        '{"error":{"status":202,"code":$oldVersion}}',
+        202,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      ),
+    );
+    await initialization.timeout(_startupTimeout);
+
+    expect(server.isUpdateRequired.valueOrNull, isNot(true));
+    expect(auth.current?.account.sessionId, 'session');
+    expect(adapter.signalKeyUploads, 1);
+  });
+
   for (final (description, failUpload, staleTokenRejections) in [
     ('Dio connection error', _signalKeyConnectionError, 0),
+    (
+      'Dio connection timeout',
+      (RequestOptions options) => throw DioException.connectionTimeout(
+        timeout: tenSecond,
+        requestOptions: options,
+      ),
+      0,
+    ),
     (
       'HTTP adapter connection error',
       (RequestOptions _) => throw ClientException('Connection lost'),
@@ -398,6 +531,24 @@ void main() {
     expect(PrivacyKeyValue.instance.hasPushSignalKeys, isFalse);
   });
 
+  test('a Signal upload queued after stop never reaches the adapter', () async {
+    await initServer();
+    await server.stop();
+    adapter.acceptSignalKeys = true;
+
+    await expectLater(
+      server.client.accountApi.pushSignalKeys({}),
+      throwsA(
+        isA<DioException>().having(
+          (error) => error.type,
+          'type',
+          DioExceptionType.cancel,
+        ),
+      ),
+    );
+    expect(adapter.signalKeyUploads, 0);
+  });
+
   test('an in-sync 401 arriving after stop keeps login', () async {
     await prepareSignalKeyUpload();
     final uploadStarted = Completer<void>();
@@ -441,7 +592,6 @@ void main() {
   for (final (description, body) in [
     ('plain text', 'Unauthorized'),
     ('malformed JSON', '{"error":'),
-    ('body-stream failure', null),
   ]) {
     test(
       'a startup HTTP 401 ($description) without server time shows a clock error',
@@ -497,15 +647,46 @@ void main() {
     );
   }
 
-  test('a delayed HTTP 401 body failure preserves the clock error', () async {
+  for (final offset in [null, Duration.zero]) {
+    test(
+      'an unreadable HTTP 401 body retries with server offset $offset',
+      () async {
+        await prepareSignalKeyUpload();
+        adapter.acceptSignalKeys = true;
+        adapter.signalKeyUploadFailures[1] = (_) => ResponseBody(
+          Stream<Uint8List>.error(ClientException('Response body interrupted')),
+          401,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+            if (offset != null)
+              'x-server-time': [
+                '${DateTime.now().add(offset).microsecondsSinceEpoch * 1000}',
+              ],
+          },
+        );
+        final retryDelays = <Duration>[];
+
+        await initServer(retryDelays: retryDelays).timeout(_startupTimeout);
+
+        expect(retryDelays, [const Duration(seconds: 2)]);
+        expect(adapter.signalKeyUploads, 2);
+        expect(auth.current?.account.sessionId, 'session');
+        expect(adapter.logoutRequests, 0);
+        await expectWorkerStarted();
+      },
+    );
+  }
+
+  test('a delayed HTTP 401 body preserves the response clock sample', () async {
     await prepareSignalKeyUpload();
     adapter.signalKeyUploadFailures[1] = (_) {
       final serverTime = DateTime.now().add(const Duration(seconds: 61));
       return ResponseBody(
         Stream.fromFuture(
-          Future<Uint8List>.delayed(const Duration(seconds: 2), () {
-            throw ClientException('Response body interrupted');
-          }),
+          Future<Uint8List>.delayed(
+            const Duration(seconds: 2),
+            () => Uint8List.fromList(utf8.encode('{"error":')),
+          ),
         ),
         401,
         headers: {
@@ -700,21 +881,56 @@ void main() {
   );
 }
 
-class _TestAccountServer extends AccountServer {
-  _TestAccountServer({
+Future<void> withRetryDelays(
+  Future<void> Function() run,
+  List<Duration>? delays,
+) {
+  if (delays == null) return run();
+  return runZoned(
+    run,
+    zoneSpecification: ZoneSpecification(
+      createTimer: (self, parent, zone, delay, callback) {
+        if (delay >= const Duration(seconds: 2) && delay != tenSecond) {
+          delays.add(delay);
+          return parent.createTimer(zone, Duration.zero, callback);
+        }
+        return parent.createTimer(zone, delay, callback);
+      },
+    ),
+  );
+}
+
+class _LandingOpener extends AccountServerOpener {
+  _LandingOpener(this.startingServer);
+
+  @override
+  final AccountServer startingServer;
+  Future<void>? recovery;
+
+  @override
+  Future<void> retryInitialization() =>
+      recovery = startingServer.retryInitialization();
+}
+
+class AccountServerTestFixture extends AccountServer {
+  AccountServerTestFixture({
     required super.multiAuthNotifier,
     required super.settingChangeNotifier,
     required super.database,
     required super.currentConversationId,
     required this.adapter,
-  }) : super(workerEntryPoint: _startTestWorker);
+    super.workerEntryPoint = _startTestWorker,
+    this.uploadSignalKeys = true,
+  });
 
   final HttpClientAdapter adapter;
-  bool uploadSignalKeys = false;
+  bool uploadSignalKeys;
+  bool adapterInstalled = false;
 
   @override
   Future<void> checkSignalKeys({bool retryDelayedToken = true}) async {
     client.dio.httpClientAdapter = adapter;
+    adapterInstalled = true;
     client.dio.interceptors.removeWhere(
       (interceptor) => interceptor is MixinLogInterceptor,
     );
