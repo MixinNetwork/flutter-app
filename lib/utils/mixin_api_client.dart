@@ -16,6 +16,7 @@ const tenSecond = Duration(seconds: 10);
 
 const kRequestTimeStampKey = 'requestTimeStamp';
 const kResponseTimeStampKey = 'responseTimeStamp';
+const kResponseBodyReadFailedKey = 'responseBodyReadFailed';
 
 Future<String>? _userAgentFuture;
 Future<String?> _deviceId = getDeviceId();
@@ -158,10 +159,19 @@ class _HttpErrorBodyTransformer extends Transformer {
     ResponseBody responseBody,
   ) async {
     responseBody.extra[kResponseTimeStampKey] = DateTime.now();
+    final statusOk = options.validateStatus(responseBody.statusCode);
+    if (!statusOk) {
+      responseBody.stream = responseBody.stream.handleError(
+        (Object error, StackTrace stackTrace) {
+          responseBody.extra[kResponseBodyReadFailedKey] = true;
+          Error.throwWithStackTrace(error, stackTrace);
+        },
+      );
+    }
     try {
       return await _delegate.transformResponse(options, responseBody);
     } catch (_) {
-      if (options.validateStatus(responseBody.statusCode)) rethrow;
+      if (statusOk) rethrow;
       // Dio attaches the status and headers to its error after this returns.
       return null;
     }

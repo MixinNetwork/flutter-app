@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' show min;
 
 import 'package:cross_file/cross_file.dart';
 import 'package:dio/dio.dart';
@@ -113,11 +114,13 @@ class AccountServer {
     await _finishInitialization();
   }
 
-  Future<void> _finishInitialization() async {
+  Future<void> _finishInitialization({bool retryOnFailure = true}) async {
+    const retryDelay = Duration(seconds: 2);
+    var rejectionDelay = retryDelay;
     _waitingForClockSync = false;
     while (_canStartWorker) {
       try {
-        await checkSignalKeys();
+        await checkSignalKeys(retryDelayedToken: retryOnFailure);
         break;
       } catch (error, stackTrace) {
         if (!_canStartWorker) return;
@@ -132,7 +135,19 @@ class AccountServer {
           return;
         }
         w('Signal key upload failed: $error, $stackTrace');
-        await Future<void>.delayed(const Duration(seconds: 2));
+        if (!retryOnFailure) {
+          _waitingForClockSync = true;
+          return;
+        }
+
+        var delay = retryDelay;
+        if (_isPermanentSignalKeyRejection(error)) {
+          delay = rejectionDelay;
+          rejectionDelay = Duration(
+            seconds: min(rejectionDelay.inSeconds * 2, 30),
+          );
+        }
+        await Future<void>.delayed(delay);
       }
     }
 
@@ -206,6 +221,19 @@ class AccountServer {
 
     if (!_stopped) appActiveListener.addListener(onActive);
   }
+
+  bool _isPermanentSignalKeyRejection(Object error) => switch (error) {
+    MixinApiError(error: MixinError(:final code)) =>
+      code != 429 && (code < 500 || code >= 600),
+    DioException(
+      response: Response(statusCode: final int status, :final extra),
+    ) =>
+      status >= 400 &&
+          status < 500 &&
+          status != 429 &&
+          extra[kResponseBodyReadFailedKey] != true,
+    _ => false,
+  };
 
   final BehaviorSubject<bool> _isUpdateRequired = BehaviorSubject<bool>();
 
@@ -304,9 +332,9 @@ class AccountServer {
   Future<void> reconnectBlaze() async {
     if (_isolateChannel == null &&
         connectedStateStream.valueOrNull == ConnectedState.hasLocalTimeError) {
-      await (_initializationRetry ??= _finishInitialization().whenComplete(
-        () => _initializationRetry = null,
-      ));
+      await (_initializationRetry ??= _finishInitialization(
+        retryOnFailure: false,
+      ).whenComplete(() => _initializationRetry = null));
       return;
     }
     _sendEventToWorkerIsolate(MainIsolateEventType.reconnectBlaze);
@@ -958,7 +986,7 @@ class AccountServer {
     }
   }
 
-  Future<void> checkSignalKeys() async {
+  Future<void> checkSignalKeys({bool retryDelayedToken = true}) async {
     if (PrivacyKeyValue.instance.hasPushSignalKeys) {
       unawaited(_refreshSignalKeys());
       return;
@@ -971,7 +999,8 @@ class AccountServer {
       await client.accountApi.pushSignalKeys(keys);
     } on DioException catch (e) {
       final error = WorkerApiError.fromDioException(e);
-      if (!_canStartWorker ||
+      if (!retryDelayedToken ||
+          !_canStartWorker ||
           error?.code != authentication ||
           !isBearerTokenDelayed(
             error?.authorizationHeader,
