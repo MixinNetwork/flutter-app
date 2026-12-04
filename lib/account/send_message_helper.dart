@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:cross_file/cross_file.dart';
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:mime/mime.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:uuid/uuid.dart';
@@ -140,6 +141,7 @@ class SendMessageHelper {
 
     var _bytes = bytes ?? await file?.readAsBytes();
     if (_bytes == null) throw Exception('file is null');
+    var uploadedAttachment = attachmentResult;
 
     final int imageWidth;
     final int imageHeight;
@@ -169,6 +171,12 @@ class SendMessageHelper {
       imageWidth = descriptor.width;
       imageHeight = descriptor.height;
       fileName = file?.name ?? '$messageId.${extensionFromMime(mimeType)}';
+
+      final sanitized = stripImageExif(_bytes);
+      if (uploadedAttachment != null && !listEquals(sanitized, _bytes)) {
+        uploadedAttachment = null;
+      }
+      _bytes = sanitized;
     }
 
     var attachment = _attachmentUtil.getAttachmentFile(
@@ -217,17 +225,17 @@ class SendMessageHelper {
 
     if (await _attachmentUtil.isNotPending(messageId)) return;
 
-    attachmentResult ??= await _attachmentUtil.uploadAttachment(
+    uploadedAttachment ??= await _attachmentUtil.uploadAttachment(
       attachment,
       messageId,
       category,
     );
-    if (attachmentResult == null) return;
+    if (uploadedAttachment == null) return;
 
     final attachmentMessage = AttachmentMessage(
-      attachmentResult.keys,
-      attachmentResult.digest,
-      attachmentResult.attachmentId,
+      uploadedAttachment.keys,
+      uploadedAttachment.digest,
+      uploadedAttachment.attachmentId,
       mimeType,
       attachmentSize,
       null,
@@ -237,15 +245,15 @@ class SendMessageHelper {
       null,
       null,
       caption,
-      attachmentResult.createdAt,
+      uploadedAttachment.createdAt,
     );
 
     final encoded = await jsonBase64EncodeWithIsolate(attachmentMessage);
     await _messageDao.updateAttachmentMessageContentAndStatus(
       messageId,
       encoded,
-      attachmentResult.keys,
-      attachmentResult.digest,
+      uploadedAttachment.keys,
+      uploadedAttachment.digest,
     );
     _addSendingJob(
       await _jobDao.createSendingJob(messageId, conversationId, silent: silent),

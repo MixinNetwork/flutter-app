@@ -1,6 +1,8 @@
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart' show getCrc32;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart';
@@ -91,6 +93,99 @@ extension ImageTypeExtension on ImageType {
     image.width,
     image.height,
   );
+}
+
+Uint8List stripImageExif(Uint8List bytes) {
+  if (bytes.length >= 2 && bytes[0] == 0xff && bytes[1] == 0xd8) {
+    final exif = decodeJpgExif(bytes);
+    if (exif == null) return bytes;
+
+    return injectJpgExif(bytes, _orientationExif(exif.imageIfd.orientation)) ??
+        (throw const FormatException('Could not rewrite JPEG EXIF'));
+  }
+
+  final isPng = PngDecoder().isValidFile(bytes);
+  if (!isPng && !WebPDecoder().isValidFile(bytes)) return bytes;
+  return _rewriteExifChunks(bytes, isPng: isPng);
+}
+
+ExifData _orientationExif(int? orientation) =>
+    ExifData()..imageIfd.orientation = orientation;
+
+Uint8List _rewriteExifChunks(Uint8List bytes, {required bool isPng}) {
+  const pngExif = 0x65584966; // eXIf
+  const webpExif = 0x45584946; // EXIF
+  const pngEnd = 0x49454e44; // IEND
+  final view = ByteData.sublistView(bytes);
+  final endian = isPng ? Endian.big : Endian.little;
+  final limit = isPng
+      ? bytes.length
+      : min(bytes.length, 8 + view.getUint32(4, endian));
+
+  BytesBuilder? output;
+  var copiedUntil = 0;
+  var offset = isPng ? 8 : 12;
+  while (offset + 8 <= limit) {
+    // PNG stores length, type, data, CRC. WebP stores type, length, data, padding.
+    final typeOffset = isPng ? offset + 4 : offset;
+    final type = view.getUint32(typeOffset);
+    if (isPng && type == pngEnd) break;
+    final length = view.getUint32(isPng ? offset : offset + 4, endian);
+    final dataStart = offset + 8;
+    final dataEnd = dataStart + length;
+    final next =
+        dataEnd +
+        (isPng
+            ? 4
+            : length.isOdd
+            ? 1
+            : 0);
+    final isExif = type == (isPng ? pngExif : webpExif);
+    if (next > limit) {
+      if (isExif) throw const FormatException('Truncated EXIF chunk');
+      break;
+    }
+    if (isExif) {
+      var tiffStart = dataStart;
+      // Some WebP encoders include the JPEG EXIF signature before the TIFF data.
+      if (!isPng &&
+          length >= 6 &&
+          view.getUint32(dataStart) == 0x45786966 &&
+          view.getUint16(dataStart + 4) == 0) {
+        tiffStart += 6;
+      }
+      final orientation = dataEnd - tiffStart < 8
+          ? null
+          : ExifData.fromInputBuffer(
+              InputBuffer(Uint8List.sublistView(bytes, tiffStart, dataEnd)),
+            ).imageIfd.orientation;
+      final clean = OutputBuffer();
+      _orientationExif(orientation).write(clean);
+      final chunk = OutputBuffer(size: clean.length + 12, bigEndian: isPng);
+      if (isPng) chunk.writeUint32(clean.length);
+      chunk.writeBytes(
+        Uint8List.sublistView(bytes, typeOffset, typeOffset + 4),
+      );
+      if (!isPng) chunk.writeUint32(clean.length);
+      chunk.writeBytes(clean.getBytes());
+      if (isPng) chunk.writeUint32(getCrc32(chunk.subset(4)));
+
+      (output ??= BytesBuilder(copy: false))
+        ..add(Uint8List.sublistView(bytes, copiedUntil, offset))
+        ..add(chunk.getBytes());
+      copiedUntil = next;
+    }
+    offset = next;
+  }
+
+  if (output == null) return bytes;
+  output.add(Uint8List.sublistView(bytes, copiedUntil));
+  final rewritten = output.takeBytes();
+  if (!isPng) {
+    final riffSize = limit - 8 + (rewritten.length - bytes.length);
+    ByteData.sublistView(rewritten).setUint32(4, riffSize, endian);
+  }
+  return rewritten;
 }
 
 Future<(Uint8List, ImageType, int, int)?> compressWithIsolate(Uint8List data) =>
