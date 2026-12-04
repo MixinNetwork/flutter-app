@@ -8,6 +8,7 @@ import 'package:mixin_logger/mixin_logger.dart';
 import 'package:provider/provider.dart' as provider;
 
 import '../../account/account_key_value.dart';
+import '../../account/account_server.dart';
 import '../../crypto/signal/signal_database.dart';
 import '../../utils/extension/extension.dart';
 import '../../utils/hive_key_values.dart';
@@ -32,6 +33,14 @@ class LandingPage extends HookConsumerWidget {
     final accountServerHasError = ref.watch(
       accountServerProvider.select((value) => value.hasError),
     );
+    final opener = ref.watch(accountServerProvider.notifier);
+    final server = opener.startingServer;
+    final startup = useMemoizedStream(
+      () => server?.startupState ?? const Stream<AccountStartupState>.empty(),
+      initialData: server?.startupState.value,
+      keys: [server],
+      preserveState: false,
+    ).data;
 
     final modeNotifier = useMemoized(
       () => ValueNotifier(LandingMode.qrcode),
@@ -48,6 +57,13 @@ class LandingPage extends HookConsumerWidget {
     }
     if (accountServerHasError) {
       child = const _LoginFailed();
+    } else if (startup == AccountStartupState.retryRequired) {
+      child = Center(
+        child: MixinButton(
+          onTap: opener.retryInitialization,
+          child: Text(context.l10n.retry),
+        ),
+      );
     }
     return provider.ChangeNotifierProvider<ValueNotifier<LandingMode>>.value(
       value: modeNotifier,
