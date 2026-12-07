@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:cross_file/cross_file.dart';
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:mime/mime.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:uuid/uuid.dart';
@@ -37,7 +38,12 @@ const jpegMimeType = 'image/jpeg';
 const gifMimeType = 'image/gif';
 
 class SendMessageHelper {
-  new(this._database, this._attachmentUtil, this._addSendingJob);
+  new(
+    this._database,
+    this._attachmentUtil,
+    this._addSendingJob, {
+    this._onImagePreparationFailed,
+  });
 
   final Database _database;
   late final MessageDao _messageDao = _database.messageDao;
@@ -49,6 +55,7 @@ class SendMessageHelper {
       _database.transcriptMessageDao;
   final AttachmentUtil _attachmentUtil;
   final Function(Job) _addSendingJob;
+  final void Function()? _onImagePreparationFailed;
 
   Future<void> _insertSendMessageToDb(
     Message message, {
@@ -140,35 +147,47 @@ class SendMessageHelper {
 
     var _bytes = bytes ?? await file?.readAsBytes();
     if (_bytes == null) throw Exception('file is null');
+    var uploadedAttachment = attachmentResult;
 
     final int imageWidth;
     final int imageHeight;
     final String mimeType;
     final String fileName;
 
-    if (compress) {
-      final result = await compressWithIsolate(_bytes);
-      if (result == null) throw Exception('compress failed');
-      final ImageType type;
-      (_bytes, type, imageWidth, imageHeight) = result;
-      mimeType = type.mimeType;
-      fileName =
-          '${file?.name.pathBasenameWithoutExtension ?? messageId}.${type.extension}';
-    } else {
-      mimeType =
-          file?.mimeType ??
-          lookupMimeType(
-            file?.path ?? '',
-            headerBytes: _bytes.take(defaultMagicNumbersMaxLength).toList(),
-          ) ??
-          'image/jpeg';
-      // Only retrieve image bounds info.
-      final buffer = await ui.ImmutableBuffer.fromUint8List(_bytes);
-      final descriptor = await ui.ImageDescriptor.encoded(buffer);
+    try {
+      if (compress) {
+        final result = await compressWithIsolate(_bytes);
+        if (result == null) throw Exception('compress failed');
+        final ImageType type;
+        (_bytes, type, imageWidth, imageHeight) = result;
+        mimeType = type.mimeType;
+        fileName =
+            '${file?.name.pathBasenameWithoutExtension ?? messageId}.${type.extension}';
+      } else {
+        mimeType =
+            file?.mimeType ??
+            lookupMimeType(
+              file?.path ?? '',
+              headerBytes: _bytes.take(defaultMagicNumbersMaxLength).toList(),
+            ) ??
+            'image/jpeg';
+        // Only retrieve image bounds info.
+        final buffer = await ui.ImmutableBuffer.fromUint8List(_bytes);
+        final descriptor = await ui.ImageDescriptor.encoded(buffer);
 
-      imageWidth = descriptor.width;
-      imageHeight = descriptor.height;
-      fileName = file?.name ?? '$messageId.${extensionFromMime(mimeType)}';
+        imageWidth = descriptor.width;
+        imageHeight = descriptor.height;
+        fileName = file?.name ?? '$messageId.${extensionFromMime(mimeType)}';
+
+        final sanitized = await stripImageMetadataWithIsolate(_bytes);
+        if (uploadedAttachment != null && !listEquals(sanitized, _bytes)) {
+          uploadedAttachment = null;
+        }
+        _bytes = sanitized;
+      }
+    } catch (_) {
+      _onImagePreparationFailed?.call();
+      rethrow;
     }
 
     var attachment = _attachmentUtil.getAttachmentFile(
@@ -217,17 +236,17 @@ class SendMessageHelper {
 
     if (await _attachmentUtil.isNotPending(messageId)) return;
 
-    attachmentResult ??= await _attachmentUtil.uploadAttachment(
+    uploadedAttachment ??= await _attachmentUtil.uploadAttachment(
       attachment,
       messageId,
       category,
     );
-    if (attachmentResult == null) return;
+    if (uploadedAttachment == null) return;
 
     final attachmentMessage = AttachmentMessage(
-      attachmentResult.keys,
-      attachmentResult.digest,
-      attachmentResult.attachmentId,
+      uploadedAttachment.keys,
+      uploadedAttachment.digest,
+      uploadedAttachment.attachmentId,
       mimeType,
       attachmentSize,
       null,
@@ -237,15 +256,15 @@ class SendMessageHelper {
       null,
       null,
       caption,
-      attachmentResult.createdAt,
+      uploadedAttachment.createdAt,
     );
 
     final encoded = await jsonBase64EncodeWithIsolate(attachmentMessage);
     await _messageDao.updateAttachmentMessageContentAndStatus(
       messageId,
       encoded,
-      attachmentResult.keys,
-      attachmentResult.digest,
+      uploadedAttachment.keys,
+      uploadedAttachment.digest,
     );
     _addSendingJob(
       await _jobDao.createSendingJob(messageId, conversationId, silent: silent),

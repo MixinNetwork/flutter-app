@@ -12,7 +12,6 @@ import 'package:flutter_app/db/fts_database.dart';
 import 'package:flutter_app/db/mixin_database.dart';
 import 'package:flutter_app/utils/event_bus.dart';
 import 'package:flutter_app/utils/extension/extension.dart';
-import 'package:flutter_app/utils/mixin_api_client.dart';
 import 'package:flutter_app/workers/isolate_event.dart';
 import 'package:flutter_app/workers/job_queue.dart';
 import 'package:flutter_app/workers/message_worker_isolate.dart';
@@ -107,12 +106,10 @@ void main() {
     addTearDown(port.close);
 
     final cancelToken = CancelToken();
-    final requestTime = DateTime.utc(2026, 11, 24, 10);
     final options = RequestOptions(
       path: '/me',
       cancelToken: cancelToken,
       headers: {'Authorization': 'Bearer test-token'},
-      extra: {kRequestTimeStampKey: requestTime},
     );
 
     final apiError = MixinApiError(
@@ -129,12 +126,13 @@ void main() {
 
     expect(() => port.sendPort.send(apiError), throwsArgumentError);
 
+    final before = DateTime.now();
     final dto = WorkerApiError.fromDioException(apiError);
     expect(dto, isNotNull);
     expect(() => port.sendPort.send(dto), returnsNormally);
     expect(dto!.code, 401);
     expect(dto.authorizationHeader, 'Bearer test-token');
-    expect(dto.requestTime, requestTime);
+    expect(dto.responseTime!.isBefore(before), isFalse);
     expect(dto.serverTime, 1763978400000000000);
 
     final cancelled = DioException.requestCancelled(

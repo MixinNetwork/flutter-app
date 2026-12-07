@@ -41,26 +41,32 @@ bool _isBmp(Uint8List bytes) =>
 Future<(Uint8List, String)?> pastedImageData(
   Uint8List bytes, {
   required bool windows,
-  required Future<Uint8List?> Function(Uint8List bytes) convertBmpToPng,
+  required Future<Uint8List?> Function(Uint8List bytes) convertToPng,
 }) async {
   if (_isBmp(bytes)) {
     if (!windows) return (bytes, '.bmp');
-    final png = await convertBmpToPng(bytes);
+  } else {
+    final mimeType = lookupMimeType('', headerBytes: bytes);
+    // An image-advertised item can carry non-image bytes; only pass through
+    // the extensions of formats the clipboard readers ask for.
+    final extension = switch (mimeType) {
+      'image/jpeg' ||
+      'image/png' ||
+      'image/gif' ||
+      'image/webp' => extensionFromMime(mimeType!),
+      _ => null,
+    };
+    if (extension != null) return (bytes, '.$extension');
+  }
+
+  try {
+    final png = await convertToPng(bytes);
     if (png == null) return null;
     return (png, '.png');
+  } catch (error, stackTrace) {
+    w('decode pasted image failed: $error\n$stackTrace');
+    return null;
   }
-  final mimeType = lookupMimeType('', headerBytes: bytes);
-  // An image-advertised item can carry non-image bytes; only pass through
-  // the extensions of formats the clipboard readers ask for.
-  final extension = switch (mimeType) {
-    'image/jpeg' ||
-    'image/png' ||
-    'image/gif' ||
-    'image/webp' => extensionFromMime(mimeType!),
-    _ => null,
-  };
-  if (extension == null) return (bytes, '.png');
-  return (bytes, '.$extension');
 }
 
 Future<Uint8List?> _decodeToPng(Uint8List bytes) async {
@@ -127,7 +133,7 @@ Future<Iterable<File>> getClipboardFiles() async {
           final data = await pastedImageData(
             imageBytes,
             windows: Platform.isWindows,
-            convertBmpToPng: _decodeToPng,
+            convertToPng: _decodeToPng,
           );
           if (data == null) return null;
 
