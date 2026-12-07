@@ -8,7 +8,7 @@ import '../user_selector/conversation_selector.dart';
 import 'actions.dart';
 
 class CreateCircleAction extends Action<CreateCircleIntent> {
-  CreateCircleAction(this.context);
+  new(this.context);
 
   final BuildContext context;
 

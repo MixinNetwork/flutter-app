@@ -42,7 +42,7 @@ abstract class ConversationMenuHandle {
 
 class MacMenuBarStateNotifier
     extends DistinctStateNotifier<ConversationMenuHandle?> {
-  MacMenuBarStateNotifier(super.state);
+  new(super.state);
 
   void attach(ConversationMenuHandle handle) {
     if (!Platform.isMacOS) return;
@@ -62,7 +62,7 @@ final macMenuBarProvider =
     );
 
 class MacosMenuBar extends HookConsumerWidget {
-  const MacosMenuBar({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 
@@ -76,7 +76,7 @@ class MacosMenuBar extends HookConsumerWidget {
 }
 
 class _Menus extends HookConsumerWidget {
-  const _Menus({required this.child});
+  const new({required this.child});
 
   final Widget child;
 
@@ -368,10 +368,7 @@ class _Menus extends HookConsumerWidget {
             members: [
               PlatformMenuItem(
                 label: 'Mixin',
-                shortcut: SingleActivator(
-                  LogicalKeyboardKey.keyO,
-                  meta: true,
-                ),
+                shortcut: SingleActivator(LogicalKeyboardKey.keyO, meta: true),
                 onSelected: showMainWindow,
               ),
             ],

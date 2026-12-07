@@ -8,7 +8,7 @@ import 'interactive_decorated_box.dart';
 import 'unread_text.dart';
 
 class SelectItem extends HookConsumerWidget {
-  const SelectItem({
+  const new({
     required this.title,
     required this.icon,
     required this.onTap,

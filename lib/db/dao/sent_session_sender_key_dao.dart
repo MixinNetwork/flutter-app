@@ -7,7 +7,7 @@ part 'sent_session_sender_key_dao.g.dart';
 @DriftAccessor()
 class SentSessionSenderKeyDao extends DatabaseAccessor<MixinDatabase>
     with _$SentSessionSenderKeyDaoMixin {
-  SentSessionSenderKeyDao(super.db);
+  new(super.db);
 
   Future<int> insert(SentSessionSenderKey key) =>
       into(db.sentSessionSenderKeys).insertOnConflictUpdate(key);

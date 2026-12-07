@@ -7,7 +7,7 @@ part 'transfer_data_app.g.dart';
 
 @JsonSerializable()
 class TransferDataApp {
-  TransferDataApp({
+  new({
     required this.appId,
     required this.appNumber,
     required this.homeUri,
@@ -23,10 +23,10 @@ class TransferDataApp {
     required this.updatedAt,
   });
 
-  factory TransferDataApp.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TransferDataAppFromJson(json);
 
-  factory TransferDataApp.fromDbApp(db.App a) => TransferDataApp(
+  factory fromDbApp(db.App a) => TransferDataApp(
     appId: a.appId,
     appNumber: a.appNumber,
     homeUri: a.homeUri,

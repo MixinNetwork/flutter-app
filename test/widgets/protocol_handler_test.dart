@@ -35,10 +35,7 @@ void main() {
     final context = tester.element(find.byType(SizedBox));
     appLocked.value = true;
 
-    expect(
-      await openExternalUri(context, 'mixin://send', open: open),
-      isFalse,
-    );
+    expect(await openExternalUri(context, 'mixin://send', open: open), isFalse);
     expect(calls, isEmpty);
   });
 }

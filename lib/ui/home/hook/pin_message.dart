@@ -11,7 +11,7 @@ import '../../../widgets/message/item/pin_message.dart';
 import '../../provider/mention_cache_provider.dart';
 
 class PinMessageState extends Equatable {
-  const PinMessageState({required this.messageIds, this.lastMessage});
+  const new({required this.messageIds, this.lastMessage});
 
   final List<String> messageIds;
   final String? lastMessage;

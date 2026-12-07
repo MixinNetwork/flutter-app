@@ -64,9 +64,8 @@ Future<void> _runApp(List<String> args) async {
   // NSDataDetector loads its language data on its first use, which took about
   // 60 ms and delayed the first chat that the user opened.
   unawaited(
-    prepareLinkRanges(const ['https://mixin.one']).catchError(
-      (Object error) => e('warm link detection failed: $error'),
-    ),
+    prepareLinkRanges(const ['https://mixin.one'])
+        .catchError((Object error) => e('warm link detection failed: $error')),
   );
 
   scheduleMicrotask(() async {

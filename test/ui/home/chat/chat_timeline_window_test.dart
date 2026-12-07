@@ -15,9 +15,7 @@ void main() {
         center: center,
         bottom: [testMessage(11)],
         lastReadMessageId: center.messageId,
-        anchor: UnreadMessageWindowAnchor(
-          lastReadMessageId: center.messageId,
-        ),
+        anchor: UnreadMessageWindowAnchor(lastReadMessageId: center.messageId),
       ),
     );
 

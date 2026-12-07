@@ -44,7 +44,7 @@ final videoPlayerProvider = ChangeNotifierProvider<VideoPlayerController>((
 });
 
 class _CupertinoVideoPlayerStyle extends InheritedWidget {
-  const _CupertinoVideoPlayerStyle({
+  const new({
     required super.child,
     required this.background,
     required this.foreground,
@@ -80,7 +80,7 @@ final shouldShowVideoControlProvider =
     );
 
 class _VideoControlShowHideNotifier extends StateNotifier<bool> {
-  _VideoControlShowHideNotifier(super.state) {
+  new(super.state) {
     _autoHide();
   }
 
@@ -110,7 +110,7 @@ class _VideoControlShowHideNotifier extends StateNotifier<bool> {
 }
 
 class _VideoPreviewPage extends HookConsumerWidget {
-  const _VideoPreviewPage({
+  const new({
     required this.path,
     required this.message,
     required this.isTranscriptPage,
@@ -173,39 +173,39 @@ class _VideoPreviewPage extends HookConsumerWidget {
 }
 
 class _MuteOrUnMuteIntent extends Intent {
-  const _MuteOrUnMuteIntent();
+  const new();
 }
 
 class _PlayPauseIntent extends Intent {
-  const _PlayPauseIntent();
+  const new();
 }
 
 class _ForwardIntent extends Intent {
-  const _ForwardIntent();
+  const new();
 }
 
 class _CopyIntent extends Intent {
-  const _CopyIntent();
+  const new();
 }
 
 class _BackwardIntent extends Intent {
-  const _BackwardIntent();
+  const new();
 }
 
 class _UpVolumeIntent extends Intent {
-  const _UpVolumeIntent();
+  const new();
 }
 
 class _DownVolumeIntent extends Intent {
-  const _DownVolumeIntent();
+  const new();
 }
 
 class _CloseIntent extends Intent {
-  const _CloseIntent();
+  const new();
 }
 
 class _PlayerShortcuts extends HookConsumerWidget {
-  const _PlayerShortcuts({required this.child, required this.path});
+  const new({required this.child, required this.path});
 
   final Widget child;
   final String path;
@@ -305,7 +305,7 @@ class _PlayerShortcuts extends HookConsumerWidget {
 }
 
 class _Bar extends ConsumerWidget {
-  const _Bar({required this.message, required this.isTranscriptPage});
+  const new({required this.message, required this.isTranscriptPage});
 
   final MessageItem message;
   final bool isTranscriptPage;
@@ -415,7 +415,7 @@ class _Bar extends ConsumerWidget {
 }
 
 class VideoFrame extends ConsumerWidget {
-  const VideoFrame({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -430,7 +430,7 @@ class VideoFrame extends ConsumerWidget {
 }
 
 class _Controls extends ConsumerWidget {
-  const _Controls({required this.message, required this.isTranscriptPage});
+  const new({required this.message, required this.isTranscriptPage});
 
   final MessageItem message;
   final bool isTranscriptPage;
@@ -464,7 +464,7 @@ class _Controls extends ConsumerWidget {
 }
 
 class _OperationBar extends ConsumerWidget {
-  const _OperationBar({required this.message, required this.isTranscriptPage});
+  const new({required this.message, required this.isTranscriptPage});
 
   final MessageItem message;
   final bool isTranscriptPage;
@@ -543,7 +543,7 @@ class _OperationBar extends ConsumerWidget {
 }
 
 class _PlayerVolumeBar extends HookConsumerWidget {
-  const _PlayerVolumeBar();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -599,7 +599,7 @@ class _PlayerVolumeBar extends HookConsumerWidget {
 }
 
 class _PlayerProgressBar extends HookConsumerWidget {
-  const _PlayerProgressBar();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -637,7 +637,7 @@ class _PlayerProgressBar extends HookConsumerWidget {
 }
 
 class _PlayPause extends ConsumerWidget {
-  const _PlayPause();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

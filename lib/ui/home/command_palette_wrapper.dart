@@ -5,7 +5,7 @@ import '../../utils/platform.dart';
 import '../../widgets/actions/actions.dart';
 
 class CommandPaletteWrapper extends StatelessWidget {
-  const CommandPaletteWrapper({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 

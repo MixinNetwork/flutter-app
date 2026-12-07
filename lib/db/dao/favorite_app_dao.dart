@@ -9,7 +9,7 @@ part 'favorite_app_dao.g.dart';
 @DriftAccessor(include: {'../moor/dao/favorite_app.drift'})
 class FavoriteAppDao extends DatabaseAccessor<MixinDatabase>
     with _$FavoriteAppDaoMixin {
-  FavoriteAppDao(super.db);
+  new(super.db);
 
   Future<void> insertFavoriteApps(
     String userId,

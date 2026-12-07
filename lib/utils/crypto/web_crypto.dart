@@ -19,7 +19,7 @@ extension NativeUint8List on Uint8List {
 }
 
 class _SslAllocator implements Allocator {
-  const _SslAllocator();
+  const new();
 
   /// Allocate [byteCount] bytes.
   ///

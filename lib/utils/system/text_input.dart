@@ -4,7 +4,7 @@ import '../emoji.dart';
 
 /// A [TextEditingController] that supports emojis.
 class EmojiTextEditingController extends TextEditingController {
-  EmojiTextEditingController({super.text});
+  new({super.text});
 
   TextSpan _buildSpan({required String text, TextStyle? style}) {
     final children = <TextSpan>[];

@@ -63,7 +63,7 @@ Future<QueryExecutor> openQueryExecutor({
         fromMainIsolate: fromMainIsolate,
         debugName: 'one_mixin_drift_read_$i',
       );
-      return isolate.connect();
+      return await isolate.connect();
     }),
   );
 
@@ -114,7 +114,7 @@ void _startBackground(_IsolateStartRequest request) {
 }
 
 class _IsolateStartRequest {
-  _IsolateStartRequest(this.sendMoorIsolate, this.dbFile);
+  new(this.sendMoorIsolate, this.dbFile);
 
   final SendPort sendMoorIsolate;
   final File dbFile;

@@ -21,7 +21,7 @@ final quoteMessageIdProvider = quoteMessageProvider.select(
 
 class LastQuoteMessageStateNotifier
     extends DistinctStateNotifier<MessageItem?> {
-  LastQuoteMessageStateNotifier(super.state);
+  new(super.state);
 
   set _state(MessageItem? value) => super.state = value;
 }

@@ -13,7 +13,7 @@ const _kSelectedProxyKey = 'selected_proxy';
 const _kProxyListKey = 'proxy_list';
 
 class SettingPropertyStorage extends PropertyStorage {
-  SettingPropertyStorage(PropertyDao dao) : super(PropertyGroup.setting, dao);
+  new(PropertyDao dao) : super(PropertyGroup.setting, dao);
 
   bool get enableProxy => get(_kEnableProxyKey) ?? false;
 

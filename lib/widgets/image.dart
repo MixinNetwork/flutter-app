@@ -13,7 +13,7 @@ import '../utils/load_balancer_utils.dart';
 import '../utils/logger.dart';
 
 class _ImageByBase64 extends HookConsumerWidget {
-  const _ImageByBase64(this.base64String, {this.fit = BoxFit.cover});
+  const new(this.base64String, {this.fit = BoxFit.cover});
 
   final String base64String;
   final BoxFit? fit;
@@ -79,7 +79,7 @@ Future<ui.Image> _loadBlurHashImage(String hash) =>
     }();
 
 class _ImageByBlurHash extends HookWidget {
-  const _ImageByBlurHash(this.hash);
+  const new(this.hash);
 
   final String hash;
 
@@ -103,11 +103,7 @@ class _ImageByBlurHash extends HookWidget {
 /// when [imageData] is Base64, render it with [_ImageByBase64]
 ///
 class ImageByBlurHashOrBase64 extends HookConsumerWidget {
-  const ImageByBlurHashOrBase64({
-    required this.imageData,
-    super.key,
-    this.fit = BoxFit.cover,
-  });
+  const new({required this.imageData, super.key, this.fit = BoxFit.cover});
 
   /// could be image
   final String imageData;

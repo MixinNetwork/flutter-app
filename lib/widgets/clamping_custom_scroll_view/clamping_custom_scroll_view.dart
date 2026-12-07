@@ -10,7 +10,7 @@ import 'clamping_viewport.dart';
 /// A version of [CustomScrollView], which uses anchor without the blank
 /// distance behavior like over scroll.
 class ClampingCustomScrollView extends CustomScrollView {
-  const ClampingCustomScrollView({
+  const new({
     super.key,
     super.scrollDirection,
     super.reverse,

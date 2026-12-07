@@ -7,28 +7,23 @@ import '../../db/mixin_database.dart';
 import '../../utils/logger.dart';
 
 sealed class ConversationListEvent {
-  const ConversationListEvent();
+  const new();
 }
 
 class ConversationListSnapshot extends ConversationListEvent {
-  const ConversationListSnapshot();
+  const new();
 }
 
 class ConversationListDelta extends ConversationListEvent {
-  const ConversationListDelta({
-    this.changedIds = const {},
-    this.removedIds = const {},
-  });
+  const new({this.changedIds = const {}, this.removedIds = const {}});
 
   final Set<String> changedIds;
   final Set<String> removedIds;
 }
 
 class ConversationListStore {
-  ConversationListStore(
-    this._database, {
-    DataBaseEventBus? eventBus,
-  }) : _eventBus = eventBus ?? DataBaseEventBus.instance;
+  new(this._database, {DataBaseEventBus? eventBus})
+    : _eventBus = eventBus ?? DataBaseEventBus.instance;
 
   final MixinDatabase _database;
   final DataBaseEventBus _eventBus;
@@ -65,27 +60,22 @@ class ConversationListStore {
     });
   }
 
-  Stream<ConversationListEvent> get events => Stream.multi(
-    (controller) {
-      if (_initialized) {
-        controller.add(const ConversationListSnapshot());
-      }
-      final subscription = _changes.stream.listen(
-        controller.add,
-        onError: controller.addError,
-        onDone: controller.close,
-      );
-      controller.onCancel = subscription.cancel;
-    },
-    isBroadcast: true,
-  );
+  Stream<ConversationListEvent> get events => Stream.multi((controller) {
+    if (_initialized) {
+      controller.add(const ConversationListSnapshot());
+    }
+    final subscription = _changes.stream.listen(
+      controller.add,
+      onError: controller.addError,
+      onDone: controller.close,
+    );
+    controller.onCancel = subscription.cancel;
+  }, isBroadcast: true);
 
   Future<void> start() async {
     if (_initialized) return;
     _subscriptions
-      ..add(
-        _eventBus.updateConversationIdStream.listen(_schedule),
-      )
+      ..add(_eventBus.updateConversationIdStream.listen(_schedule))
       ..add(_eventBus.updateUserIdsStream.listen(_handleUserUpdate))
       ..add(
         _eventBus.updateCircleConversationStream.listen(
@@ -190,10 +180,7 @@ class ConversationListStore {
       if (!_closed && (changedIds.isNotEmpty || removedIds.isNotEmpty)) {
         _resort();
         _changes.add(
-          ConversationListDelta(
-            changedIds: changedIds,
-            removedIds: removedIds,
-          ),
+          ConversationListDelta(changedIds: changedIds, removedIds: removedIds),
         );
       }
     } catch (error, stackTrace) {

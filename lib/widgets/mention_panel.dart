@@ -23,7 +23,7 @@ import 'interactive_decorated_box.dart';
 const kMentionItemHeight = 50.0;
 
 class MentionPanelPortalEntry extends HookConsumerWidget {
-  const MentionPanelPortalEntry({
+  const new({
     required this.constraints,
     required this.textEditingController,
     required this.child,
@@ -155,10 +155,7 @@ class MentionPanelPortalEntry extends HookConsumerWidget {
 }
 
 class _MentionSelectionAction extends Action<ListSelectionSelectedIntent> {
-  _MentionSelectionAction({
-    required this.selectedUser,
-    required this.onSelect,
-  });
+  new({required this.selectedUser, required this.onSelect});
 
   final User? Function() selectedUser;
   final void Function(User user) onSelect;
@@ -175,7 +172,7 @@ class _MentionSelectionAction extends Action<ListSelectionSelectedIntent> {
 }
 
 class _MentionPanel extends StatelessWidget {
-  const _MentionPanel({
+  const new({
     required this.mentionState,
     required this.onSelect,
     required this.scrollController,
@@ -203,7 +200,7 @@ class _MentionPanel extends StatelessWidget {
 }
 
 class _MentionItem extends StatelessWidget {
-  const _MentionItem({
+  const new({
     required this.user,
     this.keyword,
     this.selected = false,

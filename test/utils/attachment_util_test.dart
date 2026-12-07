@@ -21,7 +21,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 class _DeletingTranscriptAttachmentUtil extends AttachmentUtil {
-  _DeletingTranscriptAttachmentUtil(
+  new(
     Client client,
     MixinDatabase database,
     SettingPropertyStorage settingProperties,
@@ -40,10 +40,7 @@ class _DeletingTranscriptAttachmentUtil extends AttachmentUtil {
   final Completer<void> isNotPendingReturned;
 
   @override
-  Future<bool> isNotPending(
-    String messageId, {
-    String? transcriptId,
-  }) async {
+  Future<bool> isNotPending(String messageId, {String? transcriptId}) async {
     final result = await super.isNotPending(
       messageId,
       transcriptId: transcriptId,
@@ -62,7 +59,7 @@ class _DeletingTranscriptAttachmentUtil extends AttachmentUtil {
 }
 
 class _RecordingTranscriptAttachmentUtil extends AttachmentUtil {
-  _RecordingTranscriptAttachmentUtil(
+  new(
     Client client,
     MixinDatabase database,
     SettingPropertyStorage settingProperties,
@@ -101,14 +98,12 @@ class _RecordingTranscriptAttachmentUtil extends AttachmentUtil {
   }
 
   @override
-  Future<bool> isNotPending(
-    String messageId, {
-    String? transcriptId,
-  }) async => true;
+  Future<bool> isNotPending(String messageId, {String? transcriptId}) async =>
+      true;
 }
 
 class _AttachmentTestContext {
-  _AttachmentTestContext(this.database, this.mediaDirectory);
+  new(this.database, this.mediaDirectory);
 
   static Future<_AttachmentTestContext> create(String key) async {
     final database = MixinDatabase(NativeDatabase.memory());
@@ -305,9 +300,7 @@ void main() {
       final metadataRequestsReceived = Completer<void>();
       final baseUrl = 'http://${server.address.host}:${server.port}';
       final subscription = server.listen((request) async {
-        final attachmentId = request.uri.path.substring(
-          '/attachments/'.length,
-        );
+        final attachmentId = request.uri.path.substring('/attachments/'.length);
         requestedAttachmentIds.add(attachmentId);
         if (requestedAttachmentIds.length == 2) {
           metadataRequestsReceived.complete();
@@ -349,10 +342,10 @@ void main() {
       await metadataRequestsReceived.future;
       await downloads;
 
-      expect(
-        requestedAttachmentIds.toSet(),
-        {firstAttachmentId, secondAttachmentId},
-      );
+      expect(requestedAttachmentIds.toSet(), {
+        firstAttachmentId,
+        secondAttachmentId,
+      });
       expect(util.paths.toSet(), hasLength(2));
       expect(
         util.paths.singleWhere((path) => path.contains(firstTranscriptId)),
@@ -537,10 +530,7 @@ void main() {
         await Future<void>.delayed(Duration.zero);
 
         expect(DownloadKeyValue.instance.messageIds, isNot(contains(key)));
-        expect(
-          util.downloadingParentIds,
-          isNot(contains(transcriptId)),
-        );
+        expect(util.downloadingParentIds, isNot(contains(transcriptId)));
       } finally {
         if (!releaseFileResponse.isCompleted) {
           releaseFileResponse.complete();
@@ -579,17 +569,16 @@ void main() {
         await DownloadKeyValue.instance.addMessageId(key);
       }
 
-      expect(
-        util.downloadingParentIds.toSet(),
-        {'target-parent', 'sibling-parent'},
-      );
+      expect(util.downloadingParentIds.toSet(), {
+        'target-parent',
+        'sibling-parent',
+      });
 
       await util.removeAttachmentJobsByParentId('target-parent');
 
-      expect(
-        DownloadKeyValue.instance.messageIds.toSet(),
-        {'sibling-parent|sibling-child'},
-      );
+      expect(DownloadKeyValue.instance.messageIds.toSet(), {
+        'sibling-parent|sibling-child',
+      });
       expect(util.downloadingParentIds.toSet(), {'sibling-parent'});
 
       expect(

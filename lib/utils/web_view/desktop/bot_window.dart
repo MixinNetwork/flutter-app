@@ -32,7 +32,7 @@ const _channel = MethodChannel('one.mixin/bot_window');
 /// A browser window opened by the app: a bot or a plain web page, with the
 /// mobile-style capsule drawn by the runner's composer.
 class BotWindow {
-  BotWindow._({
+  new _({
     required this.webview,
     required this.key,
     required this.app,
@@ -317,11 +317,10 @@ class BotWindow {
     try {
       // Only the page that asked gets the reply, even if the window has
       // navigated elsewhere while signing.
-      await webview.postMessage(
-        'signBotSignature',
-        {'id': data['id'], 'args': args},
-        targetOrigin: url == null ? null : message.origin,
-      );
+      await webview.postMessage('signBotSignature', {
+        'id': data['id'],
+        'args': args,
+      }, targetOrigin: url == null ? null : message.origin);
     } catch (error) {
       // The window closed while signing.
       w('reply bot signature failed: $error');
@@ -346,7 +345,7 @@ class BotWindow {
           final content,
         ]
         when appId == app?.appId) {
-      return _sign(
+      return await _sign(
         accountServer,
         url,
         appId: appId,
@@ -372,10 +371,9 @@ class BotWindow {
     var current = await accountServer.database.appDao.findAppById(appId);
     if (current == null || !current.matchesResource(url.toString())) {
       // The resource patterns may have changed since the app was stored.
-      user = (await accountServer.refreshUsers(
-        [appId],
-        force: true,
-      ))?.firstOrNull;
+      user = (await accountServer.refreshUsers([
+        appId,
+      ], force: true))?.firstOrNull;
       current = await accountServer.database.appDao.findAppById(appId);
     }
     if (user?.isVerified != true ||
@@ -578,7 +576,7 @@ class BotWindow {
 
 /// Re-themes every browser window when the app's appearance changes.
 class _AppearanceObserver with WidgetsBindingObserver {
-  _AppearanceObserver(this._settings) {
+  new(this._settings) {
     WidgetsBinding.instance.addObserver(this);
     _settings.addListener(_update);
   }
@@ -622,9 +620,8 @@ bool _isWalletConnect(Uri uri) {
 /// Parses the computed CSS color returned by [_themeColorScript]:
 /// `rgb(r, g, b)` or `rgba(r, g, b, a)`.
 Color? _parseCssColor(String value) {
-  final match = RegExp(
-    r'^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$',
-  ).firstMatch(value.trim());
+  final match = RegExp(r'^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$')
+      .firstMatch(value.trim());
   if (match == null) return null;
   final alpha = double.tryParse(match.group(4) ?? '1') ?? 1;
   // A transparent theme-color is ignored, as on Android.

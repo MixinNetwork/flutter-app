@@ -6,7 +6,7 @@ import '../signal_database.dart';
 import '../signal_protocol.dart';
 
 class MixinSessionStore extends SessionStore {
-  MixinSessionStore(SignalDatabase db) : super() {
+  new(SignalDatabase db) : super() {
     sessionDao = SessionDao(db);
   }
 
@@ -50,7 +50,7 @@ class MixinSessionStore extends SessionStore {
   }
 
   @override
-  Future<List<int>> getSubDeviceSessions(String name) async =>
+  Future<List<int>> getSubDeviceSessions(String name) =>
       sessionDao.getSubDevice(name);
 
   @override

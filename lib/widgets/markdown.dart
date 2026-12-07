@@ -16,10 +16,8 @@ import 'mixin_image.dart';
 
 const _kMarkdownControllerCacheLimit = 120;
 
-String buildMarkdownCacheKey({
-  required String namespace,
-  required String id,
-}) => '$namespace:$id';
+String buildMarkdownCacheKey({required String namespace, required String id}) =>
+    '$namespace:$id';
 
 final markdownControllerCache = MarkdownControllerCache();
 
@@ -152,10 +150,7 @@ class MarkdownControllerCache {
 }
 
 class _MarkdownCacheEntry {
-  _MarkdownCacheEntry({
-    required this.data,
-    required this.controller,
-  });
+  new({required this.data, required this.controller});
 
   String data;
   final MarkdownController controller;
@@ -163,7 +158,7 @@ class _MarkdownCacheEntry {
 }
 
 class MarkdownColumn extends HookConsumerWidget {
-  const MarkdownColumn({
+  const new({
     required this.data,
     super.key,
     this.selectable = false,
@@ -204,7 +199,7 @@ class MarkdownColumn extends HookConsumerWidget {
 }
 
 class Markdown extends HookConsumerWidget {
-  const Markdown({
+  const new({
     required this.data,
     super.key,
     this.padding = EdgeInsets.zero,
@@ -248,7 +243,7 @@ class Markdown extends HookConsumerWidget {
 }
 
 class _MarkdownView extends HookWidget {
-  const _MarkdownView({
+  const new({
     required this.data,
     required this.theme,
     required this.imageBuilder,
@@ -282,11 +277,7 @@ class _MarkdownView extends HookWidget {
 
     final key = cacheKey!;
     final controller = useMemoized(
-      () => markdownControllerCache.acquire(
-        key,
-        data,
-        streaming: streaming,
-      ),
+      () => markdownControllerCache.acquire(key, data, streaming: streaming),
       [key, data, streaming],
     );
 
@@ -300,21 +291,19 @@ class _MarkdownView extends HookWidget {
     return _buildMarkdownWidget(controller: controller);
   }
 
-  Widget _buildMarkdownWidget({
-    String? data,
-    MarkdownController? controller,
-  }) => MarkdownWidget(
-    data: data,
-    controller: controller,
-    padding: padding,
-    physics: physics,
-    useColumn: useColumn,
-    selectable: selectable,
-    contextMenuBuilder: contextMenuBuilder,
-    theme: theme,
-    imageBuilder: imageBuilder,
-    onTapLink: onTapLink,
-  );
+  Widget _buildMarkdownWidget({String? data, MarkdownController? controller}) =>
+      MarkdownWidget(
+        data: data,
+        controller: controller,
+        padding: padding,
+        physics: physics,
+        useColumn: useColumn,
+        selectable: selectable,
+        contextMenuBuilder: contextMenuBuilder,
+        theme: theme,
+        imageBuilder: imageBuilder,
+        onTapLink: onTapLink,
+      );
 }
 
 Widget _buildMarkdownImage(
@@ -369,10 +358,7 @@ Widget _buildMarkdownImage(
     errorBuilder: errorBuilder,
   );
 
-  return ClipRRect(
-    borderRadius: theme.imageBorderRadius,
-    child: image,
-  );
+  return ClipRRect(borderRadius: theme.imageBorderRadius, child: image);
 }
 
 double? _tryParseImageDimension(Uri? uri, String shortKey, String fullKey) {
@@ -466,10 +452,7 @@ MarkdownThemeData _buildMarkdownTheme(
   final foreground = context.brightness == Brightness.dark
       ? MarkdownThemeForeground.dark
       : MarkdownThemeForeground.light;
-  final base = MarkdownThemeData.themed(
-    context,
-    foreground: foreground,
-  );
+  final base = MarkdownThemeData.themed(context, foreground: foreground);
   final textColor = context.theme.text;
   final accentColor = context.theme.accent;
   final chatBodyFontSize =
@@ -521,10 +504,7 @@ MarkdownThemeData _buildMarkdownTheme(
     codeBlockStyle: applyCodeStyle(base.codeBlockStyle),
     tableHeaderStyle: applyTextStyle(base.tableHeaderStyle),
     heading1Style: applyTextStyle(
-      base.heading1Style.copyWith(
-        height: 40 / 32,
-        fontWeight: FontWeight.bold,
-      ),
+      base.heading1Style.copyWith(height: 40 / 32, fontWeight: FontWeight.bold),
     ),
     heading2Style: applyTextStyle(base.heading2Style),
     heading3Style: applyTextStyle(base.heading3Style),

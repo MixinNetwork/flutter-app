@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 var _now = Duration.zero;
 
 class _Slow extends StatelessWidget {
-  const _Slow(this.index, {this.micros = 1000});
+  const new(this.index, {this.micros = 1000});
 
   final int index;
   final int micros;
@@ -30,10 +30,7 @@ void main() {
   Widget list(Widget Function(int index) child) => Column(
     children: [
       for (var i = 0; i < 20; i++)
-        DeferredMount(
-          placeholder: const SizedBox(height: 10),
-          child: child(i),
-        ),
+        DeferredMount(placeholder: const SizedBox(height: 10), child: child(i)),
     ],
   );
 
@@ -89,9 +86,7 @@ void main() {
     tester,
   ) async {
     // The first children are cheap, as rows with recently laid out text are.
-    await tester.pumpWidget(
-      list((i) => _Slow(i, micros: i < 10 ? 100 : 2000)),
-    );
+    await tester.pumpWidget(list((i) => _Slow(i, micros: i < 10 ? 100 : 2000)));
     // The costly children must not exceed the budget.
     int costly() => shown().where((i) => i >= 10).length;
     while (shown().length < 20) {
@@ -101,9 +96,7 @@ void main() {
     }
   });
 
-  testWidgets('a long queue rebuilds only its head in a frame', (
-    tester,
-  ) async {
+  testWidgets('a long queue rebuilds only its head in a frame', (tester) async {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,

@@ -36,7 +36,7 @@ Future<bool> openExternalUri(
     w('ignore external link while locked');
     return false;
   }
-  return open(context, url, confirmSend: true);
+  return await open(context, url, confirmSend: true);
 }
 
 Future<void> parseAppInitialArguments(List<String> args) async {
@@ -52,7 +52,7 @@ Future<void> parseAppInitialArguments(List<String> args) async {
 }
 
 class AppProtocolHandler extends HookConsumerWidget {
-  const AppProtocolHandler({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 
@@ -72,7 +72,7 @@ class AppProtocolHandler extends HookConsumerWidget {
 }
 
 class _LinuxAppProtocolHandler extends HookConsumerWidget {
-  const _LinuxAppProtocolHandler({required this.child});
+  const new({required this.child});
 
   final Widget child;
 
@@ -112,7 +112,7 @@ class _LinuxAppProtocolHandler extends HookConsumerWidget {
 }
 
 class _MixinDbusObject extends DBusObject {
-  _MixinDbusObject({this.open}) : super(DBusObjectPath('/one/mixin/messenger'));
+  new({this.open}) : super(DBusObjectPath('/one/mixin/messenger'));
 
   final ValueChanged<String?>? open;
 
@@ -133,7 +133,7 @@ class _MixinDbusObject extends DBusObject {
 }
 
 class _ProtocolHandler extends HookConsumerWidget {
-  const _ProtocolHandler({required this.child});
+  const new({required this.child});
 
   final Widget child;
 

@@ -8,7 +8,7 @@ part 'transfer_data_user.g.dart';
 @JsonSerializable()
 @UserRelationshipJsonConverter()
 class TransferDataUser {
-  TransferDataUser({
+  new({
     required this.userId,
     required this.identityNumber,
     this.relationship,
@@ -27,10 +27,10 @@ class TransferDataUser {
     this.membership,
   });
 
-  factory TransferDataUser.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TransferDataUserFromJson(json);
 
-  factory TransferDataUser.fromDbUser(db.User user) => TransferDataUser(
+  factory fromDbUser(db.User user) => TransferDataUser(
     userId: user.userId,
     identityNumber: user.identityNumber,
     relationship: user.relationship,

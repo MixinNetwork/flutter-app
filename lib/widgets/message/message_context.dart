@@ -6,7 +6,7 @@ import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import '../../db/mixin_database.dart' hide Message;
 
 class _MessageContext with Equatable {
-  _MessageContext({
+  new({
     required this.isTranscriptPage,
     required this.isPinnedPage,
     required this.showNip,
@@ -72,7 +72,7 @@ extension MessageContextExtension on BuildContext {
 }
 
 class MessageContext extends StatelessWidget {
-  const MessageContext({
+  const new({
     required this.isTranscriptPage,
     required this.isPinnedPage,
     required this.showNip,
@@ -84,7 +84,7 @@ class MessageContext extends StatelessWidget {
     this.menuHighlighted = false,
   });
 
-  MessageContext.fromMessageItem({
+  new fromMessageItem({
     required this.message,
     required this.child,
     super.key,
@@ -120,10 +120,7 @@ class MessageContext extends StatelessWidget {
 }
 
 class _MessageContextScope extends InheritedWidget {
-  const _MessageContextScope({
-    required this.value,
-    required super.child,
-  });
+  const new({required this.value, required super.child});
 
   final _MessageContext value;
 

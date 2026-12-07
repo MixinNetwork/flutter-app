@@ -20,7 +20,7 @@ enum MajorNavigationDestination {
 }
 
 class MajorNavigationEntry extends Equatable {
-  const MajorNavigationEntry(this.destination, {this.arguments});
+  const new(this.destination, {this.arguments});
 
   final MajorNavigationDestination destination;
   final Object? arguments;
@@ -30,20 +30,15 @@ class MajorNavigationEntry extends Equatable {
 }
 
 class MajorNavigationState extends Equatable {
-  const MajorNavigationState({
-    this.entries = const [],
-  });
+  const new({this.entries = const []});
 
   final List<MajorNavigationEntry> entries;
 
   bool contains(MajorNavigationDestination destination) =>
       entries.any((entry) => entry.destination == destination);
 
-  MajorNavigationState copyWith({
-    List<MajorNavigationEntry>? entries,
-  }) => MajorNavigationState(
-    entries: entries ?? this.entries,
-  );
+  MajorNavigationState copyWith({List<MajorNavigationEntry>? entries}) =>
+      MajorNavigationState(entries: entries ?? this.entries);
 
   @override
   List<Object?> get props => [entries];
@@ -51,7 +46,7 @@ class MajorNavigationState extends Equatable {
 
 class MajorNavigationNotifier
     extends DistinctStateNotifier<MajorNavigationState> {
-  MajorNavigationNotifier() : super(const MajorNavigationState());
+  new() : super(const MajorNavigationState());
 
   static const settingDestinations = {
     MajorNavigationDestination.editProfilePage,
@@ -100,9 +95,7 @@ class MajorNavigationNotifier
   void open(MajorNavigationDestination destination, {Object? arguments}) {
     final entry = MajorNavigationEntry(destination, arguments: arguments);
     final entries = state.entries.toList();
-    final index = entries.indexWhere(
-      (item) => item.destination == destination,
-    );
+    final index = entries.indexWhere((item) => item.destination == destination);
     if (entries.isNotEmpty && index == entries.length - 1) return;
     if (index != -1) entries.removeRange(index, entries.length);
     state = state.copyWith(entries: [...entries, entry]);

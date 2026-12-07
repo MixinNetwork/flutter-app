@@ -3,7 +3,7 @@ import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 class ConversationStatusTypeConverter
     extends TypeConverter<ConversationStatus, int> {
-  const ConversationStatusTypeConverter();
+  const new();
 
   @override
   ConversationStatus fromSql(int fromDb) =>

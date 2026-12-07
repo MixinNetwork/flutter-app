@@ -7,7 +7,7 @@ part 'flood_message_dao.g.dart';
 @DriftAccessor(include: {'../moor/dao/flood.drift'})
 class FloodMessageDao extends DatabaseAccessor<MixinDatabase>
     with _$FloodMessageDaoMixin {
-  FloodMessageDao(super.db);
+  new(super.db);
 
   Future<int> insert(FloodMessage message) =>
       into(db.floodMessages).insertOnConflictUpdate(message);

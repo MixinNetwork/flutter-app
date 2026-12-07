@@ -24,7 +24,7 @@ import '../provider/major_navigation_provider.dart';
 import '../provider/multi_auth_provider.dart';
 
 class SettingPage extends HookConsumerWidget {
-  const SettingPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -163,7 +163,7 @@ class SettingPage extends HookConsumerWidget {
 }
 
 class _Item extends HookConsumerWidget {
-  const _Item({
+  const new({
     required this.title,
     this.leadingAssetName,
     this.destination,
@@ -221,7 +221,7 @@ class _Item extends HookConsumerWidget {
 }
 
 class _UserProfile extends HookConsumerWidget {
-  const _UserProfile();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

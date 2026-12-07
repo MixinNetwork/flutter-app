@@ -5,7 +5,7 @@ part 'inscription.g.dart';
 
 @JsonSerializable()
 class Inscription with Equatable {
-  Inscription({
+  new({
     required this.collectionHash,
     required this.inscriptionHash,
     required this.sequence,
@@ -15,8 +15,7 @@ class Inscription with Equatable {
     this.iconUrl,
   });
 
-  factory Inscription.fromJson(Map<String, dynamic> json) =>
-      _$InscriptionFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$InscriptionFromJson(json);
 
   @JsonKey(name: 'collection_hash')
   final String collectionHash;

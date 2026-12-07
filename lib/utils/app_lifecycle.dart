@@ -13,7 +13,7 @@ bool get isAppActive => _appObserver._isActive.value;
 ValueNotifier<bool> get appActiveListener => _appObserver._isActive;
 
 class AppActiveTickerMode extends StatelessWidget {
-  const AppActiveTickerMode({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 

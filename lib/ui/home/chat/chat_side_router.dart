@@ -16,7 +16,7 @@ import '../conversation_info_destination.dart';
 import '../desktop_shell_layout.dart';
 
 class ChatSideRouter extends StatelessWidget {
-  const ChatSideRouter({
+  const new({
     required this.destinations,
     required this.constraints,
     required this.routeMode,
@@ -33,10 +33,7 @@ class ChatSideRouter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      ...leadingPages,
-      ...destinations.map(_pageFor),
-    ];
+    final pages = [...leadingPages, ...destinations.map(_pageFor)];
     return routeMode
         ? SizedBox(
             width: constraints.maxWidth,
@@ -110,7 +107,7 @@ MaterialPage _pageFor(ConversationInfoDestination destination) {
 }
 
 class _ChatSidePageBuilder extends HookConsumerWidget {
-  const _ChatSidePageBuilder(this.builder);
+  const new(this.builder);
 
   final Widget Function(ConversationState conversationState) builder;
 
@@ -137,7 +134,7 @@ class _ChatSidePageBuilder extends HookConsumerWidget {
 }
 
 class _AnimatedChatSlide extends HookWidget {
-  const _AnimatedChatSlide({
+  const new({
     required this.pages,
     required this.constraints,
     required this.onDidRemovePage,

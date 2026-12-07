@@ -118,7 +118,7 @@ Future<List<ConversationSelector>?> showConversationSelector({
 );
 
 class ConversationSelector with Equatable {
-  const ConversationSelector({
+  const new({
     required this.conversationId,
     required this.userId,
     this.encryptCategory,
@@ -143,7 +143,7 @@ class ConversationSelector with Equatable {
 }
 
 class _ConversationSelector extends HookConsumerWidget {
-  const _ConversationSelector({
+  const new({
     required this.singleSelect,
     required this.title,
     required this.onlyContact,
@@ -214,10 +214,9 @@ class _ConversationSelector extends HookConsumerWidget {
       ),
       [accountServer, onlyContact, filteredIds, initSelected],
     );
-    useEffect(
-      () => conversationFilterNotifier.dispose,
-      [conversationFilterNotifier],
-    );
+    useEffect(() => conversationFilterNotifier.dispose, [
+      conversationFilterNotifier,
+    ]);
 
     final conversationFilterState = useValueListenable(
       conversationFilterNotifier,
@@ -234,22 +233,19 @@ class _ConversationSelector extends HookConsumerWidget {
       keys: [conversationFilterState],
     ).requireData;
 
-    useEffect(
-      () {
-        void handleSelection() {
-          final selection = selector.value;
-          if (selection.isEmpty || !singleSelect) return;
-          final item = selection.first;
-          Navigator.pop(context, [
-            ConversationSelector.init(item, context, appMap),
-          ]);
-        }
+    useEffect(() {
+      void handleSelection() {
+        final selection = selector.value;
+        if (selection.isEmpty || !singleSelect) return;
+        final item = selection.first;
+        Navigator.pop(context, [
+          ConversationSelector.init(item, context, appMap),
+        ]);
+      }
 
-        selector.addListener(handleSelection);
-        return () => selector.removeListener(handleSelection);
-      },
-      [selector, singleSelect, appMap],
-    );
+      selector.addListener(handleSelection);
+      return () => selector.removeListener(handleSelection);
+    }, [selector, singleSelect, appMap]);
     final selected = useValueListenable(selector);
 
     const boxDecoration = BoxDecoration(
@@ -482,7 +478,7 @@ class _ConversationSelector extends HookConsumerWidget {
 }
 
 class _FilterTextField extends HookConsumerWidget {
-  const _FilterTextField({required this.conversationFilterNotifier});
+  const new({required this.conversationFilterNotifier});
 
   final ConversationFilterNotifier conversationFilterNotifier;
 
@@ -540,7 +536,7 @@ class _FilterTextField extends HookConsumerWidget {
 }
 
 class _AvatarSmallCloseIcon extends StatelessWidget {
-  const _AvatarSmallCloseIcon({required this.onTap});
+  const new({required this.onTap});
 
   final VoidCallback onTap;
 
@@ -586,11 +582,7 @@ class _AvatarSmallCloseIcon extends StatelessWidget {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({
-    required this.builder,
-    required this.title,
-    required this.count,
-  });
+  const new({required this.builder, required this.title, required this.count});
 
   final IndexedWidgetBuilder builder;
   final String title;
@@ -621,7 +613,7 @@ class _Section extends StatelessWidget {
 }
 
 class _BaseItem extends StatelessWidget {
-  const _BaseItem({
+  const new({
     required this.keyword,
     required this.title,
     required this.avatar,

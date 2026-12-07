@@ -24,7 +24,7 @@ import '../../message_style.dart';
 import 'selectable.dart';
 
 class TextMessage extends HookConsumerWidget {
-  const TextMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,7 +42,7 @@ class TextMessage extends HookConsumerWidget {
 }
 
 class MessageTextWidget extends HookConsumerWidget {
-  const MessageTextWidget({
+  const new({
     required this.fontSize,
     required this.color,
     required this.content,
@@ -150,7 +150,7 @@ class MessageTextWidget extends HookConsumerWidget {
 /// to the row. A touch long press on a row without the region selects the
 /// word when the press is long enough, as the region would.
 class MessageSelectionArea extends StatefulWidget {
-  const MessageSelectionArea({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 

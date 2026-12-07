@@ -79,7 +79,7 @@ const _panelIcons = [
 /// scrolls through hundreds of new emoji did both every frame. An image costs
 /// that once, and the panel then only draws images.
 class _EmojiImages extends ChangeNotifier {
-  _EmojiImages._();
+  new _();
 
   static final instance = _EmojiImages._();
 
@@ -208,7 +208,7 @@ void warmEmojiPage(double pixelRatio) {
 }
 
 class EmojiPage extends StatelessWidget {
-  const EmojiPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -218,7 +218,7 @@ class EmojiPage extends StatelessWidget {
 }
 
 class _EmojiPageBody extends HookConsumerWidget {
-  const _EmojiPageBody({required this.layoutWidth});
+  const new({required this.layoutWidth});
 
   final double layoutWidth;
 
@@ -298,7 +298,7 @@ class _EmojiPageBody extends HookConsumerWidget {
 }
 
 class _EmojiGroupHeader extends HookConsumerWidget {
-  const _EmojiGroupHeader({
+  const new({
     required this.icons,
     required this.onTap,
     required this.selectedIndex,
@@ -345,7 +345,7 @@ class _EmojiGroupHeader extends HookConsumerWidget {
 }
 
 class _EmojiGroupIcon extends StatelessWidget {
-  const _EmojiGroupIcon({
+  const new({
     required this.index,
     required this.onTap,
     required this.icon,
@@ -383,7 +383,7 @@ class _EmojiGroupIcon extends StatelessWidget {
 }
 
 class _AllEmojisPage extends HookConsumerWidget {
-  const _AllEmojisPage({
+  const new({
     required this.initialOffset,
     required this.offsetStream,
     required this.emojiLineStride,
@@ -462,7 +462,7 @@ class _AllEmojisPage extends HookConsumerWidget {
 }
 
 class _EmojiGroupTitle extends StatelessWidget {
-  const _EmojiGroupTitle({required this.title});
+  const new({required this.title});
 
   final String title;
 
@@ -493,17 +493,14 @@ void _insertEmoji(BuildContext context, String emoji) {
     final collapsedTextEditingValue = textEditingValue.copyWith(
       selection: TextSelection.collapsed(offset: lastSelectionIndex),
     );
-    textController.value = collapsedTextEditingValue.replaced(
-      selection,
-      emoji,
-    );
+    textController.value = collapsedTextEditingValue.replaced(selection, emoji);
   }
   AccountKeyValue.instance.onEmojiUsed(emoji);
 }
 
 /// One line of the emoji grid, painted as one surface from emoji images.
 class _EmojiRow extends StatefulWidget {
-  const _EmojiRow({required this.emojis, required this.columns});
+  const new({required this.emojis, required this.columns});
 
   final List<String> emojis;
   final int columns;
@@ -602,7 +599,7 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
 }
 
 class _EmojiRowPainter extends CustomPainter {
-  _EmojiRowPainter({
+  new({
     required this.emojis,
     required this.columns,
     required this.pixelRatio,

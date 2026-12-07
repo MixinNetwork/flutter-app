@@ -38,7 +38,7 @@ Future<void> clearKeyValues() => Future.wait([
 ]);
 
 abstract class HiveKeyValue<E> {
-  HiveKeyValue(this._boxName);
+  new(this._boxName);
 
   final String _boxName;
   late Box<E> box;

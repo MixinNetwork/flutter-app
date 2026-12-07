@@ -4,7 +4,7 @@ import 'package:mixin_logger/mixin_logger.dart';
 import '../platform.dart';
 
 class AudioSession {
-  AudioSession._internal();
+  new _internal();
 
   static final AudioSession instance = AudioSession._internal();
 

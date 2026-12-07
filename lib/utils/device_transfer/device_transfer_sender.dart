@@ -39,7 +39,7 @@ typedef OnSendFailed = void Function();
 typedef OnSendNetworkSpeedUpdate = void Function(double speed);
 
 class DeviceTransferSender {
-  DeviceTransferSender({
+  new({
     required this.database,
     required this.attachmentUtil,
     required this.protocolTempFileDir,
@@ -164,9 +164,7 @@ class DeviceTransferSender {
                     e('sender: process transfer error: $error $stacktrace');
                   });
                 } else {
-                  e(
-                    'sender verify code failed',
-                  );
+                  e('sender verify code failed');
                   for (final s in _pendingVerificationSockets) {
                     s
                       ..close()
@@ -657,7 +655,7 @@ class DeviceTransferSender {
 }
 
 class TransferSpeedController {
-  TransferSpeedController({
+  new({
     required this.transferTotalCount,
     this.maxTransferCountDifference = 10000,
     this.maxProgressDifference = 0.01,

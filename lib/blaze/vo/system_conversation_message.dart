@@ -6,15 +6,9 @@ part 'system_conversation_message.g.dart';
 @JsonSerializable()
 @ParticipantRoleJsonConverter()
 class SystemConversationMessage {
-  SystemConversationMessage(
-    this.action,
-    this.participantId,
-    this.userId,
-    this.role,
-    this.expireIn,
-  );
+  new(this.action, this.participantId, this.userId, this.role, this.expireIn);
 
-  factory SystemConversationMessage.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$SystemConversationMessageFromJson(json);
 
   @JsonKey(name: 'action')

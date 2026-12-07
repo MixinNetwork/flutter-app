@@ -17,7 +17,7 @@ import '../conversation/conversation_focus.dart';
 import '../conversation/conversation_page.dart';
 
 class GroupsInCommonPage extends HookConsumerWidget {
-  const GroupsInCommonPage(this.conversationState, {super.key});
+  const new(this.conversationState, {super.key});
 
   final ConversationState conversationState;
 
@@ -35,7 +35,7 @@ class GroupsInCommonPage extends HookConsumerWidget {
 }
 
 class _ConversationList extends HookConsumerWidget {
-  const _ConversationList({required this.userId});
+  const new({required this.userId});
 
   final String userId;
 
@@ -95,7 +95,7 @@ class _ConversationList extends HookConsumerWidget {
 }
 
 class _GroupConversationItemWidget extends StatelessWidget {
-  const _GroupConversationItemWidget({required this.group});
+  const new({required this.group});
 
   final GroupMinimal group;
 
@@ -104,10 +104,7 @@ class _GroupConversationItemWidget extends StatelessWidget {
     height: ConversationPage.conversationItemHeight,
     child: InteractiveDecoratedBox(
       onTap: () {
-        ConversationFocus.selectConversation(
-          context,
-          group.conversationId,
-        );
+        ConversationFocus.selectConversation(context, group.conversationId);
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),

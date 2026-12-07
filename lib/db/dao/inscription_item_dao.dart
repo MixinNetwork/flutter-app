@@ -10,7 +10,7 @@ part 'inscription_item_dao.g.dart';
 @DriftAccessor(include: {'../moor/dao/inscription_item.drift'})
 class InscriptionItemDao extends DatabaseAccessor<MixinDatabase>
     with _$InscriptionItemDaoMixin {
-  InscriptionItemDao(super.attachedDatabase);
+  new(super.attachedDatabase);
 
   Future<InscriptionItem?> findInscriptionByHash(String hash) => (select(
     inscriptionItems,
@@ -25,9 +25,9 @@ class InscriptionItemDao extends DatabaseAccessor<MixinDatabase>
   Future<void> insert(
     InscriptionItem inscription, {
     required bool updateIfConflict,
-  }) => into(
-    db.inscriptionItems,
-  ).simpleInsert(inscription, updateIfConflict: updateIfConflict);
+  }) =>
+      into(db.inscriptionItems)
+          .simpleInsert(inscription, updateIfConflict: updateIfConflict);
 
   Future<List<InscriptionItem>> getInscriptionItems({
     required int limit,

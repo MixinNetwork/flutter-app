@@ -12,31 +12,29 @@ part 'message_mention_dao.g.dart';
 @DriftAccessor()
 class MessageMentionDao extends DatabaseAccessor<MixinDatabase>
     with _$MessageMentionDaoMixin {
-  MessageMentionDao(super.db);
+  new(super.db);
 
   Future<int> insert(
     MessageMention messageMention, {
     bool updateIfConflict = true,
-  }) =>
-      into(db.messageMentions)
-          .simpleInsert(messageMention, updateIfConflict: updateIfConflict)
-          .then((value) {
-            DataBaseEventBus.instance.updateMessageMention([
-              MiniMessageItem(
-                conversationId: messageMention.conversationId,
-                messageId: messageMention.messageId,
-              ),
-            ]);
-            DataBaseEventBus.instance.updateConversation(
-              messageMention.conversationId,
-            );
-            return value;
-          });
+  }) => into(db.messageMentions)
+      .simpleInsert(messageMention, updateIfConflict: updateIfConflict)
+      .then((value) {
+        DataBaseEventBus.instance.updateMessageMention([
+          MiniMessageItem(
+            conversationId: messageMention.conversationId,
+            messageId: messageMention.messageId,
+          ),
+        ]);
+        DataBaseEventBus.instance.updateConversation(
+          messageMention.conversationId,
+        );
+        return value;
+      });
 
   Future deleteMessageMention(MessageMention messageMention) =>
-      (delete(db.messageMentions)..where(
-            (tbl) => tbl.messageId.equals(messageMention.messageId),
-          ))
+      (delete(db.messageMentions)
+            ..where((tbl) => tbl.messageId.equals(messageMention.messageId)))
           .go()
           .then((value) {
             DataBaseEventBus.instance.updateMessageMention([
@@ -90,9 +88,7 @@ class MessageMentionDao extends DatabaseAccessor<MixinDatabase>
 
   SimpleSelectStatement<MessageMentions, MessageMention>
   unreadMentionMessageByConversationId(String conversationId) =>
-      (db.select(
-        db.messageMentions,
-      )..where(
+      (db.select(db.messageMentions)..where(
         (tbl) =>
             tbl.conversationId.equals(conversationId) &
             tbl.hasRead.equals(false),
@@ -140,16 +136,15 @@ class MessageMentionDao extends DatabaseAccessor<MixinDatabase>
       .getSingle();
 
   Future<void> clearMessageMentionByConversationId(String conversationId) =>
-      (db.delete(
-        db.messageMentions,
-      )..where((tbl) => tbl.conversationId.equals(conversationId))).go().then((
-        value,
-      ) {
-        if (value > 0) {
-          DataBaseEventBus.instance.updateMessageMentionsForConversation(
-            conversationId,
-          );
-          DataBaseEventBus.instance.updateConversation(conversationId);
-        }
-      });
+      (db.delete(db.messageMentions)
+            ..where((tbl) => tbl.conversationId.equals(conversationId)))
+          .go()
+          .then((value) {
+            if (value > 0) {
+              DataBaseEventBus.instance.updateMessageMentionsForConversation(
+                conversationId,
+              );
+              DataBaseEventBus.instance.updateConversation(conversationId);
+            }
+          });
 }

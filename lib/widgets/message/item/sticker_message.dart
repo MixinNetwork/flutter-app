@@ -17,7 +17,7 @@ import '../message_bubble.dart';
 import '../message_datetime_and_status.dart';
 
 class _StickerData with Equatable {
-  _StickerData({
+  new({
     required this.assetUrl,
     required this.assetWidth,
     required this.assetHeight,
@@ -34,7 +34,7 @@ class _StickerData with Equatable {
 }
 
 class StickerMessageWidget extends HookConsumerWidget {
-  const StickerMessageWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,33 +64,30 @@ class StickerMessageWidget extends HookConsumerWidget {
     }, [stickerId, messageAssetUrl]);
 
     final stickerData =
-        useMemoizedStream(
-          () async* {
-            if (messageStickerData != null) {
-              yield messageStickerData;
-            }
+        useMemoizedStream(() async* {
+          if (messageStickerData != null) {
+            yield messageStickerData;
+          }
 
-            assert(
-              stickerId != null,
-              'stickerId is null. ${context.message.messageId}',
-            );
-            if (stickerId == null) return;
+          assert(
+            stickerId != null,
+            'stickerId is null. ${context.message.messageId}',
+          );
+          if (stickerId == null) return;
 
-            d('stickerData watch: $stickerId, ${context.message.messageId}');
-            yield* watchStickerById(
-              context.database,
-              stickerId,
-            ).whereNotNull().map(
-              (event) => _StickerData(
-                assetUrl: event.assetUrl,
-                assetWidth: event.assetWidth,
-                assetHeight: event.assetHeight,
-                assetType: event.assetType,
-              ),
-            );
-          },
-          keys: [messageStickerData, stickerId],
-        ).data ??
+          d('stickerData watch: $stickerId, ${context.message.messageId}');
+          yield* watchStickerById(
+            context.database,
+            stickerId,
+          ).whereNotNull().map(
+            (event) => _StickerData(
+              assetUrl: event.assetUrl,
+              assetWidth: event.assetWidth,
+              assetHeight: event.assetHeight,
+              assetType: event.assetType,
+            ),
+          );
+        }, keys: [messageStickerData, stickerId]).data ??
         messageStickerData;
 
     final assetType = stickerData?.assetType;

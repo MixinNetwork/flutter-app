@@ -11,7 +11,7 @@ import '../notifier/conversation_list_controller.dart';
 import 'conversation_focus.dart';
 
 class ConversationHotKey extends StatelessWidget {
-  const ConversationHotKey({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 
@@ -49,7 +49,7 @@ class ConversationHotKey extends StatelessWidget {
 // re-parents the whole home page, and that rebuilds every widget in it.
 class _ConversationNavigationAction<T extends Intent>
     extends CallbackAction<T> {
-  _ConversationNavigationAction({required super.onInvoke});
+  new({required super.onInvoke});
 
   // A disabled action leaves the key to a focused multiline text field.
   @override
@@ -64,11 +64,11 @@ bool _isMultilineEditableTextFocused() {
 }
 
 class NextConversationIntent extends Intent {
-  const NextConversationIntent();
+  const new();
 }
 
 class PreviousConversationIntent extends Intent {
-  const PreviousConversationIntent();
+  const new();
 }
 
 void _navigationConversation(BuildContext context, {required bool forward}) {

@@ -8,7 +8,7 @@ extension MessageStyleExt on BuildContext {
 }
 
 class MessageStyle {
-  const MessageStyle({
+  const new({
     required this.primaryFontSize,
     required this.secondaryFontSize,
     required this.tertiaryFontSize,

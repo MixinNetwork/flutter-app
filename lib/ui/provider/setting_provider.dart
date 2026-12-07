@@ -10,7 +10,7 @@ import '../../utils/logger.dart';
 
 @Deprecated('Use settingProvider instead')
 class _SettingState extends Equatable {
-  const _SettingState({
+  const new({
     this._brightness,
     this._messageShowAvatar,
     this._messagePreview,
@@ -22,7 +22,7 @@ class _SettingState extends Equatable {
     this._messageShowIdentityNumber,
   });
 
-  factory _SettingState.fromMap(Map<String, dynamic> map) => _SettingState(
+  factory fromMap(Map<String, dynamic> map) => _SettingState(
     brightness: map['brightness'] as int?,
     messageShowAvatar: map['messageShowAvatar'] as bool?,
     messagePreview: map['messagePreview'] as bool?,
@@ -112,7 +112,7 @@ class _SettingState extends Equatable {
 }
 
 class SettingChangeNotifier extends ChangeNotifier {
-  SettingChangeNotifier({
+  new({
     this._brightness,
     this._messageShowAvatar,
     this._messagePreview,

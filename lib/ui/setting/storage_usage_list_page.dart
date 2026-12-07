@@ -17,7 +17,7 @@ import '../../widgets/conversation/badges_widget.dart';
 import '../provider/major_navigation_provider.dart';
 
 class StorageUsageListPage extends HookConsumerWidget {
-  const StorageUsageListPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
@@ -28,14 +28,14 @@ class StorageUsageListPage extends HookConsumerWidget {
 }
 
 class _Content extends HookConsumerWidget {
-  const _Content();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final watchEvent = useMemoizedStream(
-      () => DirectoryWatcher(
-        context.accountServer.getMediaFilePath(),
-      ).events.throttleTime(const Duration(milliseconds: 400)),
+      () =>
+          DirectoryWatcher(context.accountServer.getMediaFilePath()).events
+              .throttleTime(const Duration(milliseconds: 400)),
     ).data;
 
     final list = useMemoizedFuture<List<(ConversationStorageUsage, int)>?>(
@@ -49,9 +49,7 @@ class _Content extends HookConsumerWidget {
             list.map(
               (e) async => (
                 e,
-                await accountServer.getConversationMediaSize(
-                  e.conversationId,
-                ),
+                await accountServer.getConversationMediaSize(e.conversationId),
               ),
             ),
           );
@@ -86,7 +84,7 @@ class _Content extends HookConsumerWidget {
 }
 
 class _Item extends HookConsumerWidget {
-  const _Item({required this.item, required this.size});
+  const new({required this.item, required this.size});
 
   final ConversationStorageUsage item;
   final int size;

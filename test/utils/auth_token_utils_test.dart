@@ -9,10 +9,7 @@ void main() {
 
       expect(
         bearerTokenIssuedAt(header),
-        DateTime.fromMillisecondsSinceEpoch(
-          1710000000 * 1000,
-          isUtc: true,
-        ),
+        DateTime.fromMillisecondsSinceEpoch(1710000000 * 1000, isUtc: true),
       );
     });
 

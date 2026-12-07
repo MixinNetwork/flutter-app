@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 @staticIconProvider
 abstract final class IconFonts {
-  IconFonts._();
+  new _();
 
   static const String _family = 'iconfont';
 

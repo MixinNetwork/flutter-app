@@ -27,11 +27,7 @@ bool _isRepresentative(
     (message.userId != userId);
 
 class MessageDatetimeAndStatus extends HookConsumerWidget {
-  const MessageDatetimeAndStatus({
-    super.key,
-    this.color,
-    this.hideStatus = false,
-  });
+  const new({super.key, this.color, this.hideStatus = false});
 
   final Color? color;
   final bool hideStatus;
@@ -108,7 +104,7 @@ class MessageDatetimeAndStatus extends HookConsumerWidget {
 }
 
 class _ChatIcon extends StatelessWidget {
-  const _ChatIcon({required this.assetName, this.color});
+  const new({required this.assetName, this.color});
 
   final Color? color;
   final String assetName;
@@ -131,7 +127,7 @@ class _ChatIcon extends StatelessWidget {
 }
 
 class _MessageDatetime extends HookConsumerWidget {
-  const _MessageDatetime({required this.dateTime, this.color});
+  const new({required this.dateTime, this.color});
 
   final DateTime dateTime;
   final Color? color;
@@ -141,9 +137,7 @@ class _MessageDatetime extends HookConsumerWidget {
     final text = useMemoized(
       () =>
           cachedDateFormat(DateFormat.HOUR24_MINUTE).format(dateTime.toLocal()),
-      [
-        dateTime,
-      ],
+      [dateTime],
     );
 
     return Text(

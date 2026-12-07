@@ -6,15 +6,12 @@ import '../../utils/extension/extension.dart';
 
 @immutable
 class MessageRowModel {
-  MessageRowModel({
-    required this.message,
-    this.prev,
-    this.next,
-  }) : sameDayPrev = isSameDay(prev?.createdAt, message.createdAt),
-       sameDayNext = isSameDay(next?.createdAt, message.createdAt),
-       prevIsSystem = prev?.type.isSystem ?? false,
-       prevIsPin = prev?.type.isPin ?? false,
-       sameUserNext = next?.userId == message.userId {
+  new({required this.message, this.prev, this.next})
+    : sameDayPrev = isSameDay(prev?.createdAt, message.createdAt),
+      sameDayNext = isSameDay(next?.createdAt, message.createdAt),
+      prevIsSystem = prev?.type.isSystem ?? false,
+      prevIsPin = prev?.type.isPin ?? false,
+      sameUserNext = next?.userId == message.userId {
     sameUserPrev =
         !prevIsSystem && !prevIsPin && prev?.userId == message.userId;
     dateTime = sameDayPrev ? null : message.createdAt;
@@ -58,13 +55,9 @@ class MessageRowModel {
 }
 
 class MessageRows {
-  const MessageRows({
-    required this.top,
-    required this.bottom,
-    this.center,
-  });
+  const new({required this.top, required this.bottom, this.center});
 
-  factory MessageRows.from({
+  factory from({
     required List<MessageItem> top,
     required MessageItem? center,
     required List<MessageItem> bottom,

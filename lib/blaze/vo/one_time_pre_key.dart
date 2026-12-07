@@ -5,10 +5,9 @@ part 'one_time_pre_key.g.dart';
 
 @JsonSerializable()
 class OneTimePreKey with Equatable {
-  OneTimePreKey(this.keyId, this.pubKey);
+  new(this.keyId, this.pubKey);
 
-  factory OneTimePreKey.fromJson(Map<String, dynamic> json) =>
-      _$OneTimePreKeyFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$OneTimePreKeyFromJson(json);
 
   @JsonKey(name: 'key_id')
   final int keyId;

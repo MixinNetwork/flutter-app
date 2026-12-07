@@ -17,7 +17,7 @@ import 'database_provider.dart';
 import 'multi_auth_provider.dart';
 
 class MentionState extends Equatable {
-  const MentionState({this.text, this.users = const [], this.index = 0});
+  const new({this.text, this.users = const [], this.index = 0});
 
   final String? text;
   final List<User> users;
@@ -39,7 +39,7 @@ class MentionState extends Equatable {
 
 class MentionStateNotifier extends DistinctStateNotifier<MentionState>
     with SubscriberMixin {
-  MentionStateNotifier({
+  new({
     required this.readModel,
     required this.multiAuthChangeNotifier,
     required this.textEditingValueStream,
@@ -48,10 +48,7 @@ class MentionStateNotifier extends DistinctStateNotifier<MentionState>
     required bool isBot,
   }) : super(const MentionState()) {
     final mentionTextStream = textEditingValueStream.map((event) {
-      final text = event.text.substring(
-        0,
-        max(event.selection.baseOffset, 0),
-      );
+      final text = event.text.substring(0, max(event.selection.baseOffset, 0));
       return mentionRegExp.firstMatch(text)?[1];
     }).asBroadcastStream();
 
@@ -81,9 +78,7 @@ class MentionStateNotifier extends DistinctStateNotifier<MentionState>
                       currentUserId:
                           multiAuthChangeNotifier.current?.userId ?? '',
                     )
-                    .map(
-                      (value) => _resultToMentionState(keyword, value),
-                    );
+                    .map((value) => _resultToMentionState(keyword, value));
               }
             }
 
@@ -113,7 +108,7 @@ class MentionStateNotifier extends DistinctStateNotifier<MentionState>
     );
   }
 
-  MentionStateNotifier.idle({
+  new idle({
     required this.readModel,
     required this.multiAuthChangeNotifier,
     required this.textEditingValueStream,

@@ -18,7 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 class _TestDatabaseOpener extends DatabaseOpener {
-  _TestDatabaseOpener(Database database) {
+  new(Database database) {
     state = AsyncValue.data(database);
   }
 }
@@ -36,9 +36,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          databaseProvider.overrideWith(
-            (ref) => _TestDatabaseOpener(database),
-          ),
+          databaseProvider.overrideWith((ref) => _TestDatabaseOpener(database)),
         ],
         child: BrightnessData(
           value: 0,
@@ -51,9 +49,8 @@ void main() {
                     showGeneralDialog(
                       context: context,
                       barrierColor: Colors.transparent,
-                      barrierLabel: MaterialLocalizations.of(
-                        context,
-                      ).modalBarrierDismissLabel,
+                      barrierLabel: MaterialLocalizations.of(context)
+                          .modalBarrierDismissLabel,
                       pageBuilder: (_, _, _) => const ImagePreviewPage(
                         conversationId: 'conversation',
                         messageId: 'message',
@@ -112,9 +109,8 @@ void main() {
                     showGeneralDialog(
                       context: context,
                       barrierColor: Colors.transparent,
-                      barrierLabel: MaterialLocalizations.of(
-                        context,
-                      ).modalBarrierDismissLabel,
+                      barrierLabel: MaterialLocalizations.of(context)
+                          .modalBarrierDismissLabel,
                       pageBuilder: (_, _, _) =>
                           PostPreview(content: message.content ?? ''),
                     );

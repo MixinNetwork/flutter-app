@@ -23,9 +23,8 @@ Future<Uint8List> pbkdf2Sha256(
 ) => Isolate.run(
   () async => kPlatformIsDarwin
       ? _commonCrypto(utf8.encode(password), salt, iterations)
-      : await (await Pbkdf2SecretKey.importRawKey(
-          utf8.encode(password),
-        )).deriveBits(_kKeyLength * 8, Hash.sha256, salt, iterations),
+      : await (await Pbkdf2SecretKey.importRawKey(utf8.encode(password)))
+            .deriveBits(_kKeyLength * 8, Hash.sha256, salt, iterations),
 );
 
 Uint8List _commonCrypto(Uint8List password, Uint8List salt, int iterations) =>

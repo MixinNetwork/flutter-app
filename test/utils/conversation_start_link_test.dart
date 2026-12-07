@@ -285,7 +285,7 @@ class _SlowReads extends QueryInterceptor {
     List<Object?> args,
   ) async {
     await Future<void>.delayed(const Duration(milliseconds: 20));
-    return super.runSelect(executor, statement, args);
+    return await super.runSelect(executor, statement, args);
   }
 }
 
@@ -342,7 +342,7 @@ Future<void> _insert(
 });
 
 class _ReadyDatabase extends DatabaseOpener {
-  _ReadyDatabase(Database database) {
+  new(Database database) {
     state = AsyncValue.data(database);
   }
 
@@ -351,13 +351,13 @@ class _ReadyDatabase extends DatabaseOpener {
 }
 
 class _ReadyAccountServer extends AccountServerOpener {
-  _ReadyAccountServer(AccountServer server) {
+  new(AccountServer server) {
     state = AsyncValue.data(server);
   }
 }
 
 class _FakeDatabase implements Database {
-  _FakeDatabase(this.mixinDatabase);
+  new(this.mixinDatabase);
 
   @override
   final MixinDatabase mixinDatabase;
@@ -374,7 +374,7 @@ class _FakeDatabase implements Database {
 }
 
 class _FakeAccountServer implements AccountServer {
-  _FakeAccountServer(this.database);
+  new(this.database);
 
   @override
   final Database database;

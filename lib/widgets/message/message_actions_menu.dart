@@ -70,11 +70,8 @@ Menu? buildMessageActionsMenu({
       MenuAction(
         image: MenuImage.icon(IconFonts.sticker),
         title: context.l10n.addSticker,
-        callback: () => _onAddImageAsSticker(
-          context,
-          message,
-          isTranscriptPage,
-        ),
+        callback: () =>
+            _onAddImageAsSticker(context, message, isTranscriptPage),
       ),
   ];
 
@@ -129,11 +126,8 @@ Menu? buildMessageActionsMenu({
       MenuAction(
         image: MenuImage.icon(IconFonts.select),
         title: context.l10n.select,
-        callback: () => ref
-            .read(messageSelectionProvider)
-            .selectMessage(
-              message,
-            ),
+        callback: () =>
+            ref.read(messageSelectionProvider).selectMessage(message),
       ),
     if (policy.canPin)
       MenuAction(
@@ -194,9 +188,7 @@ Menu? buildMessageActionsMenu({
             image: MenuImage.icon(IconFonts.copy),
             title: context.l10n.copySelectedText,
             callback: () {
-              Clipboard.setData(
-                ClipboardData(text: selectedContent.plainText),
-              );
+              Clipboard.setData(ClipboardData(text: selectedContent.plainText));
             },
           ),
         );
@@ -272,23 +264,15 @@ Menu? buildMessageActionsMenu({
       MenuAction(
         image: MenuImage.icon(IconFonts.download),
         title: context.l10n.saveToCameraRoll,
-        callback: () => saveAs(
-          context,
-          context.accountServer,
-          message,
-          isTranscriptPage,
-        ),
+        callback: () =>
+            saveAs(context, context.accountServer, message, isTranscriptPage),
       ),
     if (policy.canSaveDesktop)
       MenuAction(
         image: MenuImage.icon(IconFonts.download),
         title: context.l10n.saveAs,
-        callback: () => saveAs(
-          context,
-          context.accountServer,
-          message,
-          isTranscriptPage,
-        ),
+        callback: () =>
+            saveAs(context, context.accountServer, message, isTranscriptPage),
       ),
   ];
   final deleteActions = [

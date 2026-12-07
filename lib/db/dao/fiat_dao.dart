@@ -7,7 +7,7 @@ part 'fiat_dao.g.dart';
 
 @DriftAccessor()
 class FiatDao extends DatabaseAccessor<MixinDatabase> with _$FiatDaoMixin {
-  FiatDao(super.db);
+  new(super.db);
 
   Future<void> insertAllSdkFiat(List<sdk.Fiat> fiats) async {
     await db.delete(db.fiats).go();

@@ -30,7 +30,7 @@ import 'video_preview_page.dart';
 const _kDefaultVideoSize = 200;
 
 class VideoMessageWidget extends HookConsumerWidget {
-  const VideoMessageWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,7 +69,7 @@ class VideoMessageWidget extends HookConsumerWidget {
 }
 
 class MessageVideo extends HookConsumerWidget {
-  const MessageVideo({super.key, this.overlay});
+  const new({super.key, this.overlay});
 
   final Widget? overlay;
 
@@ -156,7 +156,7 @@ class MessageVideo extends HookConsumerWidget {
 }
 
 class VideoMessageMediaStatusWidget extends HookConsumerWidget {
-  const VideoMessageMediaStatusWidget({super.key, this.done});
+  const new({super.key, this.done});
 
   final Widget? done;
 
@@ -183,9 +183,7 @@ class VideoMessageMediaStatusWidget extends HookConsumerWidget {
             ? const StatusUpload()
             : const StatusDownload();
       case MediaStatus.pending:
-        return StatusPending(
-          transcriptId: transcriptId,
-        );
+        return StatusPending(transcriptId: transcriptId);
       case MediaStatus.expired:
         return const StatusWarning();
       case MediaStatus.done:
@@ -203,7 +201,7 @@ class VideoMessageMediaStatusWidget extends HookConsumerWidget {
 }
 
 class _VideoMessageOverlayInfo extends HookConsumerWidget {
-  const _VideoMessageOverlayInfo({required this.isCurrentUser});
+  const new({required this.isCurrentUser});
 
   final bool isCurrentUser;
 

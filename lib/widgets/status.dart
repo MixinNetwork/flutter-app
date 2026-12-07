@@ -10,7 +10,7 @@ import '../utils/hook.dart';
 import 'message/message.dart';
 
 class StatusPending extends HookConsumerWidget {
-  const StatusPending({super.key, this.transcriptId});
+  const new({super.key, this.transcriptId});
 
   final String? transcriptId;
 
@@ -34,7 +34,7 @@ class StatusPending extends HookConsumerWidget {
 }
 
 class _StatusPending extends StatelessWidget {
-  const _StatusPending({required this.value});
+  const new({required this.value});
 
   final double value;
 
@@ -65,7 +65,7 @@ class _StatusPending extends StatelessWidget {
 }
 
 class StatusWarning extends StatelessWidget {
-  const StatusWarning({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => _StatusLayout(
@@ -80,7 +80,7 @@ class StatusWarning extends StatelessWidget {
 }
 
 class StatusDownload extends StatelessWidget {
-  const StatusDownload({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => _StatusLayout(
@@ -95,7 +95,7 @@ class StatusDownload extends StatelessWidget {
 }
 
 class StatusUpload extends StatelessWidget {
-  const StatusUpload({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => _StatusLayout(
@@ -110,7 +110,7 @@ class StatusUpload extends StatelessWidget {
 }
 
 class StatusAudioPlay extends StatelessWidget {
-  const StatusAudioPlay({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => _StatusLayout(
@@ -125,7 +125,7 @@ class StatusAudioPlay extends StatelessWidget {
 }
 
 class StatusAudioStop extends StatelessWidget {
-  const StatusAudioStop({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => _StatusLayout(
@@ -140,7 +140,7 @@ class StatusAudioStop extends StatelessWidget {
 }
 
 class _StatusLayout extends StatelessWidget {
-  const _StatusLayout({required this.child});
+  const new({required this.child});
 
   final Widget child;
 

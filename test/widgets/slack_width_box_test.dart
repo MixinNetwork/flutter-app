@@ -4,7 +4,7 @@ import 'package:flutter_app/widgets/slack_width_box.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _CountLayouts extends SingleChildRenderObjectWidget {
-  const _CountLayouts({required this.layouts, super.child});
+  const new({required this.layouts, super.child});
 
   final List<double> layouts;
 
@@ -14,7 +14,7 @@ class _CountLayouts extends SingleChildRenderObjectWidget {
 }
 
 class _RenderCountLayouts extends RenderProxyBox {
-  _RenderCountLayouts(this.layouts);
+  new(this.layouts);
 
   final List<double> layouts;
 

@@ -8,7 +8,7 @@ import '../../db/mixin_database.dart';
 import 'conversation_provider.dart';
 
 class MessageSelectionNotifier extends ChangeNotifier {
-  MessageSelectionNotifier({this.role});
+  new({this.role});
 
   final ParticipantRole? role;
 

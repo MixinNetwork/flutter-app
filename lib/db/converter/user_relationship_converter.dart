@@ -3,7 +3,7 @@ import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 class UserRelationshipConverter
     extends TypeConverter<UserRelationship?, String?> {
-  const UserRelationshipConverter();
+  const new();
 
   @override
   UserRelationship? fromSql(String? fromDb) =>

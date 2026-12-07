@@ -6,21 +6,20 @@ part 'transfer_data_pin_message.g.dart';
 
 @JsonSerializable()
 class TransferDataPinMessage {
-  TransferDataPinMessage({
+  new({
     required this.messageId,
     required this.conversationId,
     required this.createdAt,
   });
 
-  factory TransferDataPinMessage.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TransferDataPinMessageFromJson(json);
 
-  factory TransferDataPinMessage.fromDbPinMessage(db.PinMessage data) =>
-      TransferDataPinMessage(
-        messageId: data.messageId,
-        conversationId: data.conversationId,
-        createdAt: data.createdAt,
-      );
+  factory fromDbPinMessage(db.PinMessage data) => TransferDataPinMessage(
+    messageId: data.messageId,
+    conversationId: data.conversationId,
+    createdAt: data.createdAt,
+  );
 
   @JsonKey(name: 'message_id')
   final String messageId;

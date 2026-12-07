@@ -2,14 +2,14 @@ part of 'files_preview.dart';
 
 /// We need this view object to keep the value of file#length.
 sealed class _File {
-  const _File({required this.file});
+  const new({required this.file});
 
-  factory _File.normal(String path) => _NormalFile._(file: File(path).xFile);
+  factory normal(String path) => _NormalFile._(file: File(path).xFile);
 
-  factory _File.image(File file, [ImageEditorSnapshot? snapshot]) =>
+  factory image(File file, [ImageEditorSnapshot? snapshot]) =>
       _ImageFile._(file: file.xFile, imageEditorSnapshot: snapshot);
 
-  factory _File.auto(XFile file) {
+  factory auto(XFile file) {
     final resolvedFile = file.mimeType == null ? file.withMineType() : file;
     if (file.mimeType == null) {
       e('mimeType is null');
@@ -37,11 +37,11 @@ sealed class _File {
 }
 
 class _NormalFile extends _File {
-  const _NormalFile._({required super.file});
+  const new _({required super.file});
 }
 
 class _ImageFile extends _File {
-  const _ImageFile._({required super.file, this.imageEditorSnapshot});
+  const new _({required super.file, this.imageEditorSnapshot});
 
   final ImageEditorSnapshot? imageEditorSnapshot;
 
@@ -50,11 +50,7 @@ class _ImageFile extends _File {
 }
 
 class _VideoMetadata {
-  _VideoMetadata({
-    required this.width,
-    required this.height,
-    required this.duration,
-  });
+  new({required this.width, required this.height, required this.duration});
 
   final int width;
   final int height;
@@ -62,7 +58,7 @@ class _VideoMetadata {
 }
 
 class _VideoFile extends _File {
-  _VideoFile._({required super.file}) {
+  new _({required super.file}) {
     _loadMetadata();
   }
 

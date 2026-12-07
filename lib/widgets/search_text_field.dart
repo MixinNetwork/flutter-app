@@ -15,7 +15,7 @@ import 'interactive_decorated_box.dart';
 import 'text_field_hint.dart';
 
 class SearchTextField extends HookConsumerWidget {
-  const SearchTextField({
+  const new({
     required this.controller,
     super.key,
     this.focusNode,
@@ -159,7 +159,7 @@ class SearchTextField extends HookConsumerWidget {
 }
 
 class _SearchClearIcon extends HookConsumerWidget {
-  const _SearchClearIcon({required this.onTap});
+  const new({required this.onTap});
 
   final VoidCallback onTap;
 

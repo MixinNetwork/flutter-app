@@ -39,7 +39,7 @@ typedef OnReceiverProgressUpdate = void Function(double progress);
 typedef OnReceiverNetworkSpeedUpdate = void Function(double speed);
 
 class DeviceTransferReceiver {
-  DeviceTransferReceiver({
+  new({
     required this.database,
     required this.attachmentUtil,
     required this.userId,

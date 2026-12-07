@@ -38,205 +38,197 @@ void main() {
 
   for (final selfRecall in [true, false]) {
     for (final isLatest in [true, false]) {
-      test(
-        '${selfRecall ? 'self recall' : 'peer MESSAGE_RECALL'} of the '
-        '${isLatest ? 'latest message refreshes' : 'older message preserves'} '
-        'the chat list preview',
-        () async {
-          const conversationId = 'conversation';
-          const messageId = 'recalled';
-          const accountId = 'self';
-          final actorId = selfRecall ? accountId : 'peer';
-          final older = DateTime.utc(2026);
-          final latest = older.add(const Duration(minutes: 1));
-          final changedIds = <String>[];
-          final reads = _ReadListBeforeCommit(changedIds);
+      test('${selfRecall ? 'self recall' : 'peer MESSAGE_RECALL'} of the '
+          '${isLatest ? 'latest message refreshes' : 'older message preserves'} '
+          'the chat list preview', () async {
+        const conversationId = 'conversation';
+        const messageId = 'recalled';
+        const accountId = 'self';
+        final actorId = selfRecall ? accountId : 'peer';
+        final older = DateTime.utc(2026);
+        final latest = older.add(const Duration(minutes: 1));
+        final changedIds = <String>[];
+        final reads = _ReadListBeforeCommit(changedIds);
 
-          final QueryExecutor executor;
-          MixinDatabase? listDatabase;
-          if (selfRecall) {
-            final directory = await Directory.systemTemp.createTemp('recall-');
-            addTearDown(() => directory.delete(recursive: true));
-            final file = File('${directory.path}/test.db');
-            executor = NativeDatabase(
-              file,
-              setup: (db) => db.execute('PRAGMA journal_mode=WAL'),
-            ).interceptWith(reads);
-            final listExecutor = NativeDatabase(file);
-            reads.listExecutor = listExecutor;
-            listDatabase = MixinDatabase(listExecutor.interceptWith(reads));
-            addTearDown(listDatabase.close);
-          } else {
-            executor = NativeDatabase.memory();
-          }
-          final db = MixinDatabase(executor);
-          final database = Database(db, FtsDatabase(NativeDatabase.memory()));
-          addTearDown(database.dispose);
-          final store = ConversationListStore(listDatabase ?? db);
-          addTearDown(store.close);
+        final QueryExecutor executor;
+        MixinDatabase? listDatabase;
+        if (selfRecall) {
+          final directory = await Directory.systemTemp.createTemp('recall-');
+          addTearDown(() => directory.delete(recursive: true));
+          final file = File('${directory.path}/test.db');
+          executor = NativeDatabase(
+            file,
+            setup: (db) => db.execute('PRAGMA journal_mode=WAL'),
+          ).interceptWith(reads);
+          final listExecutor = NativeDatabase(file);
+          reads.listExecutor = listExecutor;
+          listDatabase = MixinDatabase(listExecutor.interceptWith(reads));
+          addTearDown(listDatabase.close);
+        } else {
+          executor = NativeDatabase.memory();
+        }
+        final db = MixinDatabase(executor);
+        final database = Database(db, FtsDatabase(NativeDatabase.memory()));
+        addTearDown(database.dispose);
+        final store = ConversationListStore(listDatabase ?? db);
+        addTearDown(store.close);
 
-          await db.batch((batch) {
-            batch
-              ..insertAll(db.users, const [
-                User(userId: accountId, identityNumber: '1'),
-                User(userId: 'peer', identityNumber: '2'),
-              ])
-              ..insert(
-                db.conversations,
-                Conversation(
-                  conversationId: conversationId,
-                  ownerId: 'peer',
-                  category: ConversationCategory.contact,
-                  createdAt: older,
-                  status: ConversationStatus.success,
-                  lastMessageId: isLatest ? messageId : 'newer',
-                  lastMessageCreatedAt: latest,
-                ),
-              )
-              ..insertAll(db.messages, [
+        await db.batch((batch) {
+          batch
+            ..insertAll(db.users, const [
+              User(userId: accountId, identityNumber: '1'),
+              User(userId: 'peer', identityNumber: '2'),
+            ])
+            ..insert(
+              db.conversations,
+              Conversation(
+                conversationId: conversationId,
+                ownerId: 'peer',
+                category: ConversationCategory.contact,
+                createdAt: older,
+                status: ConversationStatus.success,
+                lastMessageId: isLatest ? messageId : 'newer',
+                lastMessageCreatedAt: latest,
+              ),
+            )
+            ..insertAll(db.messages, [
+              Message(
+                messageId: messageId,
+                conversationId: conversationId,
+                userId: actorId,
+                category: MessageCategory.plainText,
+                content: 'Original message',
+                status: MessageStatus.read,
+                createdAt: isLatest ? latest : older,
+              ),
+              if (!isLatest)
                 Message(
-                  messageId: messageId,
+                  messageId: 'newer',
                   conversationId: conversationId,
-                  userId: actorId,
+                  userId: 'peer',
                   category: MessageCategory.plainText,
-                  content: 'Original message',
+                  content: 'Newer message',
                   status: MessageStatus.read,
-                  createdAt: isLatest ? latest : older,
+                  createdAt: latest,
                 ),
-                if (!isLatest)
-                  Message(
-                    messageId: 'newer',
-                    conversationId: conversationId,
-                    userId: 'peer',
-                    category: MessageCategory.plainText,
-                    content: 'Newer message',
-                    status: MessageStatus.read,
-                    createdAt: latest,
-                  ),
-              ]);
-          });
-          await store.start();
-          final before = store.items.single;
-          expect(
-            before.content,
-            isLatest ? 'Original message' : 'Newer message',
-          );
-          final busSubscription = DataBaseEventBus.instance
-              .watchUpdateConversationStream([conversationId])
-              .listen(changedIds.addAll);
-          final deltaIds = <String>{};
-          final firstDelta = Completer<void>();
-          final listSubscription = store.events.listen((event) {
-            if (event is ConversationListDelta) {
-              deltaIds.addAll(event.changedIds);
-              if (!firstDelta.isCompleted) firstDelta.complete();
-            }
-          });
-          addTearDown(busSubscription.cancel);
-          addTearDown(listSubscription.cancel);
-          if (listDatabase != null) reads.watchNextRead();
-
-          final eventReads = <String?>[];
-          StreamSubscription<List<MiniMessageItem>>? messageEventSubscription;
-          if (listDatabase != null) {
-            messageEventSubscription = DataBaseEventBus.instance
-                .watchInsertOrReplaceMessageIdsStream(messageIds: [messageId])
-                .listen((events) async {
-                  if (!events.any((event) => event.messageId == messageId)) {
-                    return;
-                  }
-                  final row = await listDatabase!.messageDao
-                      .findMessageByMessageId(messageId);
-                  eventReads.add(row?.category);
-                  reads.completeMessageEventRead();
-                });
-            addTearDown(messageEventSubscription.cancel);
+            ]);
+        });
+        await store.start();
+        final before = store.items.single;
+        expect(before.content, isLatest ? 'Original message' : 'Newer message');
+        final busSubscription = DataBaseEventBus.instance
+            .watchUpdateConversationStream([conversationId])
+            .listen(changedIds.addAll);
+        final deltaIds = <String>{};
+        final firstDelta = Completer<void>();
+        final listSubscription = store.events.listen((event) {
+          if (event is ConversationListDelta) {
+            deltaIds.addAll(event.changedIds);
+            if (!firstDelta.isCompleted) firstDelta.complete();
           }
+        });
+        addTearDown(busSubscription.cancel);
+        addTearDown(listSubscription.cancel);
+        if (listDatabase != null) reads.watchNextRead();
 
-          if (selfRecall) {
-            await SendMessageHelper(
-              database,
-              _OfflineDependencies(),
-              (_) {},
-            ).sendRecallMessage(conversationId, [messageId], accountId);
-          } else {
-            await _receiveRecall(
-              database,
-              conversationId,
-              messageId,
-              actorId,
-              latest,
-            );
-          }
+        final eventReads = <String?>[];
+        StreamSubscription<List<MiniMessageItem>>? messageEventSubscription;
+        if (listDatabase != null) {
+          messageEventSubscription = DataBaseEventBus.instance
+              .watchInsertOrReplaceMessageIdsStream(messageIds: [messageId])
+              .listen((events) async {
+                if (!events.any((event) => event.messageId == messageId)) {
+                  return;
+                }
+                final row = await listDatabase!.messageDao
+                    .findMessageByMessageId(messageId);
+                eventReads.add(row?.category);
+                reads.completeMessageEventRead();
+              });
+          addTearDown(messageEventSubscription.cancel);
+        }
 
-          if (selfRecall) {
-            expect(
-              reads.precommitContentType,
-              MessageCategory.plainText,
-              reason: 'The chat list must read the preview before commit.',
-            );
-          }
-
-          final message = await database.messageDao.findMessageByMessageId(
+        if (selfRecall) {
+          await SendMessageHelper(
+            database,
+            _OfflineDependencies(),
+            (_) {},
+          ).sendRecallMessage(conversationId, [messageId], accountId);
+        } else {
+          await _receiveRecall(
+            database,
+            conversationId,
             messageId,
+            actorId,
+            latest,
           );
-          expect(message?.category, MessageCategory.messageRecall);
-          expect(message?.content, isNull);
-          expect(message?.participantId, actorId);
-          final conversation = await database.conversationDao
-              .conversationById(conversationId)
-              .getSingle();
-          expect(conversation?.lastMessageId, isLatest ? messageId : 'newer');
-          expect(conversation?.lastMessageCreatedAt, latest);
-          final preview = await database.conversationDao
-              .conversationItem(conversationId)
-              .getSingle();
-          expect(
-            preview.contentType,
-            isLatest
-                ? MessageCategory.messageRecall
-                : MessageCategory.plainText,
-          );
-          expect(preview.content, isLatest ? isNull : 'Newer message');
-          expect(preview.participantUserId, isLatest ? actorId : isNull);
+        }
 
-          expect(changedIds, contains(conversationId));
-          if (isLatest) {
-            await firstDelta.future.timeout(
-              const Duration(seconds: 2),
-              onTimeout: () {},
-            );
+        if (selfRecall) {
+          expect(
+            reads.precommitContentType,
+            MessageCategory.plainText,
+            reason: 'The chat list must read the preview before commit.',
+          );
+        }
+
+        final message = await database.messageDao.findMessageByMessageId(
+          messageId,
+        );
+        expect(message?.category, MessageCategory.messageRecall);
+        expect(message?.content, isNull);
+        expect(message?.participantId, actorId);
+        final conversation = await database.conversationDao
+            .conversationById(conversationId)
+            .getSingle();
+        expect(conversation?.lastMessageId, isLatest ? messageId : 'newer');
+        expect(conversation?.lastMessageCreatedAt, latest);
+        final preview = await database.conversationDao
+            .conversationItem(conversationId)
+            .getSingle();
+        expect(
+          preview.contentType,
+          isLatest ? MessageCategory.messageRecall : MessageCategory.plainText,
+        );
+        expect(preview.content, isLatest ? isNull : 'Newer message');
+        expect(preview.participantUserId, isLatest ? actorId : isNull);
+
+        expect(changedIds, contains(conversationId));
+        if (isLatest) {
+          await firstDelta.future.timeout(
+            const Duration(seconds: 2),
+            onTimeout: () {},
+          );
+        }
+        expect(
+          store.items.single.contentType,
+          preview.contentType,
+          reason: 'The chat list must show the committed joined preview.',
+        );
+        expect(store.items.single, preview);
+        expect(deltaIds, isLatest ? {conversationId} : isEmpty);
+
+        if (listDatabase != null) {
+          final deadline = DateTime.now().add(const Duration(seconds: 2));
+          while (eventReads.length < 2 && DateTime.now().isBefore(deadline)) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
           }
           expect(
-            store.items.single.contentType,
-            preview.contentType,
-            reason: 'The chat list must show the committed joined preview.',
+            eventReads.last,
+            MessageCategory.messageRecall,
+            reason:
+                'The last insertOrReplaceMessages event for the recalled '
+                'message must already be committed when the event arrives. '
+                'Reads: $eventReads',
           );
-          expect(store.items.single, preview);
-          expect(deltaIds, isLatest ? {conversationId} : isEmpty);
-
-          if (listDatabase != null) {
-            final deadline = DateTime.now().add(const Duration(seconds: 2));
-            while (eventReads.length < 2 && DateTime.now().isBefore(deadline)) {
-              await Future<void>.delayed(const Duration(milliseconds: 10));
-            }
-            expect(
-              eventReads.last,
-              MessageCategory.messageRecall,
-              reason:
-                  'The last insertOrReplaceMessages event for the recalled '
-                  'message must already be committed when the event arrives. '
-                  'Reads: $eventReads',
-            );
-          }
-        },
-      );
+        }
+      });
     }
   }
 }
 
 class _ReadListBeforeCommit extends QueryInterceptor {
-  _ReadListBeforeCommit(this.changedIds);
+  new(this.changedIds);
 
   final List<String> changedIds;
   QueryExecutor? listExecutor;
@@ -255,10 +247,8 @@ class _ReadListBeforeCommit extends QueryInterceptor {
     final listRead = _listRead;
     if (changedIds.isNotEmpty && listRead != null) {
       // Both event consumers must read the committed snapshot before it changes.
-      await Future.wait([
-        listRead.future,
-        _messageEventRead.future,
-      ]).timeout(const Duration(seconds: 2), onTimeout: () => []);
+      await Future.wait([listRead.future, _messageEventRead.future])
+          .timeout(const Duration(seconds: 2), onTimeout: () => []);
       _listRead = null;
     }
     await super.commitTransaction(inner);

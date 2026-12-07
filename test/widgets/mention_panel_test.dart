@@ -56,7 +56,7 @@ class _MentionReadModel extends Fake implements MentionReadModel {
 
 class _ConversationNotifier extends StateNotifier<ConversationState?>
     implements ConversationStateNotifier {
-  _ConversationNotifier()
+  new()
     : super(
         const ConversationState(
           conversationId: 'bot-conversation',
@@ -238,15 +238,12 @@ void main() {
         isFalse,
         reason: 'Letters must reach the native text input',
       );
-      expect(
-        field.container.read(field.mentions).users,
-        switch (text) {
-          '@' => _users,
-          '@a' => [_users[0], _users[2]],
-          '@al' || '@ali' => [_users[0]],
-          _ => isEmpty,
-        },
-      );
+      expect(field.container.read(field.mentions).users, switch (text) {
+        '@' => _users,
+        '@a' => [_users[0], _users[2]],
+        '@al' || '@ali' => [_users[0]],
+        _ => isEmpty,
+      });
     }
   });
 

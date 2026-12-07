@@ -30,7 +30,7 @@ enum LockEvent { lock, unlock }
 final appLocked = ValueNotifier(false);
 
 class AuthGuard extends HookConsumerWidget {
-  const AuthGuard({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 
@@ -47,7 +47,7 @@ class AuthGuard extends HookConsumerWidget {
 }
 
 class _AuthGuard extends HookConsumerWidget {
-  const _AuthGuard({required this.child});
+  const new({required this.child});
 
   final Widget child;
 

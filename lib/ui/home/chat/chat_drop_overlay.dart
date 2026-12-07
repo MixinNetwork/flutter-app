@@ -10,7 +10,7 @@ import '../../../widgets/dash_path_border.dart';
 import 'files_preview.dart';
 
 class ChatDropOverlay extends HookWidget {
-  const ChatDropOverlay({required this.child, required this.enable, super.key});
+  const new({required this.child, required this.enable, super.key});
 
   final Widget child;
   final bool enable;
@@ -46,7 +46,7 @@ class ChatDropOverlay extends HookWidget {
 }
 
 class _ChatDragIndicator extends StatelessWidget {
-  const _ChatDragIndicator();
+  const new();
 
   @override
   Widget build(BuildContext context) => DecoratedBox(

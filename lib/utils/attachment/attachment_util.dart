@@ -80,12 +80,11 @@ class _AttachmentDownloadReservation {
 }
 
 class AttachmentUtilBase {
-  AttachmentUtilBase(this.mediaPath)
-    : transcriptPath = p.join(mediaPath, 'Transcripts') {
+  new(this.mediaPath) : transcriptPath = p.join(mediaPath, 'Transcripts') {
     Directory(transcriptPath).create(recursive: true);
   }
 
-  factory AttachmentUtilBase.of(String identityNumber) {
+  factory of(String identityNumber) {
     final mediaPath = p.join(
       mixinDocumentsDirectory.path,
       identityNumber,
@@ -180,7 +179,7 @@ class AttachmentUtilBase {
 }
 
 class AttachmentUtil extends AttachmentUtilBase with ChangeNotifier {
-  AttachmentUtil(
+  new(
     this._client,
     this._messageDao,
     this._transcriptMessageDao,
@@ -337,10 +336,7 @@ class AttachmentUtil extends AttachmentUtilBase with ChangeNotifier {
     final conversationId = message?.conversationId;
 
     if (category == null || content == null) {
-      await cancelProgressAttachmentJob(
-        messageId,
-        transcriptId: transcriptId,
-      );
+      await cancelProgressAttachmentJob(messageId, transcriptId: transcriptId);
       return;
     }
 
@@ -497,9 +493,7 @@ class AttachmentUtil extends AttachmentUtilBase with ChangeNotifier {
     String category, {
     String? transcriptId,
   }) async {
-    assert(
-      !_hasAttachmentJob(messageId, transcriptId: transcriptId),
-    );
+    assert(!_hasAttachmentJob(messageId, transcriptId: transcriptId));
     await _messageDao.updateMediaStatus(
       messageId,
       MediaStatus.pending,
@@ -569,10 +563,7 @@ class AttachmentUtil extends AttachmentUtilBase with ChangeNotifier {
     }
   }
 
-  Future<bool> isNotPending(
-    String messageId, {
-    String? transcriptId,
-  }) async {
+  Future<bool> isNotPending(String messageId, {String? transcriptId}) async {
     if (transcriptId != null) {
       return !(await _messageDao.transcriptMessageHasMediaStatusById(
         transcriptId,
@@ -580,7 +571,11 @@ class AttachmentUtil extends AttachmentUtilBase with ChangeNotifier {
         MediaStatus.pending,
       ));
     }
-    return _messageDao.hasMediaStatus(messageId, MediaStatus.pending, true);
+    return await _messageDao.hasMediaStatus(
+      messageId,
+      MediaStatus.pending,
+      true,
+    );
   }
 
   File getAttachmentFile(
@@ -640,10 +635,8 @@ class AttachmentUtil extends AttachmentUtilBase with ChangeNotifier {
     );
   }
 
-  bool _hasAttachmentJob(
-    String messageId, {
-    String? transcriptId,
-  }) => _attachmentJob.containsKey(_attachmentJobKey(messageId, transcriptId));
+  bool _hasAttachmentJob(String messageId, {String? transcriptId}) =>
+      _attachmentJob.containsKey(_attachmentJobKey(messageId, transcriptId));
 
   Iterable<String> get downloadingParentIds => {
     ..._attachmentJob.keys,
@@ -711,10 +704,7 @@ class AttachmentUtil extends AttachmentUtilBase with ChangeNotifier {
     return true;
   }
 
-  double getAttachmentProgress(
-    String messageId, {
-    String? transcriptId,
-  }) =>
+  double getAttachmentProgress(String messageId, {String? transcriptId}) =>
       _attachmentJob[_attachmentJobKey(messageId, transcriptId)]?.progress ?? 0;
 
   Future<bool> syncMessageMedia(String messageId) async {
@@ -832,7 +822,7 @@ class AttachmentUtil extends AttachmentUtilBase with ChangeNotifier {
 }
 
 class AttachmentResult {
-  AttachmentResult(this.attachmentId, this.keys, this.digest, this.createdAt);
+  new(this.attachmentId, this.keys, this.digest, this.createdAt);
 
   final String attachmentId;
   final String? keys;

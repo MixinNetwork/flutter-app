@@ -20,7 +20,7 @@ import '../message_style.dart';
 import 'transcript_message.dart';
 
 class AudioMessage extends HookConsumerWidget {
-  const AudioMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,9 +43,8 @@ class AudioMessage extends HookConsumerWidget {
     );
 
     final duration = useMessageConverter(
-      converter: (state) => Duration(
-        milliseconds: int.tryParse(state.mediaDuration ?? '') ?? 0,
-      ),
+      converter: (state) =>
+          Duration(milliseconds: int.tryParse(state.mediaDuration ?? '') ?? 0),
     );
 
     final isMessageSentOut =
@@ -80,9 +79,8 @@ class AudioMessage extends HookConsumerWidget {
             case MediaStatus.canceled:
               if (isMessageSentOut && message.mediaUrl?.isNotEmpty == true) {
                 if (isTranscriptPage) {
-                  final transcriptMessageId = TranscriptPage.of(
-                    context,
-                  )?.messageId;
+                  final transcriptMessageId = TranscriptPage.of(context)
+                      ?.messageId;
                   context.accountServer.reUploadTranscriptAttachment(
                     transcriptMessageId!,
                   );
@@ -116,9 +114,7 @@ class AudioMessage extends HookConsumerWidget {
                         ? const StatusUpload()
                         : const StatusDownload();
                   case MediaStatus.pending:
-                    return StatusPending(
-                      transcriptId: transcriptId,
-                    );
+                    return StatusPending(transcriptId: transcriptId);
                   case MediaStatus.expired:
                     return const StatusWarning();
                   case MediaStatus.done:
@@ -159,7 +155,7 @@ class AudioMessage extends HookConsumerWidget {
 }
 
 class _AnimatedWave extends HookConsumerWidget {
-  const _AnimatedWave({required this.duration});
+  const new({required this.duration});
 
   final Duration duration;
 
@@ -212,10 +208,8 @@ class _AnimatedWave extends HookConsumerWidget {
 }
 
 class AudioMessagesPlayAgent {
-  AudioMessagesPlayAgent(
-    List<MessageItem> list,
-    this.convertMessageAbsolutePath,
-  ) : _list = list.where((e) => e.type.isAudio).toList();
+  new(List<MessageItem> list, this.convertMessageAbsolutePath)
+    : _list = list.where((e) => e.type.isAudio).toList();
 
   final List<MessageItem> _list;
   final String Function(MessageItem? messageItem) convertMessageAbsolutePath;

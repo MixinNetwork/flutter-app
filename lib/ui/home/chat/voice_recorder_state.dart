@@ -3,11 +3,7 @@ part of 'voice_recorder_bottom_bar.dart';
 enum VoiceRecorderStatus { idle, recording, recordingStopped }
 
 class VoiceRecorderState with Equatable {
-  const VoiceRecorderState({
-    required this.status,
-    this.startTime,
-    this.recordedData,
-  });
+  const new({required this.status, this.startTime, this.recordedData});
 
   final VoiceRecorderStatus status;
   final DateTime? startTime;
@@ -18,7 +14,7 @@ class VoiceRecorderState with Equatable {
 }
 
 class RecordedData with Equatable {
-  RecordedData(this.waveform, this.duration, this.path);
+  new(this.waveform, this.duration, this.path);
 
   final List<int> waveform;
   final Duration duration;
@@ -29,7 +25,7 @@ class RecordedData with Equatable {
 }
 
 class VoiceRecorderNotifier extends ValueNotifier<VoiceRecorderState> {
-  VoiceRecorderNotifier(this.audioMessagePlayService)
+  new(this.audioMessagePlayService)
     : super(const VoiceRecorderState(status: VoiceRecorderStatus.idle));
 
   OggOpusRecorder? _recorder;
@@ -170,7 +166,7 @@ class VoiceRecorderNotifier extends ValueNotifier<VoiceRecorderState> {
 }
 
 class _Player {
-  _Player(this.path);
+  new(this.path);
 
   final String path;
 

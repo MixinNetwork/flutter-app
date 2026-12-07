@@ -2,7 +2,7 @@ import '../../utils/logger.dart';
 import '../job_queue.dart';
 
 class DeleteOldFtsRecordJob extends JobQueue<bool, List<bool>> {
-  DeleteOldFtsRecordJob({required super.database});
+  new({required super.database});
 
   @override
   Future<List<bool>> fetchJobs() async {

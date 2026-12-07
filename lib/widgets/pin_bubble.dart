@@ -6,7 +6,7 @@ import 'message/message_bubble.dart';
 const _nipWidth = 7.0;
 
 class PinMessageBubble extends StatelessWidget {
-  const PinMessageBubble({
+  const new({
     required this.child,
     super.key,
     this.padding = const EdgeInsets.symmetric(horizontal: 16),
@@ -37,15 +37,14 @@ class PinMessageBubble extends StatelessWidget {
 }
 
 class _PinBubbleClipper extends BubbleShapeClipper {
-  const _PinBubbleClipper();
+  const new();
 
   @override
   Path getClip(Size size) {
     final bubblePath = Path()
       ..addRRect(
-        const BorderRadius.all(
-          Radius.circular(8),
-        ).toRRect(Offset.zero & Size(size.width - _nipWidth, size.height)),
+        const BorderRadius.all(Radius.circular(8))
+            .toRRect(Offset.zero & Size(size.width - _nipWidth, size.height)),
       );
     final nipPath = _rightNipPath(size);
     return Path.combine(PathOperation.union, bubblePath, nipPath);

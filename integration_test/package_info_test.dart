@@ -12,9 +12,7 @@ void main() {
 
   testWidgets(
     'reads real PackageInfo and User-Agent on main and worker isolates',
-    (
-      tester,
-    ) async {
+    (tester) async {
       final mainInfo = await getPackageInfo();
       final mainUserAgent = await generateUserAgent();
 

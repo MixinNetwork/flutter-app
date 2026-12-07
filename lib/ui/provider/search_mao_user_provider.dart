@@ -8,7 +8,7 @@ import 'account_server_provider.dart';
 import 'database_provider.dart';
 
 class MaoUser with Equatable {
-  MaoUser({required this.user, required this.mao});
+  new({required this.user, required this.mao});
 
   final User user;
   final String mao;

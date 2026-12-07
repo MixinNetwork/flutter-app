@@ -29,14 +29,10 @@ typedef ImageCacheFetcher = Future<http.StreamedResponse> Function(
 /// configuration so bytes fetched through one proxy are never reused through
 /// another connection.
 class GlobalImageCache {
-  GlobalImageCache._(
-    this._directoryProvider,
-    this._fetcher,
-    this._maxSizeBytes,
-  );
+  new _(this._directoryProvider, this._fetcher, this._maxSizeBytes);
 
   @visibleForTesting
-  factory GlobalImageCache.forTesting({
+  factory forTesting({
     required Directory directory,
     required int maxSizeBytes,
     ImageCacheFetcher fetcher = _fetchRemoteImage,
@@ -92,7 +88,7 @@ class GlobalImageCache {
 
   Future<_CachedImage?> _read(String key) async {
     await _ensureReady();
-    return _synchronized(() async {
+    return await _synchronized(() async {
       final entry = _entries[key];
       if (entry == null) return null;
 
@@ -413,14 +409,14 @@ class GlobalImageCache {
 }
 
 class _CachedImage {
-  const _CachedImage(this.bytes, this.entry);
+  const new(this.bytes, this.entry);
 
   final Uint8List bytes;
   final _ImageCacheEntry entry;
 }
 
 class _ImageCacheEntry {
-  _ImageCacheEntry({
+  new({
     required this.length,
     required this.validTill,
     required this.touched,

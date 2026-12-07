@@ -31,7 +31,7 @@ typedef ProvisioningVerifier = FutureOr<(Account, String)> Function(
 );
 
 class LandingQrCodeNotifier extends ValueNotifier<LandingState> {
-  LandingQrCodeNotifier(
+  new(
     MultiAuthStateNotifier multiAuthChangeNotifier,
     Locale locale, {
     this.autoStart = true,
@@ -68,9 +68,8 @@ class LandingQrCodeNotifier extends ValueNotifier<LandingState> {
        ) {
     _provisioningIdLoader =
         provisioningIdLoader ??
-        (() => client.provisioningApi.getProvisioningId(
-          Platform.operatingSystem,
-        ));
+        (() =>
+            client.provisioningApi.getProvisioningId(Platform.operatingSystem));
     _provisioningLoader =
         provisioningLoader ??
         ((deviceId) => client.provisioningApi.getProvisioning(deviceId));
@@ -117,17 +116,11 @@ class LandingQrCodeNotifier extends ValueNotifier<LandingState> {
     _pollingFailureCount = 0;
     if (value.authUrl == null) {
       _setState(
-        value.copyWith(
-          status: LandingStatus.init,
-          clearErrorMessage: true,
-        ),
+        value.copyWith(status: LandingStatus.init, clearErrorMessage: true),
       );
     } else if (value.status == LandingStatus.needReload) {
       _setState(
-        value.copyWith(
-          status: LandingStatus.ready,
-          clearErrorMessage: true,
-        ),
+        value.copyWith(status: LandingStatus.ready, clearErrorMessage: true),
       );
     }
     try {
@@ -231,7 +224,7 @@ class LandingQrCodeNotifier extends ValueNotifier<LandingState> {
   ) async {
     final provisioningVerifier = _provisioningVerifier;
     if (provisioningVerifier != null) {
-      return provisioningVerifier(secret, keyPair);
+      return await provisioningVerifier(secret, keyPair);
     }
 
     final result = signal.decrypt(

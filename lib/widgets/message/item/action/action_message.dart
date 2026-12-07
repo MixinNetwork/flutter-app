@@ -22,7 +22,7 @@ import '../unknown_message.dart';
 import 'action_data.dart';
 
 class ActionMessage extends HookConsumerWidget {
-  const ActionMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -58,7 +58,7 @@ class ActionMessage extends HookConsumerWidget {
 }
 
 class ActionMessageButton extends HookConsumerWidget {
-  const ActionMessageButton({required this.action, super.key});
+  const new({required this.action, super.key});
 
   final ActionData action;
 
@@ -153,7 +153,7 @@ class ActionMessageButton extends HookConsumerWidget {
 }
 
 class ActionButtonLayout extends MultiChildRenderObjectWidget {
-  const ActionButtonLayout({
+  const new({
     required super.children,
     this.verticalSpacing = 8,
     this.horizontalSpacing = 8,
@@ -190,10 +190,7 @@ class RenderActionButtonLayout extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _ParentData> {
-  RenderActionButtonLayout({
-    required this._horizontalSpacing,
-    required this._verticalSpacing,
-  });
+  new({required this._horizontalSpacing, required this._verticalSpacing});
 
   double get horizontalSpacing => _horizontalSpacing;
   double _horizontalSpacing;

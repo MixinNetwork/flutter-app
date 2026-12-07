@@ -6,7 +6,7 @@ part 'transfer_data_asset.g.dart';
 
 @JsonSerializable()
 class TransferDataAsset {
-  TransferDataAsset({
+  new({
     required this.assetId,
     required this.symbol,
     required this.name,
@@ -24,10 +24,10 @@ class TransferDataAsset {
     this.reserve,
   });
 
-  factory TransferDataAsset.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TransferDataAssetFromJson(json);
 
-  factory TransferDataAsset.fromDbAsset(db.Asset a) => TransferDataAsset(
+  factory fromDbAsset(db.Asset a) => TransferDataAsset(
     assetId: a.assetId,
     symbol: a.symbol,
     name: a.name,

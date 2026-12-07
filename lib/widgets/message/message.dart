@@ -60,10 +60,7 @@ void _quickReply(BuildContext context) {
 
 @visibleForTesting
 class MessageQuickReplyDetector extends HookWidget {
-  const MessageQuickReplyDetector({
-    required this.child,
-    super.key,
-  });
+  const new({required this.child, super.key});
 
   final Widget child;
 
@@ -144,7 +141,7 @@ bool _paragraphHitsText(RenderParagraph paragraph, Offset globalPosition) {
 }
 
 class MessageItemWidget extends HookConsumerWidget {
-  const MessageItemWidget({
+  const new({
     required this.message,
     super.key,
     this.prev,
@@ -313,7 +310,7 @@ class MessageItemWidget extends HookConsumerWidget {
 }
 
 class _MessageBubbleMargin extends HookConsumerWidget {
-  const _MessageBubbleMargin({
+  const new({
     required this.isCurrentUser,
     required this.userName,
     required this.userId,
@@ -414,7 +411,7 @@ class _MessageBubbleMargin extends HookConsumerWidget {
 }
 
 class UnreadMessageBar extends StatelessWidget {
-  const UnreadMessageBar({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -433,7 +430,7 @@ class UnreadMessageBar extends StatelessWidget {
 }
 
 class _MessageSelectionWrapper extends HookConsumerWidget {
-  const _MessageSelectionWrapper({required this.child, required this.message});
+  const new({required this.child, required this.message});
 
   final Widget child;
 
@@ -470,10 +467,7 @@ class _MessageSelectionWrapper extends HookConsumerWidget {
 }
 
 class _AnimatedSelectionIcon extends StatefulWidget {
-  const _AnimatedSelectionIcon({
-    required this.selected,
-    required this.inSelectedMode,
-  });
+  const new({required this.selected, required this.inSelectedMode});
 
   final bool selected;
 

@@ -13,7 +13,7 @@ part 'transcript_message_dao.g.dart';
 @DriftAccessor(include: {'../moor/dao/transcript_message.drift'})
 class TranscriptMessageDao extends DatabaseAccessor<MixinDatabase>
     with _$TranscriptMessageDaoMixin {
-  TranscriptMessageDao(super.db);
+  new(super.db);
 
   Future<void> insertAll(
     List<TranscriptMessage> transcripts, {
@@ -127,7 +127,7 @@ class TranscriptMessageDao extends DatabaseAccessor<MixinDatabase>
 
             if (category.isContact &&
                 (transcript.sharedUserId?.isNotEmpty ?? false)) {
-              return db.userDao
+              return await db.userDao
                   .userFullNameByUserId(transcript.sharedUserId!)
                   .getSingleOrNull();
             }

@@ -1,7 +1,7 @@
 part of 'image_editor.dart';
 
 class CustomDrawLine extends Equatable {
-  const CustomDrawLine(this.path, this.color, this.width, this.eraser);
+  const new(this.path, this.color, this.width, this.eraser);
 
   final Path path;
   final Color color;
@@ -15,7 +15,7 @@ class CustomDrawLine extends Equatable {
 enum DrawMode { none, brush, eraser }
 
 class ImageEditorSnapshot {
-  ImageEditorSnapshot({
+  new({
     required this.imageRotate,
     required this.flip,
     required this.customDrawLines,
@@ -33,7 +33,7 @@ class ImageEditorSnapshot {
 }
 
 class _ImageEditorState extends Equatable {
-  const _ImageEditorState({
+  const new({
     required this.rotate,
     required this.flip,
     required this.drawLines,

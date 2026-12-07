@@ -11,7 +11,7 @@ part 'expired_message_dao.g.dart';
 @DriftAccessor(include: {'../moor/dao/expired_message.drift'})
 class ExpiredMessageDao extends DatabaseAccessor<MixinDatabase>
     with _$ExpiredMessageDaoMixin {
-  ExpiredMessageDao(super.attachedDatabase);
+  new(super.attachedDatabase);
 
   Future<void> insert({
     required String messageId,

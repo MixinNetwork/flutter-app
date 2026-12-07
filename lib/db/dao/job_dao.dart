@@ -12,7 +12,7 @@ import '../mixin_database.dart';
 part 'job_dao.g.dart';
 
 class MiniJobItem with Equatable {
-  const MiniJobItem({required this.jobId, required this.action});
+  const new({required this.jobId, required this.action});
 
   final String jobId;
   final String action;
@@ -23,7 +23,7 @@ class MiniJobItem with Equatable {
 
 @DriftAccessor()
 class JobDao extends DatabaseAccessor<MixinDatabase> with _$JobDaoMixin {
-  JobDao(super.db);
+  new(super.db);
 
   static const messageIdKey = 'message_id';
   static const recipientIdKey = 'recipient_id';
@@ -71,17 +71,14 @@ class JobDao extends DatabaseAccessor<MixinDatabase> with _$JobDaoMixin {
     );
   }
 
-  Future<void> deleteJobs(List<String> jobIds) => batch(
-    (b) => b.deleteWhere(db.jobs, (row) => row.jobId.isIn(jobIds)),
-  );
+  Future<void> deleteJobs(List<String> jobIds) =>
+      batch((b) => b.deleteWhere(db.jobs, (row) => row.jobId.isIn(jobIds)));
 
-  Future<void> deleteJobById(String jobId) => batch(
-    (b) => b.deleteWhere(db.jobs, (row) => row.jobId.equals(jobId)),
-  );
+  Future<void> deleteJobById(String jobId) =>
+      batch((b) => b.deleteWhere(db.jobs, (row) => row.jobId.equals(jobId)));
 
-  Future<void> deleteJobByAction(String action) => batch(
-    (b) => b.deleteWhere(db.jobs, (row) => row.action.equals(action)),
-  );
+  Future<void> deleteJobByAction(String action) =>
+      batch((b) => b.deleteWhere(db.jobs, (row) => row.action.equals(action)));
 
   SimpleSelectStatement<Jobs, Job> ackJobs() => select(db.jobs)
     ..where(

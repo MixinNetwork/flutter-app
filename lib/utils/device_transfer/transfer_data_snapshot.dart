@@ -6,7 +6,7 @@ part 'transfer_data_snapshot.g.dart';
 
 @JsonSerializable()
 class TransferDataSnapshot {
-  TransferDataSnapshot({
+  new({
     required this.snapshotId,
     required this.type,
     required this.assetId,
@@ -21,24 +21,23 @@ class TransferDataSnapshot {
     this.confirmations,
   });
 
-  factory TransferDataSnapshot.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TransferDataSnapshotFromJson(json);
 
-  factory TransferDataSnapshot.fromDbSnapshot(db.Snapshot s) =>
-      TransferDataSnapshot(
-        snapshotId: s.snapshotId,
-        type: s.type,
-        assetId: s.assetId,
-        amount: s.amount,
-        createdAt: s.createdAt,
-        opponentId: s.opponentId,
-        traceId: s.traceId,
-        transactionHash: s.transactionHash,
-        sender: s.sender,
-        receiver: s.receiver,
-        memo: s.memo,
-        confirmations: s.confirmations,
-      );
+  factory fromDbSnapshot(db.Snapshot s) => TransferDataSnapshot(
+    snapshotId: s.snapshotId,
+    type: s.type,
+    assetId: s.assetId,
+    amount: s.amount,
+    createdAt: s.createdAt,
+    opponentId: s.opponentId,
+    traceId: s.traceId,
+    transactionHash: s.transactionHash,
+    sender: s.sender,
+    receiver: s.receiver,
+    memo: s.memo,
+    confirmations: s.confirmations,
+  );
 
   @JsonKey(name: 'snapshot_id')
   final String snapshotId;

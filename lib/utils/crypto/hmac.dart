@@ -18,7 +18,7 @@ Uint8List calculateHMac(Uint8List key, Uint8List data) {
 }
 
 abstract class HMacCalculator {
-  factory HMacCalculator(Uint8List key) {
+  factory(Uint8List key) {
     if (kPlatformIsDarwin) {
       return _HMacCalculatorCommonCrypto(key);
     }
@@ -29,16 +29,13 @@ abstract class HMacCalculator {
   }
 
   @visibleForTesting
-  factory HMacCalculator.commonCrypto(Uint8List key) =>
-      _HMacCalculatorCommonCrypto(key);
+  factory commonCrypto(Uint8List key) => _HMacCalculatorCommonCrypto(key);
 
   @visibleForTesting
-  factory HMacCalculator.pointyCastle(Uint8List key) =>
-      _HMacCalculatorPointyCastleImpl(key);
+  factory pointyCastle(Uint8List key) => _HMacCalculatorPointyCastleImpl(key);
 
   @visibleForTesting
-  factory HMacCalculator.webCrypto(Uint8List key) =>
-      _HMacCalculatorWebCrypto(key);
+  factory webCrypto(Uint8List key) => _HMacCalculatorWebCrypto(key);
 
   void addBytes(Uint8List data);
 
@@ -46,8 +43,7 @@ abstract class HMacCalculator {
 }
 
 class _HMacCalculatorPointyCastleImpl implements HMacCalculator {
-  _HMacCalculatorPointyCastleImpl(this._hMacKey)
-    : _hmac = HMac(SHA256Digest(), 64) {
+  new(this._hMacKey) : _hmac = HMac(SHA256Digest(), 64) {
     _hmac.init(KeyParameter(_hMacKey));
   }
 
@@ -68,7 +64,7 @@ class _HMacCalculatorPointyCastleImpl implements HMacCalculator {
 }
 
 class _HMacCalculatorCommonCrypto implements HMacCalculator {
-  _HMacCalculatorCommonCrypto(Uint8List key) : _hmac = HMacSha256(key);
+  new(Uint8List key) : _hmac = HMacSha256(key);
 
   final HMacSha256 _hmac;
   var _isDisposed = false;
@@ -94,7 +90,7 @@ class _HMacCalculatorCommonCrypto implements HMacCalculator {
 }
 
 class _HMacCalculatorWebCrypto implements HMacCalculator {
-  _HMacCalculatorWebCrypto(Uint8List key) {
+  new(Uint8List key) {
     _ctx = ssl.HMAC_CTX_new();
     final keyPtr = key.toNative();
     try {

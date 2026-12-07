@@ -7,7 +7,7 @@ import '../utils/extension/extension.dart';
 import 'high_light_text.dart';
 
 class MoreExtendedText extends HookConsumerWidget {
-  const MoreExtendedText(this.text, {super.key, this.style});
+  const new(this.text, {super.key, this.style});
 
   final String text;
   final TextStyle? style;
@@ -20,7 +20,7 @@ class MoreExtendedText extends HookConsumerWidget {
 }
 
 class _MoreExtendedText extends HookConsumerWidget {
-  const _MoreExtendedText(this.text, {required this.constraints, this.style});
+  const new(this.text, {required this.constraints, this.style});
 
   final String text;
   final TextStyle? style;

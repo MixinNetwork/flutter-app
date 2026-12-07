@@ -12,7 +12,7 @@ part 'blaze_message.g.dart';
 
 @JsonSerializable()
 class BlazeMessage {
-  BlazeMessage({
+  new({
     required this.id,
     required this.action,
     this.data,
@@ -20,8 +20,7 @@ class BlazeMessage {
     this.error,
   });
 
-  factory BlazeMessage.fromJson(Map<String, dynamic> json) =>
-      _$BlazeMessageFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$BlazeMessageFromJson(json);
 
   @JsonKey(name: 'id')
   String id;

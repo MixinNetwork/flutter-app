@@ -16,7 +16,7 @@ import '../message.dart';
 import '../message_style.dart';
 
 class PinMessageWidget extends HookConsumerWidget {
-  const PinMessageWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

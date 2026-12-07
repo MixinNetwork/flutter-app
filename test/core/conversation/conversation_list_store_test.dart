@@ -120,9 +120,8 @@ void main() {
         .where((event) => event is ConversationListDelta)
         .cast<ConversationListDelta>()
         .first;
-    await (database.update(database.conversations)..where(
-          (row) => row.conversationId.isIn(['one', 'two']),
-        ))
+    await (database.update(database.conversations)
+          ..where((row) => row.conversationId.isIn(['one', 'two'])))
         .write(const ConversationsCompanion(draft: Value('draft')));
     DataBaseEventBus.instance.updateConversations(['one', 'two']);
 
@@ -142,16 +141,8 @@ void main() {
     await database.batch((batch) {
       batch
         ..insertAll(database.users, [
-          const User(
-            userId: 'me',
-            identityNumber: '1',
-            fullName: 'Me',
-          ),
-          const User(
-            userId: 'sender',
-            identityNumber: '2',
-            fullName: 'Sender',
-          ),
+          const User(userId: 'me', identityNumber: '1', fullName: 'Me'),
+          const User(userId: 'sender', identityNumber: '2', fullName: 'Sender'),
         ])
         ..insert(
           database.conversations,
@@ -204,11 +195,7 @@ void main() {
       batch
         ..insertAll(database.users, [
           const User(userId: 'me', identityNumber: '1', fullName: 'Me'),
-          const User(
-            userId: 'sender',
-            identityNumber: '2',
-            fullName: 'Sender',
-          ),
+          const User(userId: 'sender', identityNumber: '2', fullName: 'Sender'),
         ])
         ..insert(
           database.conversations,
@@ -270,11 +257,7 @@ void main() {
       batch
         ..insert(
           database.users,
-          const User(
-            userId: 'owner',
-            identityNumber: '1',
-            fullName: 'Owner',
-          ),
+          const User(userId: 'owner', identityNumber: '1', fullName: 'Owner'),
         )
         ..insert(
           database.conversations,
@@ -326,11 +309,7 @@ void main() {
       batch
         ..insert(
           database.users,
-          const User(
-            userId: 'owner',
-            identityNumber: '1',
-            fullName: 'Owner',
-          ),
+          const User(userId: 'owner', identityNumber: '1', fullName: 'Owner'),
         )
         ..insert(
           database.conversations,
@@ -452,9 +431,7 @@ void main() {
       currentUserId: 'me',
     );
 
-    final message = await database.messageDao.findMessageByMessageId(
-      'message',
-    );
+    final message = await database.messageDao.findMessageByMessageId('message');
     expect(message?.category, 'MESSAGE_RECALL');
     expect(message?.status, MessageStatus.delivered);
     expect(message?.participantId, 'owner');
@@ -480,11 +457,7 @@ void main() {
       batch
         ..insert(
           database.users,
-          const User(
-            userId: 'owner',
-            identityNumber: '1',
-            fullName: 'Before',
-          ),
+          const User(userId: 'owner', identityNumber: '1', fullName: 'Before'),
         )
         ..insert(
           database.conversations,
@@ -505,11 +478,7 @@ void main() {
         .first
         .timeout(const Duration(milliseconds: 200));
     await database.userDao.insert(
-      const User(
-        userId: 'owner',
-        identityNumber: '1',
-        fullName: 'After',
-      ),
+      const User(userId: 'owner', identityNumber: '1', fullName: 'After'),
     );
     await deltaFuture;
 
@@ -544,11 +513,7 @@ void main() {
         .first
         .timeout(const Duration(milliseconds: 200));
     await database.userDao.insert(
-      const User(
-        userId: 'owner',
-        identityNumber: '1',
-        fullName: 'Owner',
-      ),
+      const User(userId: 'owner', identityNumber: '1', fullName: 'Owner'),
     );
     await deltaFuture;
 
@@ -568,11 +533,7 @@ void main() {
       batch
         ..insert(
           database.users,
-          const User(
-            userId: 'owner',
-            identityNumber: '1',
-            fullName: 'Owner',
-          ),
+          const User(userId: 'owner', identityNumber: '1', fullName: 'Owner'),
         )
         ..insert(
           database.conversations,
@@ -605,9 +566,8 @@ void main() {
         .instance
         .updateMessageMentionStream
         .where(
-          (events) => events.any(
-            (event) => event.conversationId == 'conversation',
-          ),
+          (events) =>
+              events.any((event) => event.conversationId == 'conversation'),
         )
         .first
         .timeout(const Duration(milliseconds: 200));

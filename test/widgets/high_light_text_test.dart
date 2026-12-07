@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 var _matchCount = 0;
 
 class _CountingMatcher extends TextMatcher with Equatable {
-  _CountingMatcher()
+  new()
     : super.textRangesFromText(
         textRangesFromText: (text) {
           _matchCount++;
@@ -114,9 +114,7 @@ void main() {
 
   test('EmojiTextMatcher sets the emoji font only on text-style emoji', () {
     final spans = TextMatcher.applyTextMatchers(
-      [
-        const TextSpan(text: 'a😀b❤️‍🔥c'),
-      ],
+      [const TextSpan(text: 'a😀b❤️‍🔥c')],
       [EmojiTextMatcher()],
     ).toList();
     final styled = <String>[];
@@ -150,54 +148,46 @@ void main() {
     }
   });
 
-  test(
-    'darwin link ranges match NSDataDetector where a link can be',
-    () {
-      final detector = DataDetector(NSTextCheckingType.NSTextCheckingTypeLink);
-      for (final text in [
-        '收到',
-        '今天下午三点在会议室讨论一下新版本的发布计划。',
-        'example。com 例子。中国 example．com',
-        'see https://mixin.one/blog and a@b.com',
-        'tel:123 skype:foo news:comp.lang file:///tmp mixin://users/1',
-        'http：//a.com 时间 10:30',
-        'localhost www wwwexample a@b',
-      ]) {
-        expect(
-          darwinLinkRanges(text),
-          mayContainUrl(text)
-              ? detector.matchesInString(text).map((e) => e.range).toList()
-              : isEmpty,
-          reason: text,
-        );
-      }
-    },
-    skip: !Platform.isMacOS,
-  );
+  test('darwin link ranges match NSDataDetector where a link can be', () {
+    final detector = DataDetector(NSTextCheckingType.NSTextCheckingTypeLink);
+    for (final text in [
+      '收到',
+      '今天下午三点在会议室讨论一下新版本的发布计划。',
+      'example。com 例子。中国 example．com',
+      'see https://mixin.one/blog and a@b.com',
+      'tel:123 skype:foo news:comp.lang file:///tmp mixin://users/1',
+      'http：//a.com 时间 10:30',
+      'localhost www wwwexample a@b',
+    ]) {
+      expect(
+        darwinLinkRanges(text),
+        mayContainUrl(text)
+            ? detector.matchesInString(text).map((e) => e.range).toList()
+            : isEmpty,
+        reason: text,
+      );
+    }
+  }, skip: !Platform.isMacOS);
 
-  test(
-    'prepareLinkRanges finds links in the background',
-    () async {
-      final body = List.filled(30, '今天下午三点讨论发布计划，').join();
-      final texts = [
-        for (var i = 0; i < 20; i++)
-          '$body see https://mixin.one/blog/$i for details.',
-      ];
-      expect(texts.any(linkRangesReady), isFalse);
+  test('prepareLinkRanges finds links in the background', () async {
+    final body = List.filled(30, '今天下午三点讨论发布计划，').join();
+    final texts = [
+      for (var i = 0; i < 20; i++)
+        '$body see https://mixin.one/blog/$i for details.',
+    ];
+    expect(texts.any(linkRangesReady), isFalse);
 
-      await prepareLinkRanges(texts);
+    await prepareLinkRanges(texts);
 
-      expect(texts.every(linkRangesReady), isTrue);
-      final detector = DataDetector(NSTextCheckingType.NSTextCheckingTypeLink);
-      for (final text in texts) {
-        expect(
-          darwinLinkRanges(text),
-          detector.matchesInString(text).map((e) => e.range).toList(),
-        );
-      }
-    },
-    skip: !Platform.isMacOS,
-  );
+    expect(texts.every(linkRangesReady), isTrue);
+    final detector = DataDetector(NSTextCheckingType.NSTextCheckingTypeLink);
+    for (final text in texts) {
+      expect(
+        darwinLinkRanges(text),
+        detector.matchesInString(text).map((e) => e.range).toList(),
+      );
+    }
+  }, skip: !Platform.isMacOS);
 
   test(
     'linkUrl gives a found link without a scheme the URL NSDataDetector finds',

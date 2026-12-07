@@ -7,7 +7,7 @@ part 'message_history_dao.g.dart';
 @DriftAccessor()
 class MessageHistoryDao extends DatabaseAccessor<MixinDatabase>
     with _$MessageHistoryDaoMixin {
-  MessageHistoryDao(super.db);
+  new(super.db);
 
   Future<int> insert(MessagesHistoryData messagesHistory) =>
       into(db.messagesHistory).insertOnConflictUpdate(messagesHistory);

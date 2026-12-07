@@ -50,7 +50,7 @@ import 'send_message_helper.dart';
 import 'show_pin_message_key_value.dart';
 
 class AccountServer {
-  AccountServer({
+  new({
     required this.multiAuthNotifier,
     required this.settingChangeNotifier,
     required this.database,
@@ -490,7 +490,7 @@ class AccountServer {
     int? width,
     int? height,
     bool defaultGifMimeType = true,
-  }) async => _sendMessageHelper.sendImageMessageByUrl(
+  }) async => await _sendMessageHelper.sendImageMessageByUrl(
     await _initConversation(conversationId, recipientId),
     userId,
     encryptCategory.toCategory(
@@ -515,7 +515,7 @@ class AccountServer {
     bool silent = false,
     bool compress = false,
     String? caption,
-  }) async => _sendMessageHelper.sendImageMessage(
+  }) async => await _sendMessageHelper.sendImageMessage(
     conversationId: await _initConversation(conversationId, recipientId),
     senderId: userId,
     file: file,
@@ -569,7 +569,7 @@ class AccountServer {
     String? conversationId,
     String? recipientId,
     String? quoteMessageId,
-  }) async => _sendMessageHelper.sendAudioMessage(
+  }) async => await _sendMessageHelper.sendAudioMessage(
     await _initConversation(conversationId, recipientId),
     userId,
     audio,
@@ -590,7 +590,7 @@ class AccountServer {
     String? recipientId,
     String? quoteMessageId,
     bool silent = false,
-  }) async => _sendMessageHelper.sendDataMessage(
+  }) async => await _sendMessageHelper.sendDataMessage(
     await _initConversation(conversationId, recipientId),
     userId,
     file,
@@ -609,7 +609,7 @@ class AccountServer {
     EncryptCategory encryptCategory, {
     String? conversationId,
     String? recipientId,
-  }) async => _sendMessageHelper.sendStickerMessage(
+  }) async => await _sendMessageHelper.sendStickerMessage(
     await _initConversation(conversationId, recipientId),
     userId,
     StickerMessage(stickerId, albumId, null),
@@ -632,7 +632,7 @@ class AccountServer {
         shareUserFullName ??
         (await database.userDao.userById(shareUserId).getSingleOrNull())
             ?.fullName;
-    return _sendMessageHelper.sendContactMessage(
+    return await _sendMessageHelper.sendContactMessage(
       await _initConversation(conversationId, recipientId),
       userId,
       ContactMessage(shareUserId),
@@ -668,7 +668,7 @@ class AccountServer {
     required AppCardData data,
     String? conversationId,
     String? recipientId,
-  }) async => _sendMessageHelper.sendAppCardMessage(
+  }) async => await _sendMessageHelper.sendAppCardMessage(
     await _initConversation(conversationId, recipientId),
     userId,
     json.encode(data.toJson()),
@@ -770,7 +770,7 @@ class AccountServer {
     EncryptCategory encryptCategory, {
     String? conversationId,
     String? recipientId,
-  }) async => _sendMessageHelper.forwardMessage(
+  }) async => await _sendMessageHelper.forwardMessage(
     await _initConversation(conversationId, recipientId),
     userId,
     forwardMessageId,
@@ -936,9 +936,8 @@ class AccountServer {
         now - AccountKeyValue.instance.refreshStickerLastTime < hours24) {
       return;
     }
-    return _refreshStickerInFlight ??= _refreshSticker(now).whenComplete(
-      () => _refreshStickerInFlight = null,
-    );
+    return await (_refreshStickerInFlight ??= _refreshSticker(now)
+        .whenComplete(() => _refreshStickerInFlight = null));
   }
 
   Future<void> _refreshSticker(int now) async {
@@ -1105,13 +1104,11 @@ class AccountServer {
     }
   }
 
-  Future<void> downloadAttachment(
-    String messageId, {
-    String? transcriptId,
-  }) async => attachmentUtil.downloadAttachment(
-    messageId: messageId,
-    transcriptId: transcriptId,
-  );
+  Future<void> downloadAttachment(String messageId, {String? transcriptId}) =>
+      attachmentUtil.downloadAttachment(
+        messageId: messageId,
+        transcriptId: transcriptId,
+      );
 
   Future<void> reUploadGiphyGif(db.MessageItem message) {
     assert(
@@ -1729,7 +1726,7 @@ class AccountServer {
         await checkAsset(assetId: assetId, force: true);
       }
     }
-    return database.assetDao.assetItem(assetId).getSingleOrNull();
+    return await database.assetDao.assetItem(assetId).getSingleOrNull();
   }
 
   Future<void> updateFiats() async {
@@ -1737,8 +1734,7 @@ class AccountServer {
     await database.fiatDao.insertAllSdkFiat(data.data);
   }
 
-  Future<db.App?> findOrSyncApp(String id) async =>
-      getAppAndCheckUser(id, null);
+  Future<db.App?> findOrSyncApp(String id) => getAppAndCheckUser(id, null);
 
   Future<db.App?> getAppAndCheckUser(String id, DateTime? updatedAt) async {
     final app = await database.appDao.findAppById(id);

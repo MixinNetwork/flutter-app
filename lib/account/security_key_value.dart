@@ -12,7 +12,7 @@ import '../utils/crypto_util.dart';
 import '../utils/hive_key_values.dart';
 
 class SecurityKeyValue extends HiveKeyValue {
-  SecurityKeyValue._() : super(_hiveSecurity);
+  new _() : super(_hiveSecurity);
 
   static SecurityKeyValue? _instance;
 
@@ -149,7 +149,7 @@ class SecurityKeyValue extends HiveKeyValue {
 }
 
 class _SecuritySession {
-  _SecuritySession(this.box);
+  new(this.box);
 
   final Box<dynamic> box;
   final _writeLock = Lock();

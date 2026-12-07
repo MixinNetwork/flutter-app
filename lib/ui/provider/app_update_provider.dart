@@ -18,11 +18,7 @@ import 'database_provider.dart';
 enum AppUpdateStatus { none, available, downloading, failed }
 
 class AppUpdateState {
-  const AppUpdateState(
-    this.status, {
-    this.progress = 0,
-    this.hasChannel = false,
-  });
+  const new(this.status, {this.progress = 0, this.hasChannel = false});
 
   static const none = AppUpdateState(AppUpdateStatus.none);
 
@@ -40,25 +36,25 @@ const _macChannel = MethodChannel('mixin_desktop/app_update');
 const storeUpdateChannel = MethodChannel('mixin_desktop/store_update');
 
 sealed class _UpdateChannel {
-  const _UpdateChannel();
+  const new();
 }
 
 final class _StoreChannel extends _UpdateChannel {
-  const _StoreChannel();
+  const new();
 }
 
 final class _MacChannel extends _UpdateChannel {
-  const _MacChannel(this.channel);
+  const new(this.channel);
   final MacUpdateChannel channel;
 }
 
 final class _SnapChannel extends _UpdateChannel {
-  const _SnapChannel(this.arch);
+  const new(this.arch);
   final String arch;
 }
 
 final class _PackageChannel extends _UpdateChannel {
-  const _PackageChannel(this.package, this.publicKey);
+  const new(this.package, this.publicKey);
   final String package;
   final List<int> publicKey;
 }
@@ -76,7 +72,7 @@ _UpdateChannel? _testChannel({
 }
 
 class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
-  AppUpdateNotifier(
+  new(
     this._ref, {
     @visibleForTesting bool? windows,
     @visibleForTesting Future<bool> Function(String url)? launchUrl,
@@ -93,7 +89,7 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
   /// channel) that does not check by itself and gets the network through [dio]
   /// and the in-app proxy from [proxy].
   @visibleForTesting
-  AppUpdateNotifier.test(
+  new test(
     this._ref, {
     required Dio Function() dio,
     String? package,
@@ -102,7 +98,7 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
     String? snapArch,
     ProxyConfig? Function()? proxy,
     Future<bool> Function(String url)? launchUrl,
-  }) : _channel = Future.value(
+  }) : _channel = Future.syncValue(
          _testChannel(
            mac: mac,
            snapArch: snapArch,
@@ -230,9 +226,8 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
         : null;
     if (package == null) return null;
 
-    final key = (await rootBundle.loadString(
-      'assets/update_ed25519.pub',
-    )).trim();
+    final key = (await rootBundle.loadString('assets/update_ed25519.pub'))
+        .trim();
     // The release key is not set up yet, so there is nothing to trust.
     if (key.isEmpty) return null;
     if (!await canInstallUpdate(package, environment, executable)) {
@@ -389,11 +384,10 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
   Future<bool> update({bool forced = false}) {
     if (_updateInFlight != null ||
         state.status == AppUpdateStatus.downloading) {
-      return Future.value(true);
+      return Future.syncValue(true);
     }
-    return _updateInFlight = _runUpdate(
-      forced: forced,
-    ).whenComplete(() => _updateInFlight = null);
+    return _updateInFlight = _runUpdate(forced: forced)
+        .whenComplete(() => _updateInFlight = null);
   }
 
   Future<bool> _runUpdate({required bool forced}) async {
@@ -403,19 +397,22 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
     switch (channel) {
       case _StoreChannel():
         if (state.status == AppUpdateStatus.none) {
-          return _launchWithFallback(microsoftStoreUrl, microsoftStoreWebUrl);
+          return await _launchWithFallback(
+            microsoftStoreUrl,
+            microsoftStoreWebUrl,
+          );
         }
         await _installStore();
         return true;
       case _MacChannel(channel: MacUpdateChannel.appStore):
-        return _tryLaunch(macAppStoreUrl);
+        return await _tryLaunch(macAppStoreUrl);
       case _MacChannel(channel: MacUpdateChannel.testFlight):
-        return _tryLaunch(macTestFlightUrl);
+        return await _tryLaunch(macTestFlightUrl);
       case _MacChannel(channel: MacUpdateChannel.dmg):
         await _installSparkle();
         return true;
       case _SnapChannel():
-        return _launchWithFallback(snapStoreUrl, snapStoreWebUrl);
+        return await _launchWithFallback(snapStoreUrl, snapStoreWebUrl);
       case _PackageChannel(:final publicKey):
         if (_item == null && forced) {
           await _check();

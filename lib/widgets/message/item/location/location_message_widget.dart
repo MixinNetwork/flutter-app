@@ -20,7 +20,7 @@ import '../../message_datetime_and_status.dart';
 import 'location_payload.dart';
 
 class LocationMessageWidget extends HookConsumerWidget {
-  const LocationMessageWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

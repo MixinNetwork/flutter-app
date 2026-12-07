@@ -41,7 +41,7 @@ import 'slide_page.dart';
 final _conversationPageKey = GlobalKey();
 
 class HomePage extends HookConsumerWidget {
-  const HomePage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -91,7 +91,7 @@ class HomePage extends HookConsumerWidget {
 }
 
 class _RequiredUpdateWidget extends HookWidget {
-  const _RequiredUpdateWidget();
+  const new();
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +131,7 @@ class _RequiredUpdateWidget extends HookWidget {
 }
 
 class _LocalTimeError extends StatelessWidget {
-  const _LocalTimeError();
+  const new();
 
   @override
   Widget build(BuildContext context) => HookBuilder(
@@ -171,7 +171,7 @@ class _LocalTimeError extends StatelessWidget {
 }
 
 class _SetupNameWidget extends HookConsumerWidget {
-  const _SetupNameWidget();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -218,7 +218,7 @@ class _SetupNameWidget extends HookConsumerWidget {
 }
 
 class _HomePage extends HookConsumerWidget {
-  const _HomePage({required this.constraints});
+  const new({required this.constraints});
 
   final BoxConstraints constraints;
 
@@ -350,7 +350,7 @@ class _HomePage extends HookConsumerWidget {
 }
 
 class _CenterPage extends HookConsumerWidget {
-  const _CenterPage();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

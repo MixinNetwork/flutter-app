@@ -234,9 +234,7 @@ void main() {
 
   testWidgets(
     'the chat search keyword takes precedence over a global keyword',
-    (
-      tester,
-    ) async {
+    (tester) async {
       tester.view
         ..physicalSize = const Size(1000, 800)
         ..devicePixelRatio = 1;

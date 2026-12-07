@@ -23,7 +23,7 @@ import 'chat_scroll_coordinator.dart';
 import 'message_jump.dart';
 
 class JumpCurrentButton extends HookConsumerWidget {
-  const JumpCurrentButton({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -82,7 +82,7 @@ class JumpCurrentButton extends HookConsumerWidget {
 }
 
 class JumpMentionButton extends HookConsumerWidget {
-  const JumpMentionButton({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

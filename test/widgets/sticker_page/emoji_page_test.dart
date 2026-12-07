@@ -91,9 +91,8 @@ void main() {
     );
     expect(
       svg.cache.evict(
-        const SvgAssetLoader(
-          Resources.assetsImagesGifStickerSvg,
-        ).cacheKey(null),
+        const SvgAssetLoader(Resources.assetsImagesGifStickerSvg)
+            .cacheKey(null),
       ),
       isTrue,
     );

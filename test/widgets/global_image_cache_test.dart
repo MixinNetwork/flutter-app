@@ -381,7 +381,7 @@ void main() {
 }
 
 class _ImageFetcher {
-  _ImageFetcher(this._responses);
+  new(this._responses);
 
   final List<_ResponseData> _responses;
   final headers = <Map<String, String>>[];
@@ -410,7 +410,7 @@ class _ImageFetcher {
 }
 
 class _ResponseData {
-  const _ResponseData(
+  const new(
     this.bytes, {
     required this.maxAge,
     this.eTag,

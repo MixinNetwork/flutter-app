@@ -6,7 +6,7 @@ part 'action_card_data.g.dart';
 
 @JsonSerializable()
 class AppCardData {
-  const AppCardData(
+  const new(
     this.appId,
     this.iconUrl,
     this.title,
@@ -19,8 +19,7 @@ class AppCardData {
     this.cover,
   );
 
-  factory AppCardData.fromJson(Map<String, dynamic> json) =>
-      _$AppCardDataFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$AppCardDataFromJson(json);
 
   @JsonKey(name: 'app_id')
   final String? appId;
@@ -69,7 +68,7 @@ class AppCardData {
 
 @JsonSerializable()
 class Cover {
-  const Cover({
+  const new({
     required this.url,
     required this.thumbnail,
     required this.mimeType,
@@ -77,7 +76,7 @@ class Cover {
     required this.height,
   });
 
-  factory Cover.fromJson(Map<String, dynamic> json) => _$CoverFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$CoverFromJson(json);
 
   final String url;
   final String? thumbnail;

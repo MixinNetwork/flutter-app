@@ -68,9 +68,8 @@ void main() {
       Directory(parent).createSync(recursive: true);
       Link(p.join(parent, 'escape')).createSync(directory.path);
       expect(resolve('escape/outside.jpg'), isEmpty);
-      Link(p.join(parent, 'photo-link.jpg')).createSync(
-        p.join(directory.path, 'not-created.jpg'),
-      );
+      Link(p.join(parent, 'photo-link.jpg'))
+          .createSync(p.join(directory.path, 'not-created.jpg'));
       expect(resolve('photo-link.jpg'), isEmpty);
       expect(File(p.join(directory.path, 'outside.jpg')).existsSync(), isFalse);
     }
@@ -159,15 +158,13 @@ void main() {
         );
         await finished.future.timeout(const Duration(seconds: 10));
         expect(
-          File(
-            p.join(attachments.getImagesPath('conversation'), 'valid.jpg'),
-          ).readAsStringSync(),
+          File(p.join(attachments.getImagesPath('conversation'), 'valid.jpg'))
+              .readAsStringSync(),
           'attachment',
         );
         expect(
-          File(
-            p.join(attachments.transcriptPath, 'valid.jpg'),
-          ).readAsStringSync(),
+          File(p.join(attachments.transcriptPath, 'valid.jpg'))
+              .readAsStringSync(),
           'attachment',
         );
         expect(

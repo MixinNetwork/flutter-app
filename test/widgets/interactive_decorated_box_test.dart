@@ -63,9 +63,7 @@ void main() {
           child: InteractiveDecoratedBox(
             onTap: () => taps++,
             behavior: HitTestBehavior.deferToChild,
-            child: const IgnorePointer(
-              child: SizedBox(width: 100, height: 20),
-            ),
+            child: const IgnorePointer(child: SizedBox(width: 100, height: 20)),
           ),
         ),
       ),

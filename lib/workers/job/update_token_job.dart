@@ -10,7 +10,7 @@ import '../../db/mixin_database.dart';
 import '../job_queue.dart';
 
 class UpdateTokenJob extends JobQueue<Job, List<Job>> {
-  UpdateTokenJob({required super.database, required this.client});
+  new({required super.database, required this.client});
 
   final Client client;
 
@@ -47,9 +47,8 @@ class UpdateTokenJob extends JobQueue<Job, List<Job>> {
     final tokenIds = await Future.wait<String?>(
       jobs.map((job) async {
         try {
-          final token = (await client.tokenApi.getAssetById(
-            job.blazeMessage!,
-          )).data;
+          final token = (await client.tokenApi.getAssetById(job.blazeMessage!))
+              .data;
 
           final chain = (await client.assetApi.getChain(token.chainId)).data;
 

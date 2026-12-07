@@ -34,10 +34,7 @@ class _MessageController implements MessageController {
 }
 
 class _MessageJumpHarness extends StatelessWidget {
-  const _MessageJumpHarness({
-    required this.chatSideNotifier,
-    required this.timeline,
-  });
+  const new({required this.chatSideNotifier, required this.timeline});
 
   final ChatSideNotifier chatSideNotifier;
   final ChatTimelineLocation timeline;

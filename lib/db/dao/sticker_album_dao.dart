@@ -26,7 +26,7 @@ extension StickerAlbumsCompanionExtension on sdk.StickerAlbum {
 @DriftAccessor(include: {'../moor/dao/sticker_album.drift'})
 class StickerAlbumDao extends DatabaseAccessor<MixinDatabase>
     with _$StickerAlbumDaoMixin {
-  StickerAlbumDao(super.db);
+  new(super.db);
 
   Future<int> insert(StickerAlbumsCompanion stickerAlbum) =>
       into(db.stickerAlbums).insertOnConflictUpdate(stickerAlbum).then((value) {

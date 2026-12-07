@@ -13,11 +13,7 @@ import '../shared_media_page.dart';
 import 'shared_media_list.dart';
 
 class PostPage extends HookConsumerWidget {
-  const PostPage({
-    required this.maxHeight,
-    required this.conversationId,
-    super.key,
-  });
+  const new({required this.maxHeight, required this.conversationId, super.key});
 
   final double maxHeight;
   final String conversationId;
@@ -30,10 +26,7 @@ class PostPage extends HookConsumerWidget {
     return SharedMediaList(
       conversationId: conversationId,
       pageSize: size,
-      categories: const {
-        MessageCategory.plainPost,
-        MessageCategory.signalPost,
-      },
+      categories: const {MessageCategory.plainPost, MessageCategory.signalPost},
       emptyAsset: Resources.assetsImagesEmptyFileSvg,
       emptyText: context.l10n.noPosts,
       // The posts parse in the load balancer before their items build.
@@ -57,7 +50,7 @@ class PostPage extends HookConsumerWidget {
 }
 
 class _Item extends StatelessWidget {
-  const _Item({required this.message});
+  const new({required this.message});
 
   final MessageItem message;
 

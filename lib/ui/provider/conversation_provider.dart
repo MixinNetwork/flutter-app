@@ -20,7 +20,7 @@ import 'chat_navigation_intent_provider.dart';
 import 'major_navigation_provider.dart';
 
 class ConversationState extends Equatable {
-  const ConversationState({
+  const new({
     required this.conversationId,
     required this.refreshKey,
     this.userId,
@@ -132,7 +132,7 @@ EncryptCategory _getEncryptCategory(App? app) {
 class ConversationStateNotifier
     extends DistinctStateNotifier<ConversationState?>
     with SubscriberMixin {
-  ConversationStateNotifier({
+  new({
     required this._accountServer,
     required this._majorNavigationNotifier,
     required this._chatNavigationIntentNotifier,
@@ -250,7 +250,7 @@ class ConversationStateNotifier
 
 class _LastConversationNotifier
     extends DistinctStateNotifier<ConversationState?> {
-  _LastConversationNotifier(super.state);
+  new(super.state);
 
   set _state(ConversationState? value) => super.state = value;
 }

@@ -8,8 +8,7 @@ import 'base_migration_job.dart';
 const _kQueryMax = 100;
 
 class CleanupQuoteContentJob extends BaseMigrationJob {
-  CleanupQuoteContentJob({required super.database})
-    : super(action: kCleanupQuoteContent);
+  new({required super.database}) : super(action: kCleanupQuoteContent);
 
   @override
   Future<void> migration(Job job) async {

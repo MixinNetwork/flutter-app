@@ -21,7 +21,7 @@ import '../home/notifier/chat_side_notifier.dart';
 import '../provider/setting_provider.dart';
 
 class AppearancePage extends StatelessWidget {
-  const AppearancePage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -32,7 +32,7 @@ class AppearancePage extends StatelessWidget {
 }
 
 class _Body extends HookConsumerWidget {
-  const _Body();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SingleChildScrollView(
@@ -98,7 +98,7 @@ class _Body extends HookConsumerWidget {
 }
 
 class _MessageAvatarSetting extends HookConsumerWidget {
-  const _MessageAvatarSetting();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -159,7 +159,7 @@ class _MessageAvatarSetting extends HookConsumerWidget {
 }
 
 class _ChatTextSizeSetting extends HookConsumerWidget {
-  const _ChatTextSizeSetting();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -245,7 +245,7 @@ MessageItem _buildFakeTextMessage(String content) {
 }
 
 class _ChatTextSizePreview extends HookConsumerWidget {
-  const _ChatTextSizePreview();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -259,10 +259,9 @@ class _ChatTextSizePreview extends HookConsumerWidget {
           SearchConversationKeywordNotifier(chatSideNotifier: chatSideNotifier),
       [chatSideNotifier],
     );
-    useEffect(
-      () => searchConversationKeywordNotifier.dispose,
-      [searchConversationKeywordNotifier],
-    );
+    useEffect(() => searchConversationKeywordNotifier.dispose, [
+      searchConversationKeywordNotifier,
+    ]);
     final hiddenDateTime = useMemoized(() => ValueNotifier<DateTime?>(null));
     useEffect(() => hiddenDateTime.dispose, [hiddenDateTime]);
 

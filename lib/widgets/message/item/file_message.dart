@@ -24,7 +24,7 @@ import 'post_message.dart';
 import 'transcript_message.dart';
 
 class FileMessage extends HookConsumerWidget {
-  const FileMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => const MessageBubble(
@@ -34,7 +34,7 @@ class FileMessage extends HookConsumerWidget {
 }
 
 class MessageFile extends HookConsumerWidget {
-  const MessageFile({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -154,9 +154,7 @@ class MessageFile extends HookConsumerWidget {
                       ? const StatusUpload()
                       : const StatusDownload();
                 case MediaStatus.pending:
-                  return StatusPending(
-                    transcriptId: transcriptId,
-                  );
+                  return StatusPending(transcriptId: transcriptId);
                 case MediaStatus.expired:
                   return const StatusWarning();
                 case null:

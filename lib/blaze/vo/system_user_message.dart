@@ -6,9 +6,9 @@ part 'system_user_message.g.dart';
 
 @JsonSerializable()
 class SystemUserMessage {
-  SystemUserMessage(this.action, this.userId);
+  new(this.action, this.userId);
 
-  factory SystemUserMessage.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$SystemUserMessageFromJson(json);
 
   @JsonKey(name: 'action')

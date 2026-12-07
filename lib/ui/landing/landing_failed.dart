@@ -19,7 +19,7 @@ const _kSqliteNotADb = 26;
 const _kSqliteIOErr = 10;
 
 class DatabaseOpenFailedPage extends StatelessWidget {
-  const DatabaseOpenFailedPage({required this.error, super.key});
+  const new({required this.error, super.key});
 
   final SqliteException error;
 
@@ -63,7 +63,7 @@ class DatabaseOpenFailedPage extends StatelessWidget {
 }
 
 class _RecreateDatabaseButton extends HookConsumerWidget {
-  const _RecreateDatabaseButton();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => TextButton(
@@ -115,7 +115,7 @@ class _RecreateDatabaseButton extends HookConsumerWidget {
 }
 
 class _Button extends StatelessWidget {
-  const _Button({required this.text, required this.onTap});
+  const new({required this.text, required this.onTap});
 
   final String text;
   final VoidCallback onTap;
@@ -132,7 +132,7 @@ class _Button extends StatelessWidget {
 }
 
 class LandingFailedPage extends StatelessWidget {
-  const LandingFailedPage({
+  const new({
     required this.message,
     required this.actions,
     required this.title,

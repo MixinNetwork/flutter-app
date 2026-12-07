@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 class Disable extends StatelessWidget {
-  const Disable({required this.child, super.key, this.disable = true});
+  const new({required this.child, super.key, this.disable = true});
 
   final bool disable;
   final Widget child;

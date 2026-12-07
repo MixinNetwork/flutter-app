@@ -8,7 +8,7 @@ typedef OnSelection = void Function(String char);
 
 /// Custom render for vertical A_Z list.
 class AZSelection extends SingleChildRenderObjectWidget {
-  const AZSelection({super.key, this.onSelection, this.textStyle});
+  const new({super.key, this.onSelection, this.textStyle});
 
   final OnSelection? onSelection;
   final TextStyle? textStyle;

@@ -17,7 +17,7 @@ class _Blink implements BlinkNotifier {
 }
 
 class _Messages implements MessageController {
-  _Messages(this.onLoad);
+  new(this.onLoad);
   final void Function(String) onLoad;
   @override
   MessageState get state => MessageState();

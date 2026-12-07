@@ -10,7 +10,7 @@ import '../utils/extension/extension.dart';
 import 'interactive_decorated_box.dart';
 
 class CellGroup extends StatelessWidget {
-  const CellGroup({
+  const new({
     required this.child,
     super.key,
     this.borderRadius = const BorderRadius.all(Radius.circular(8)),
@@ -41,7 +41,7 @@ class CellGroup extends StatelessWidget {
 }
 
 class _CellItemStyle extends InheritedWidget {
-  const _CellItemStyle({required super.child, required this.backgroundColor});
+  const new({required super.child, required this.backgroundColor});
 
   final Color backgroundColor;
 
@@ -57,7 +57,7 @@ class _CellItemStyle extends InheritedWidget {
 }
 
 class CellItem extends HookConsumerWidget {
-  const CellItem({
+  const new({
     required this.title,
     super.key,
     this.leading,
@@ -129,7 +129,7 @@ class CellItem extends HookConsumerWidget {
 }
 
 class Arrow extends StatelessWidget {
-  const Arrow({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => SvgPicture.asset(

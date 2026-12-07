@@ -13,10 +13,7 @@ void main() {
             size: const Size(200, 40),
             painter: BubblePainter(
               color: Colors.white,
-              clipper: BubbleClipper(
-                currentUser: currentUser,
-                showNip: true,
-              ),
+              clipper: BubbleClipper(currentUser: currentUser, showNip: true),
             ),
           ),
         ),
@@ -28,10 +25,7 @@ void main() {
           ..something((method, arguments) => method == #drawVertices)
           ..path(),
       );
-      expect(
-        find.byType(CustomPaint),
-        isNot(paints..shadow()),
-      );
+      expect(find.byType(CustomPaint), isNot(paints..shadow()));
     }
   });
 

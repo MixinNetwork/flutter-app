@@ -8,10 +8,7 @@ import '../extension/extension.dart';
 import '../logger.dart';
 
 class MessageMedia {
-  const MessageMedia(
-    this.messageItem, {
-    required this.convertMessageAbsolutePath,
-  });
+  const new(this.messageItem, {required this.convertMessageAbsolutePath});
 
   final MessageItem messageItem;
   final String Function(MessageItem) convertMessageAbsolutePath;

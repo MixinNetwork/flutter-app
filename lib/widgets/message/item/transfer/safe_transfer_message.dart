@@ -39,7 +39,7 @@ String parseSafeSnapshotMemo(String? raw) {
 }
 
 class SafeTransferMessage extends HookConsumerWidget {
-  const SafeTransferMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -143,7 +143,7 @@ class SafeTransferMessage extends HookConsumerWidget {
 }
 
 class _SnapshotLayout extends StatelessWidget {
-  const _SnapshotLayout({
+  const new({
     required this.assetSymbol,
     required this.memo,
     this.assetIcon,

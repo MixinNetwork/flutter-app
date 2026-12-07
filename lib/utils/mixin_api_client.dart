@@ -30,14 +30,14 @@ Future<String> _getUserAgent() {
 }
 
 class ApiUpgradeRequiredException implements Exception {
-  const ApiUpgradeRequiredException();
+  const new();
 
   @override
   String toString() => 'API upgrade required';
 }
 
 class ApiUpgradeGate {
-  ApiUpgradeGate({this._onRequired});
+  new({this._onRequired});
 
   final void Function()? _onRequired;
   bool _required = false;

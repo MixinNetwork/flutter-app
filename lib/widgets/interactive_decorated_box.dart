@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 enum InteractiveStatus { interactive, hovering, tapDowning }
 
 class InteractiveBuilder extends StatefulWidget {
-  const InteractiveBuilder({
+  const new({
     required this.builder,
     super.key,
     this.child,
@@ -109,7 +109,7 @@ class _InteractiveBuilderState extends State<InteractiveBuilder> {
 }
 
 class InteractiveDecoratedBox extends StatelessWidget {
-  const InteractiveDecoratedBox({
+  const new({
     required this.child,
     super.key,
     this._decoration,
@@ -129,7 +129,7 @@ class InteractiveDecoratedBox extends StatelessWidget {
     this.behavior = HitTestBehavior.opaque,
   });
 
-  InteractiveDecoratedBox.color({
+  new color({
     required this.child,
     super.key,
     BoxDecoration? decoration,
@@ -187,13 +187,8 @@ class InteractiveDecoratedBox extends StatelessWidget {
     onHover: onHover,
     cursor: cursor,
     behavior: behavior,
-    builder:
-        (
-          context,
-          status,
-          lastStatus,
-          child,
-        ) => hoveringDecoration == null && tapDowningDecoration == null
+    builder: (context, status, lastStatus, child) =>
+        hoveringDecoration == null && tapDowningDecoration == null
         // Without a state decoration nothing animates, so skip the
         // animation controller that each TweenAnimationBuilder creates. An
         // empty decoration still takes hits, for a child under IgnorePointer
@@ -235,7 +230,7 @@ class InteractiveDecoratedBox extends StatelessWidget {
 }
 
 class MouseRegionIgnoreTouch extends StatelessWidget {
-  const MouseRegionIgnoreTouch({
+  const new({
     super.key,
     this.onEnter,
     this.onExit,

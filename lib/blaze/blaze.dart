@@ -46,7 +46,7 @@ enum ConnectedState {
 }
 
 class Blaze {
-  Blaze(
+  new(
     this.userId,
     this.sessionId,
     this.privateKey,
@@ -534,7 +534,7 @@ class Blaze {
     final transaction = WebSocketTransaction<BlazeMessage>(blazeMessage.id);
     transactions[blazeMessage.id] = transaction;
     d('sendMessage transactions size: ${transactions.length}');
-    return transaction.run(
+    return await transaction.run(
       () => channel?.sink.add(
         const GZipEncoder().encode(
           Uint8List.fromList(jsonEncode(blazeMessage).codeUnits),
@@ -689,7 +689,7 @@ BlazeMessage _parseBlazeMessageInternal(List<int> message) {
 }
 
 class WebSocketTransaction<T> {
-  WebSocketTransaction(this.tid);
+  new(this.tid);
 
   final String tid;
 

@@ -7,7 +7,7 @@ import '../utils/extension/extension.dart';
 import 'media_image_pipeline.dart';
 
 class MixinImage extends StatelessWidget {
-  const MixinImage({
+  const new({
     required this.image,
     super.key,
     this.placeholder,
@@ -19,7 +19,7 @@ class MixinImage extends StatelessWidget {
     this.gaplessPlayback = false,
   });
 
-  MixinImage.network(
+  new network(
     String url, {
     super.key,
     this.placeholder,
@@ -31,7 +31,7 @@ class MixinImage extends StatelessWidget {
   }) : gaplessPlayback = false,
        image = NetworkImage(url);
 
-  MixinImage.file(
+  new file(
     File file, {
     super.key,
     this.placeholder,
@@ -43,7 +43,7 @@ class MixinImage extends StatelessWidget {
   }) : gaplessPlayback = false,
        image = FileImage(file);
 
-  MixinImage.asset(
+  new asset(
     String assetName, {
     super.key,
     this.placeholder,
@@ -55,7 +55,7 @@ class MixinImage extends StatelessWidget {
   }) : gaplessPlayback = false,
        image = AssetImage(assetName);
 
-  MixinImage.memory(
+  new memory(
     Uint8List bytes, {
     super.key,
     this.placeholder,

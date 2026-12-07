@@ -29,9 +29,7 @@ Uint8List? _readRawSmbios() {
       .lookupFunction<
         Uint32 Function(Uint32, Uint32, Pointer<Uint8>, Uint32),
         int Function(int, int, Pointer<Uint8>, int)
-      >(
-        'GetSystemFirmwareTable',
-      );
+      >('GetSystemFirmwareTable');
   final size = getSystemFirmwareTable(_rsmbProvider, 0, nullptr, 0);
   if (size == 0) return null;
 
@@ -91,9 +89,7 @@ String? parseSmbiosSystemModel(Uint8List raw) {
   // RawSMBIOSData: 4 bytes of version info, a 4-byte length, then the table.
   const headerLength = 8;
   if (raw.length < headerLength) return null;
-  final tableLength = ByteData.sublistView(
-    raw,
-  ).getUint32(4, Endian.little);
+  final tableLength = ByteData.sublistView(raw).getUint32(4, Endian.little);
   final end = math.min(headerLength + tableLength, raw.length);
 
   var offset = headerLength;

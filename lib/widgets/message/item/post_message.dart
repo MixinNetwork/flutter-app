@@ -24,7 +24,7 @@ const _decoration = BoxDecoration(
 );
 
 class PostMessage extends HookConsumerWidget {
-  const PostMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -52,7 +52,7 @@ class PostMessage extends HookConsumerWidget {
 }
 
 class MessagePost extends StatelessWidget {
-  const MessagePost({
+  const new({
     required this.showStatus,
     required this.content,
     super.key,
@@ -91,9 +91,8 @@ class MessagePost extends StatelessWidget {
                   maxHeight: 400,
                 ),
                 child: ScrollConfiguration(
-                  behavior: ScrollConfiguration.of(
-                    context,
-                  ).copyWith(scrollbars: false),
+                  behavior: ScrollConfiguration.of(context)
+                      .copyWith(scrollbars: false),
                   child: SingleChildScrollView(
                     physics: const NeverScrollableScrollPhysics(),
                     child: MarkdownColumn(
@@ -125,7 +124,7 @@ class MessagePost extends StatelessWidget {
 }
 
 class PostDetailIcon extends StatelessWidget {
-  const PostDetailIcon({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -141,7 +140,7 @@ class PostDetailIcon extends StatelessWidget {
 }
 
 class PostPreview extends StatelessWidget {
-  const PostPreview({required this.content, this.cacheKey, super.key});
+  const new({required this.content, this.cacheKey, super.key});
 
   static Future<void> push(
     BuildContext context, {
@@ -153,24 +152,19 @@ class PostPreview extends StatelessWidget {
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     requestFocus: true,
-    pageBuilder:
-        (
-          buildContext,
-          animation,
-          secondaryAnimation,
-        ) =>
-            InheritedTheme.capture(
-              from: context,
-              to: Navigator.of(context, rootNavigator: true).context,
-            ).wrap(
-              PostPreview(
-                content: content ?? message.content ?? '',
-                cacheKey: buildMarkdownCacheKey(
-                  namespace: content == null ? 'post-preview' : 'file-preview',
-                  id: message.messageId,
-                ),
-              ),
+    pageBuilder: (buildContext, animation, secondaryAnimation) =>
+        InheritedTheme.capture(
+          from: context,
+          to: Navigator.of(context, rootNavigator: true).context,
+        ).wrap(
+          PostPreview(
+            content: content ?? message.content ?? '',
+            cacheKey: buildMarkdownCacheKey(
+              namespace: content == null ? 'post-preview' : 'file-preview',
+              id: message.messageId,
             ),
+          ),
+        ),
   );
 
   final String content;
@@ -210,5 +204,5 @@ class PostPreview extends StatelessWidget {
 }
 
 class _PostPreviewEscapeIntent extends Intent {
-  const _PostPreviewEscapeIntent();
+  const new();
 }

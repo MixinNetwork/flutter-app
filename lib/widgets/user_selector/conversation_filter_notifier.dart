@@ -12,7 +12,7 @@ import '../../utils/sort.dart';
 
 class ConversationFilterNotifier
     extends ValueNotifier<ConversationFilterState> {
-  ConversationFilterNotifier(
+  new(
     this.accountServer,
     this.onlyContact,
     this.filteredIds,
@@ -77,10 +77,7 @@ class ConversationFilterNotifier
     _friends = <User>[];
     _bots = <User>[];
     final Iterable<User> users = await accountServer.database.userDao
-        .notInFriends([
-          ...contactConversationIds,
-          ...botConversationIds,
-        ])
+        .notInFriends([...contactConversationIds, ...botConversationIds])
         .get();
     users.where((element) => !filteredIds.contains(element.userId)).forEach((
       e,
@@ -169,7 +166,7 @@ class ConversationFilterNotifier
 }
 
 class ConversationFilterState {
-  const ConversationFilterState({
+  const new({
     this.recentConversations = const [],
     this.friends = const [],
     this.bots = const [],

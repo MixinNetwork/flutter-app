@@ -57,10 +57,7 @@ void main() {
 
   group('cleanHardwareModel', () {
     test('keeps the model one field', () {
-      expect(
-        cleanHardwareModel(' ACME (R); Box\t 9\n'),
-        'ACME R Box 9',
-      );
+      expect(cleanHardwareModel(' ACME (R); Box\t 9\n'), 'ACME R Box 9');
     });
 
     test('removes the NUL at the end of a device tree model', () {

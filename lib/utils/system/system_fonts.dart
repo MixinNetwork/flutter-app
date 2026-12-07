@@ -95,9 +95,10 @@ Future<void> _loadLinuxFonts() async {
   // Skip load fallback fonts if current system language is en.
   // See more: https://github.com/flutter/flutter/issues/90951
   final monospace = _matchLinuxFamily('monospace');
-  final latinFallbacks = Typography.material2021(
-    platform: TargetPlatform.linux,
-  ).black.bodyMedium?.fontFamilyFallback;
+  final latinFallbacks = Typography.material2021(platform: TargetPlatform.linux)
+      .black
+      .bodyMedium
+      ?.fontFamilyFallback;
   if (latinFallbacks != null) {
     _linuxLatinFamily = await _matchLinuxFamily(latinFallbacks.join(','));
   }

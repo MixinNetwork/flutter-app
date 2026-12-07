@@ -17,7 +17,7 @@ extension ChainConverter on sdk.Chain {
 
 @DriftAccessor(include: {'../moor/dao/chain.drift'})
 class ChainDao extends DatabaseAccessor<MixinDatabase> with _$ChainDaoMixin {
-  ChainDao(super.db);
+  new(super.db);
 
   Future<int> insertSdkChain(sdk.Chain chain) =>
       into(db.chains).insertOnConflictUpdate(chain.asChainsCompanion);

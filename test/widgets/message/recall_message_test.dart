@@ -76,9 +76,7 @@ void main() {
         );
 
         expect(
-          find.byWidgetPredicate(
-            (w) => w is CustomText && w.text == byOther,
-          ),
+          find.byWidgetPredicate((w) => w is CustomText && w.text == byOther),
           findsOneWidget,
         );
       });
@@ -127,7 +125,7 @@ Widget _scope(Widget child) => ProviderScope(
 );
 
 class _ReadyAccountServer extends AccountServerOpener {
-  _ReadyAccountServer() {
+  new() {
     state = AsyncValue.data(_FakeAccountServer());
   }
 }

@@ -95,7 +95,7 @@ void main() {
 }
 
 class _LatestJumpEffect extends HookConsumerWidget {
-  const _LatestJumpEffect();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

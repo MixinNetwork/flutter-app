@@ -171,10 +171,9 @@ void main() {
       InternetAddress('fd00::1'),
     ];
 
-    expect(
-      await resolveImageHost('images.example', lookup: lookup),
-      ['93.184.216.34'],
-    );
+    expect(await resolveImageHost('images.example', lookup: lookup), [
+      '93.184.216.34',
+    ]);
     // A system proxy is often configured as localhost.
     expect(await resolveImageHost('localhost', lookup: lookup), hasLength(3));
     expect(
@@ -509,9 +508,7 @@ void main() {
 
   test('credentials do not go to another origin, nor come back', () async {
     late final _Server first;
-    final other = await _Server.bind(
-      redirect: (_) => first.url('/c.png'),
-    );
+    final other = await _Server.bind(redirect: (_) => first.url('/c.png'));
     first = await _Server.bind(
       redirect: (path) => path == '/a.png' ? other.url('/b.png') : null,
     );
@@ -605,7 +602,7 @@ final throwsBlocked = throwsA(
 );
 
 class _Server {
-  _Server(this._server);
+  new(this._server);
 
   static Future<_Server> bind({
     String? redirectTo,

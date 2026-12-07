@@ -11,10 +11,7 @@ import '../../../widgets/text_field_hint.dart';
 import '../../provider/setting_provider.dart';
 
 class ImageCaptionInputWidget extends HookConsumerWidget {
-  const ImageCaptionInputWidget({
-    required this.textEditingController,
-    super.key,
-  });
+  const new({required this.textEditingController, super.key});
 
   final TextEditingController textEditingController;
 

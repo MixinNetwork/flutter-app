@@ -9,7 +9,7 @@ import '../utils/hive_key_values.dart';
 import '../utils/logger.dart';
 
 class SessionKeyValue extends HiveKeyValue {
-  SessionKeyValue._() : super('session_box');
+  new _() : super('session_box');
 
   static SessionKeyValue? _instance;
 

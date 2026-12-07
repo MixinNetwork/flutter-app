@@ -13,7 +13,7 @@ import '../image/preview_image_widget.dart';
 
 /// The image preview of a network image, such as an AppCard cover.
 class NetworkCoverPreview extends HookWidget {
-  const NetworkCoverPreview({required this.url, this.thumbnail, super.key});
+  const new({required this.url, this.thumbnail, super.key});
 
   final String url;
 
@@ -178,13 +178,13 @@ class NetworkCoverPreview extends HookWidget {
 }
 
 class _ZoomInIntent extends Intent {
-  const _ZoomInIntent();
+  const new();
 }
 
 class _ZoomOutIntent extends Intent {
-  const _ZoomOutIntent();
+  const new();
 }
 
 class _RotateIntent extends Intent {
-  const _RotateIntent();
+  const new();
 }

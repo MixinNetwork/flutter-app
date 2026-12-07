@@ -68,10 +68,7 @@ void main() {
             expireIn: 0,
             expireAt: index,
           ),
-        const ExpiredMessage(
-          messageId: 'not-started',
-          expireIn: 0,
-        ),
+        const ExpiredMessage(messageId: 'not-started', expireIn: 0),
         ExpiredMessage(
           messageId: 'future',
           expireIn: 0,
@@ -143,10 +140,7 @@ Future<String> _indexSql(MixinDatabase database) async {
   final row = await database
       .customSelect(
         'SELECT sql FROM sqlite_master WHERE type = ? AND name = ?',
-        variables: [
-          const Variable('index'),
-          const Variable(_indexName),
-        ],
+        variables: [const Variable('index'), const Variable(_indexName)],
       )
       .getSingle();
   return row.read<String>('sql');

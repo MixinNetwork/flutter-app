@@ -4,14 +4,14 @@ import '../utils/extension/extension.dart';
 import 'dialog.dart';
 import 'qr_code.dart';
 
-Future<void> showUnknownMixinUrlDialog(BuildContext context, Uri uri) async =>
+Future<void> showUnknownMixinUrlDialog(BuildContext context, Uri uri) =>
     showMixinDialog<void>(
       context: context,
       child: _UnknownMixinUri(uri: uri),
     );
 
 class _UnknownMixinUri extends StatelessWidget {
-  const _UnknownMixinUri({required this.uri});
+  const new({required this.uri});
 
   final Uri uri;
 

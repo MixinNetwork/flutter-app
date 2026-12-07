@@ -8,7 +8,7 @@ import '../../db/mixin_database.dart';
 import '../job_queue.dart';
 
 class UpdateStickerJob extends JobQueue<Job, List<Job>> {
-  UpdateStickerJob({required super.database, required this.client});
+  new({required super.database, required this.client});
 
   final Client client;
 
@@ -61,9 +61,8 @@ class UpdateStickerJob extends JobQueue<Job, List<Job>> {
       try {
         final stickerId = job.blazeMessage;
         if (stickerId != null && stickerId.isNotEmpty) {
-          final sticker = (await client.accountApi.getStickerById(
-            stickerId,
-          )).data;
+          final sticker = (await client.accountApi.getStickerById(stickerId))
+              .data;
           await database.stickerDao.insert(sticker.asStickersCompanion);
         }
         await database.jobDao.deleteJobById(job.jobId);

@@ -45,7 +45,7 @@ import 'job/update_token_job.dart';
 import 'sender.dart';
 
 class IsolateInitParams {
-  IsolateInitParams({
+  new({
     required this.sendPort,
     required this.identityNumber,
     required this.userId,
@@ -133,14 +133,11 @@ Future<Timer?> runExpiredMessageScheduler({
   final delaySeconds =
       firstExpiredMessage.expireAt! -
       DateTime.now().millisecondsSinceEpoch ~/ 1000;
-  return Timer(
-    Duration(seconds: delaySeconds > 0 ? delaySeconds : 0),
-    onTimer,
-  );
+  return Timer(Duration(seconds: delaySeconds > 0 ? delaySeconds : 0), onTimer);
 }
 
 class _MessageProcessRunner {
-  _MessageProcessRunner({
+  new({
     required this.identityNumber,
     required this.userId,
     required this.sessionId,

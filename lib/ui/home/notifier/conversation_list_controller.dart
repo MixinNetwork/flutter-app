@@ -19,10 +19,7 @@ import '../conversation/conversation_avatar_cache.dart';
 const kDefaultLimit = 15;
 
 class ConversationListState {
-  const ConversationListState({
-    this.items = const [],
-    this.initialized = false,
-  });
+  const new({this.items = const [], this.initialized = false});
 
   final List<ConversationItem> items;
   final bool initialized;
@@ -33,7 +30,7 @@ class ConversationListState {
 }
 
 class ConversationListController extends ValueNotifier<ConversationListState> {
-  ConversationListController(
+  new(
     this.slideCategoryStateNotifier,
     Database database,
     this.mentionCache,
@@ -118,9 +115,7 @@ class ConversationListController extends ValueNotifier<ConversationListState> {
     if (state.type == SlideCategoryType.setting) return;
     _views.putIfAbsent(
       state,
-      () => _ConversationListView(
-        (indices) => _warmVisible(state, indices),
-      ),
+      () => _ConversationListView((indices) => _warmVisible(state, indices)),
     );
     _activeState = state;
     _rebuild(const ConversationListSnapshot());
@@ -250,7 +245,7 @@ class ConversationListController extends ValueNotifier<ConversationListState> {
 }
 
 class _ConversationListView {
-  _ConversationListView(this.onVisible) {
+  new(this.onVisible) {
     itemPositionsListener.itemPositions.addListener(_onPositionsChanged);
   }
 

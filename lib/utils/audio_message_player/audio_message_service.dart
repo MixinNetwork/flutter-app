@@ -15,7 +15,7 @@ import 'ogg_opus_audio_player.dart';
 export 'ogg_opus_audio_player.dart' show MessageMedia, PlaybackState;
 
 class AudioMessagePlayService {
-  AudioMessagePlayService(this._accountServer) {
+  new(this._accountServer) {
     _player = AudioMessagePlayer();
     initListen();
   }

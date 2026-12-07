@@ -5,7 +5,7 @@ import '../utils/extension/extension.dart';
 import 'dialog.dart';
 
 class QrCode extends StatelessWidget {
-  const QrCode({required this.data, super.key, this.image, this.dimension});
+  const new({required this.data, super.key, this.image, this.dimension});
 
   final String data;
   final ImageProvider? image;
@@ -44,14 +44,14 @@ class QrCode extends StatelessWidget {
   );
 }
 
-Future<void> showQrCodeDialog(BuildContext context, String data) async =>
+Future<void> showQrCodeDialog(BuildContext context, String data) =>
     showMixinDialog<void>(
       context: context,
       child: _QrcodeDialog(data: data),
     );
 
 class _QrcodeDialog extends StatelessWidget {
-  const _QrcodeDialog({required this.data});
+  const new({required this.data});
 
   final String data;
 

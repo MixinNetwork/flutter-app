@@ -8,7 +8,7 @@ import 'giphy_vo/giphy_result_data.dart';
 const _giphyUrl = 'https://api.giphy.com/v1/';
 
 class GiphyApi {
-  GiphyApi(this.dio);
+  new(this.dio);
 
   static GiphyApi instance = GiphyApi(
     Dio(

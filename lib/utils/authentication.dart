@@ -36,7 +36,7 @@ Future<bool> authenticate() async {
     e('authenticate error code: ${error.code}, message: ${error.description}');
     if (error.code == .authInProgress) {
       await _auth.stopAuthentication();
-      return authenticate();
+      return await authenticate();
     }
     rethrow;
   }

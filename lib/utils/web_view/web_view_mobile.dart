@@ -57,7 +57,7 @@ class MobileMixinWebView extends MixinWebView {
 }
 
 class _FullWindowInAppWebViewPage extends HookConsumerWidget {
-  const _FullWindowInAppWebViewPage({
+  const new({
     required this.initialUrl,
     required this.app,
     required this.appCardData,
@@ -100,7 +100,7 @@ class _FullWindowInAppWebViewPage extends HookConsumerWidget {
 }
 
 class _WebControl extends StatelessWidget {
-  const _WebControl({
+  const new({
     required this.webViewController,
     required this.app,
     required this.appCardData,
@@ -153,7 +153,7 @@ class _WebControl extends StatelessWidget {
 }
 
 class _WebViewActionDialog extends StatelessWidget {
-  const _WebViewActionDialog({
+  const new({
     required this.webViewController,
     required this.app,
     required this.appCardData,
@@ -222,7 +222,7 @@ class _WebViewActionDialog extends StatelessWidget {
 }
 
 class _ShareMenuItem extends StatelessWidget {
-  const _ShareMenuItem({
+  const new({
     required this.appCardData,
     required this.app,
     required this.webViewController,

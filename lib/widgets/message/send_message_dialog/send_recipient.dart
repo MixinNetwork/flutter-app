@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 /// raw id when the user is not known yet. Only the name is truncated, so a
 /// long name cannot push the real Mixin ID out of view.
 class SendRecipientLabel extends StatelessWidget {
-  const SendRecipientLabel({
+  const new({
     required this.userId,
     required this.style,
     this.fullName,

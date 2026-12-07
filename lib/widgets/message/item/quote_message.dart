@@ -38,7 +38,7 @@ import 'action_card/action_card_data.dart';
 
 // ignore_for_file: avoid_dynamic_calls
 class QuoteMessage extends HookConsumerWidget {
-  const QuoteMessage({
+  const new({
     super.key,
     this.quoteContent,
     this.quoteMessageId,
@@ -124,17 +124,14 @@ class QuoteMessage extends HookConsumerWidget {
           participantFullName = quote.participantFullName;
       }
 
-      final quoteSticker = useMemoizedStream(
-        () {
-          if (!type.isSticker) return const Stream<Sticker?>.empty();
-          if (stickerId == null || stickerId.isEmpty) {
-            return const Stream<Sticker?>.empty();
-          }
+      final quoteSticker = useMemoizedStream(() {
+        if (!type.isSticker) return const Stream<Sticker?>.empty();
+        if (stickerId == null || stickerId.isEmpty) {
+          return const Stream<Sticker?>.empty();
+        }
 
-          return watchStickerById(context.database, stickerId);
-        },
-        keys: [type, stickerId],
-      ).data;
+        return watchStickerById(context.database, stickerId);
+      }, keys: [type, stickerId]).data;
 
       if (quoteContent != null &&
           (type == null || type.isIllegalMessageCategory)) {
@@ -394,9 +391,8 @@ class QuoteMessage extends HookConsumerWidget {
                 .map((e) => '[${e.label}]')
                 .join();
           case MessageCategory.appCard:
-            description = AppCardData.fromJson(
-              json as Map<String, dynamic>,
-            ).title;
+            description = AppCardData.fromJson(json as Map<String, dynamic>)
+                .title;
           default:
             break;
         }
@@ -436,7 +432,7 @@ class QuoteMessage extends HookConsumerWidget {
 }
 
 class _QuoteImage extends HookWidget {
-  const _QuoteImage({
+  const new({
     required this.quote,
     required this.type,
     required this.isTranscriptPage,
@@ -493,7 +489,7 @@ class _QuoteImage extends HookWidget {
 }
 
 class _QuoteMessageBase extends HookConsumerWidget {
-  const _QuoteMessageBase({
+  const new({
     required this.messageId,
     required this.quoteMessageId,
     required this.userId,

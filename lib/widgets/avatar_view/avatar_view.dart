@@ -15,7 +15,7 @@ import '../media_image_pipeline.dart';
 import '../mixin_image.dart';
 
 class ConversationAvatarWidget extends HookConsumerWidget {
-  const ConversationAvatarWidget({
+  const new({
     required this.size,
     super.key,
     this.conversation,
@@ -103,7 +103,7 @@ class ConversationAvatarWidget extends HookConsumerWidget {
 }
 
 class _GroupPhoto extends HookWidget {
-  const _GroupPhoto({
+  const new({
     required this.url,
     required this.users,
     required this.size,
@@ -147,7 +147,7 @@ class _GroupPhoto extends HookWidget {
 }
 
 class AvatarPuzzlesWidget extends HookConsumerWidget {
-  const AvatarPuzzlesWidget(this.users, this.size, {super.key});
+  const new(this.users, this.size, {super.key});
 
   final List<User> users;
   final double size;
@@ -190,9 +190,7 @@ class AvatarPuzzlesWidget extends HookConsumerWidget {
           children: [users.sublist(0, 2), users.sublist(2)]
               .map(
                 (e) => Expanded(
-                  child: Column(
-                    children: e.map(_buildAvatarImage).toList(),
-                  ),
+                  child: Column(children: e.map(_buildAvatarImage).toList()),
                 ),
               )
               .toList(),
@@ -212,7 +210,7 @@ class AvatarPuzzlesWidget extends HookConsumerWidget {
 }
 
 class AvatarWidget extends StatelessWidget {
-  const AvatarWidget({
+  const new({
     required this.size,
     required this.avatarUrl,
     required this.userId,

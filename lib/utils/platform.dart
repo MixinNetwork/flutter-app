@@ -106,9 +106,7 @@ Future<String?> _getLinuxDeviceId() async {
 /// Returns the SMBIOS system UUID that earlier versions read with WMIC, so
 /// the id, and the account bound to it, survives an upgrade.
 Future<String?> _getWindowsDeviceId() async {
-  final fallbackFile = File(
-    p.join(mixinDocumentsDirectory.path, 'device_id'),
-  );
+  final fallbackFile = File(p.join(mixinDocumentsDirectory.path, 'device_id'));
   // A machine that needed the fallback id once keeps using it.
   if (fallbackFile.existsSync()) {
     final id = fallbackFile.readAsStringSync().trim();
@@ -183,9 +181,8 @@ Future<String?> _getMacOSDeviceId() async {
   final result = process.stdout.toString();
 
   //    "IOPlatformUUID" = "U-U-I-D"
-  final matches = RegExp(
-    r'(?<=IOPlatformUUID"\s=\s").*(?=")',
-  ).firstMatch(result);
+  final matches = RegExp(r'(?<=IOPlatformUUID"\s=\s").*(?=")')
+      .firstMatch(result);
   if (matches == null) {
     e('failed to get macos device id. $result');
     return null;

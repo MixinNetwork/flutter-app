@@ -26,7 +26,7 @@ typedef SelectableRegionContextMenuBuilder = Widget Function(
 );
 
 class SelectableRegion extends StatefulWidget {
-  const SelectableRegion({
+  const new({
     required this.focusNode,
     required this.selectionControls,
     required this.child,
@@ -165,9 +165,7 @@ class SelectableRegionState extends State<SelectableRegion>
     _gestureRecognizers[TapGestureRecognizer] =
         GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
           () => TapGestureRecognizer(debugOwner: this),
-          (
-            instance,
-          ) {
+          (instance) {
             instance.onTapUp = (details) {
               if (defaultTargetPlatform == TargetPlatform.iOS &&
                   _positionIsOnActiveSelection(
@@ -1266,7 +1264,7 @@ abstract class _NonOverrideAction<T extends Intent> extends ContextAction<T> {
 }
 
 class _SelectAllAction extends _NonOverrideAction<SelectAllTextIntent> {
-  _SelectAllAction(this.state);
+  new(this.state);
 
   final SelectableRegionState state;
 
@@ -1277,7 +1275,7 @@ class _SelectAllAction extends _NonOverrideAction<SelectAllTextIntent> {
 }
 
 class _CopySelectionAction extends _NonOverrideAction<CopySelectionTextIntent> {
-  _CopySelectionAction(this.state);
+  new(this.state);
 
   final SelectableRegionState state;
 
@@ -1289,7 +1287,7 @@ class _CopySelectionAction extends _NonOverrideAction<CopySelectionTextIntent> {
 
 class _GranularlyExtendSelectionAction<T extends DirectionalTextEditingIntent>
     extends _NonOverrideAction<T> {
-  _GranularlyExtendSelectionAction(this.state, {required this.granularity});
+  new(this.state, {required this.granularity});
 
   final SelectableRegionState state;
   final TextGranularity granularity;
@@ -1304,10 +1302,7 @@ class _GranularlyExtendCaretSelectionAction<
   T extends DirectionalCaretMovementIntent
 >
     extends _NonOverrideAction<T> {
-  _GranularlyExtendCaretSelectionAction(
-    this.state, {
-    required this.granularity,
-  });
+  new(this.state, {required this.granularity});
 
   final SelectableRegionState state;
   final TextGranularity granularity;
@@ -1326,7 +1321,7 @@ class _DirectionallyExtendCaretSelectionAction<
   T extends DirectionalCaretMovementIntent
 >
     extends _NonOverrideAction<T> {
-  _DirectionallyExtendCaretSelectionAction(this.state);
+  new(this.state);
 
   final SelectableRegionState state;
 

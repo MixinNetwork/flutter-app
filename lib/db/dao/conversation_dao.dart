@@ -17,7 +17,7 @@ part 'conversation_dao.g.dart';
 @DriftAccessor(include: {'../moor/dao/conversation.drift'})
 class ConversationDao extends DatabaseAccessor<MixinDatabase>
     with _$ConversationDaoMixin {
-  ConversationDao(super.db);
+  new(super.db);
 
   void sortConversationItems(List<ConversationItem> items) {
     items.sort((a, b) {
@@ -44,10 +44,9 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
     return b.compareTo(a);
   }
 
-  Future<int> insert(Conversation conversation) =>
-      into(
-        db.conversations,
-      ).insertOnConflictUpdate(conversation).then((value) {
+  Future<int> insert(Conversation conversation) => into(db.conversations)
+      .insertOnConflictUpdate(conversation)
+      .then((value) {
         if (value > 0) {
           DataBaseEventBus.instance.updateConversation(
             conversation.conversationId,
@@ -61,18 +60,17 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
       (select(db.conversations)
         ..where((tbl) => tbl.conversationId.equals(conversationId)));
 
-  List<OrderingTerm> _baseConversationOrderTerms(
-    Conversations conversation,
-  ) => [
-    OrderingTerm.desc(conversation.pinTime),
-    OrderingTerm.desc(
-      conversation.status.equalsValue(ConversationStatus.quit).not() &
-          conversation.draft.isNotNull() &
-          conversation.draft.length.isBiggerThanValue(0),
-    ),
-    OrderingTerm.desc(conversation.lastMessageCreatedAt),
-    OrderingTerm.desc(conversation.createdAt),
-  ];
+  List<OrderingTerm> _baseConversationOrderTerms(Conversations conversation) =>
+      [
+        OrderingTerm.desc(conversation.pinTime),
+        OrderingTerm.desc(
+          conversation.status.equalsValue(ConversationStatus.quit).not() &
+              conversation.draft.isNotNull() &
+              conversation.draft.length.isBiggerThanValue(0),
+        ),
+        OrderingTerm.desc(conversation.lastMessageCreatedAt),
+        OrderingTerm.desc(conversation.createdAt),
+      ];
 
   OrderBy _baseConversationItemOrder(Conversations conversation) =>
       OrderBy(_baseConversationOrderTerms(conversation));
@@ -440,9 +438,8 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
           });
 
   Future<int> unpin(String conversationId) =>
-      (update(db.conversations)..where(
-            (tbl) => tbl.conversationId.equals(conversationId),
-          ))
+      (update(db.conversations)
+            ..where((tbl) => tbl.conversationId.equals(conversationId)))
           .write(const ConversationsCompanion(pinTime: Value(null)))
           .then((value) {
             if (value > 0) {
@@ -452,9 +449,8 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
           });
 
   Future<int> deleteConversation(String conversationId) =>
-      (delete(db.conversations)..where(
-            (tbl) => tbl.conversationId.equals(conversationId),
-          ))
+      (delete(db.conversations)
+            ..where((tbl) => tbl.conversationId.equals(conversationId)))
           .go()
           .then((value) {
             if (value > 0) {
@@ -475,7 +471,7 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
     );
     if (already) return -1;
 
-    return (db.update(db.conversations)..where(
+    return await (db.update(db.conversations)..where(
           (tbl) =>
               tbl.conversationId.equals(conversationId) &
               tbl.status
@@ -507,35 +503,37 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
         (conversation, owner, message, _, cc, _) => Limit(limit, null),
       );
     }
-    return _fuzzySearchConversation(
-      query.trim().escapeSql(),
-      (conversation, owner, message, _, _) {
-        Expression<bool> predicate = ignoreWhere;
-        switch (category?.type) {
-          case SlideCategoryType.contacts:
-          case SlideCategoryType.groups:
-          case SlideCategoryType.bots:
-          case SlideCategoryType.strangers:
-            predicate &= _conversationPredicateByCategory(
-              category!.type,
-              conversation,
-              owner,
-            );
+    return _fuzzySearchConversation(query.trim().escapeSql(), (
+      conversation,
+      owner,
+      message,
+      _,
+      _,
+    ) {
+      Expression<bool> predicate = ignoreWhere;
+      switch (category?.type) {
+        case SlideCategoryType.contacts:
+        case SlideCategoryType.groups:
+        case SlideCategoryType.bots:
+        case SlideCategoryType.strangers:
+          predicate &= _conversationPredicateByCategory(
+            category!.type,
+            conversation,
+            owner,
+          );
 
-          case SlideCategoryType.circle:
-          case SlideCategoryType.setting:
-            assert(false, 'Invalid category type: ${category!.type}');
-          case null:
-          case SlideCategoryType.chats:
-            break;
-        }
-        if (filterUnseen) {
-          predicate &= conversation.unseenMessageCount.isBiggerThanValue(0);
-        }
-        return predicate;
-      },
-      (conversation, owner, message, _, _) => Limit(limit, null),
-    );
+        case SlideCategoryType.circle:
+        case SlideCategoryType.setting:
+          assert(false, 'Invalid category type: ${category!.type}');
+        case null:
+        case SlideCategoryType.chats:
+          break;
+      }
+      if (filterUnseen) {
+        predicate &= conversation.unseenMessageCount.isBiggerThanValue(0);
+      }
+      return predicate;
+    }, (conversation, owner, message, _, _) => Limit(limit, null));
   }
 
   Selectable<SearchConversationItem> searchConversationItemByIn(
@@ -652,9 +650,8 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
           db.conversations.codeUrl.equals(codeUrl),
     );
     if (already) return -1;
-    return (update(db.conversations)..where(
-          (tbl) => tbl.conversationId.equals(conversationId),
-        ))
+    return await (update(db.conversations)
+          ..where((tbl) => tbl.conversationId.equals(conversationId)))
         .write(ConversationsCompanion(codeUrl: Value(codeUrl)))
         .then((value) {
           if (value > 0) {
@@ -689,9 +686,8 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
 
     if (already) return -1;
 
-    return (update(db.conversations)..where(
-          (tbl) => tbl.conversationId.equals(conversationId),
-        ))
+    return await (update(db.conversations)
+          ..where((tbl) => tbl.conversationId.equals(conversationId)))
         .write(ConversationsCompanion(draft: Value(draft)))
         .then((value) {
           if (value > 0) {
@@ -709,9 +705,8 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
   );
 
   Future<int> updateConversationExpireIn(String conversationId, int expireIn) =>
-      (update(db.conversations)..where(
-            (tbl) => tbl.conversationId.equals(conversationId),
-          ))
+      (update(db.conversations)
+            ..where((tbl) => tbl.conversationId.equals(conversationId)))
           .write(ConversationsCompanion(expireIn: Value(expireIn)))
           .then((value) {
             if (value > 0) {

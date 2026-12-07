@@ -20,7 +20,7 @@ import 'action_card_data.dart';
 import 'actions_card.dart';
 
 class ActionCardMessage extends HookConsumerWidget {
-  const ActionCardMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -62,7 +62,7 @@ class ActionCardMessage extends HookConsumerWidget {
 }
 
 class AppCardItem extends HookConsumerWidget {
-  const AppCardItem({required this.data, super.key});
+  const new({required this.data, super.key});
 
   final AppCardData data;
 

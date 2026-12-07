@@ -3,7 +3,7 @@ import 'package:equatable/equatable.dart';
 enum LandingStatus { needReload, provisioning, ready, init }
 
 class LandingState extends Equatable {
-  const LandingState({
+  const new({
     this.authUrl,
     this.status = LandingStatus.init,
     this.errorMessage,

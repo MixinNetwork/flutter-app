@@ -9,7 +9,7 @@ import '../message.dart';
 import '../message_style.dart';
 
 class SystemMessage extends HookConsumerWidget {
-  const SystemMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

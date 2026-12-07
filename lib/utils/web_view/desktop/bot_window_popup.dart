@@ -35,7 +35,7 @@ import 'bot_window.dart';
 /// Mount it above the main window's [MaterialApp]: each menu has its own
 /// navigator for the menu and bot profile; sharing uses the main window.
 class BotWindowPopupHost extends StatefulWidget {
-  const BotWindowPopupHost({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 
@@ -87,7 +87,7 @@ class _BotWindowPopupHostState extends State<BotWindowPopupHost>
 }
 
 class _PopupApp extends HookConsumerWidget {
-  const _PopupApp({required this.window});
+  const new({required this.window});
 
   final BotWindow window;
 
@@ -127,7 +127,7 @@ class _PopupApp extends HookConsumerWidget {
 /// Animates the menu in and out with [BotWindow.popupVisible]. Empty once
 /// dismissed, so a hidden view keeps no stale frame.
 class _PopupLayer extends StatefulWidget {
-  const _PopupLayer({required this.window});
+  const new({required this.window});
 
   final BotWindow window;
 
@@ -193,7 +193,7 @@ class _PopupLayerState extends State<_PopupLayer>
 /// A desktop menu hanging from the capsule, over a transparent barrier that
 /// closes it on any click outside.
 class _PopupPage extends StatefulWidget {
-  const _PopupPage({required this.window, required this.animation});
+  const new({required this.window, required this.animation});
 
   final BotWindow window;
   final Animation<double> animation;
@@ -254,10 +254,7 @@ class _PopupPageState extends State<_PopupPage> {
                   opacity: curve,
                   child: ScaleTransition(
                     alignment: Alignment.topRight,
-                    scale: Tween<double>(
-                      begin: 0.95,
-                      end: 1,
-                    ).animate(curve),
+                    scale: Tween<double>(begin: 0.95, end: 1).animate(curve),
                     child: _Menu(window: _window, onAbout: _about),
                   ),
                 ),
@@ -271,7 +268,7 @@ class _PopupPageState extends State<_PopupPage> {
 
 /// The app's context menu, headed by what the window shows.
 class _Menu extends StatelessWidget {
-  const _Menu({required this.window, required this.onAbout});
+  const new({required this.window, required this.onAbout});
 
   final BotWindow window;
   final void Function(App app) onAbout;
@@ -345,7 +342,7 @@ class _Menu extends StatelessWidget {
 }
 
 class _BotHeader extends HookConsumerWidget {
-  const _BotHeader({required this.app});
+  const new({required this.app});
 
   final App app;
 
@@ -402,7 +399,7 @@ class _BotHeader extends HookConsumerWidget {
 }
 
 class _PageHeader extends StatelessWidget {
-  const _PageHeader({required this.window});
+  const new({required this.window});
 
   final BotWindow window;
 

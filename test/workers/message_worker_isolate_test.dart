@@ -102,54 +102,51 @@ void main() {
     expect(queue.runs, 0);
   });
 
-  test(
-    'WorkerApiError.fromDioException drops CancelToken and keeps auth/timing metadata',
-    () async {
-      final port = ReceivePort();
-      addTearDown(port.close);
+  test('WorkerApiError.fromDioException drops CancelToken and keeps auth/timing metadata', () async {
+    final port = ReceivePort();
+    addTearDown(port.close);
 
-      final cancelToken = CancelToken();
-      final requestTime = DateTime.utc(2026, 11, 24, 10);
-      final options = RequestOptions(
-        path: '/me',
-        cancelToken: cancelToken,
-        headers: {'Authorization': 'Bearer test-token'},
-        extra: {kRequestTimeStampKey: requestTime},
-      );
+    final cancelToken = CancelToken();
+    final requestTime = DateTime.utc(2026, 11, 24, 10);
+    final options = RequestOptions(
+      path: '/me',
+      cancelToken: cancelToken,
+      headers: {'Authorization': 'Bearer test-token'},
+      extra: {kRequestTimeStampKey: requestTime},
+    );
 
-      final apiError = MixinApiError(
+    final apiError = MixinApiError(
+      requestOptions: options,
+      response: Response<dynamic>(
         requestOptions: options,
-        response: Response<dynamic>(
-          requestOptions: options,
-          statusCode: 200,
-          headers: Headers.fromMap({
-            'x-server-time': ['1763978400000000000'],
-          }),
-        ),
-        error: MixinError(401, 401, 'Unauthorized'),
-      );
+        statusCode: 200,
+        headers: Headers.fromMap({
+          'x-server-time': ['1763978400000000000'],
+        }),
+      ),
+      error: MixinError(401, 401, 'Unauthorized'),
+    );
 
-      expect(() => port.sendPort.send(apiError), throwsArgumentError);
+    expect(() => port.sendPort.send(apiError), throwsArgumentError);
 
-      final dto = WorkerApiError.fromDioException(apiError);
-      expect(dto, isNotNull);
-      expect(() => port.sendPort.send(dto), returnsNormally);
-      expect(dto!.code, 401);
-      expect(dto.authorizationHeader, 'Bearer test-token');
-      expect(dto.requestTime, requestTime);
-      expect(dto.serverTime, 1763978400000000000);
+    final dto = WorkerApiError.fromDioException(apiError);
+    expect(dto, isNotNull);
+    expect(() => port.sendPort.send(dto), returnsNormally);
+    expect(dto!.code, 401);
+    expect(dto.authorizationHeader, 'Bearer test-token');
+    expect(dto.requestTime, requestTime);
+    expect(dto.serverTime, 1763978400000000000);
 
-      final cancelled = DioException.requestCancelled(
-        requestOptions: options,
-        reason: 'timeout',
-      );
-      expect(WorkerApiError.fromDioException(cancelled), isNull);
-    },
-  );
+    final cancelled = DioException.requestCancelled(
+      requestOptions: options,
+      reason: 'timeout',
+    );
+    expect(WorkerApiError.fromDioException(cancelled), isNull);
+  });
 }
 
 class _RecordingJobQueue extends JobQueue<String, List<String>> {
-  _RecordingJobQueue({required super.database});
+  new({required super.database});
 
   final inserted = <String>[];
   int runs = 0;

@@ -29,7 +29,7 @@ Future<bool> openUriWithWebView(
   String? conversationId,
   AppCardData? appCardData,
   String? appId,
-}) async => openUri(
+}) => openUri(
   context,
   text,
   fallbackHandler: (uri) async {
@@ -48,7 +48,7 @@ Future<bool> openUriWithWebView(
       );
       return true;
     }
-    return launchUrl(uri);
+    return await launchUrl(uri);
   },
 );
 
@@ -65,7 +65,7 @@ Future<bool> openUri(
   bool confirmSend = false,
 }) async {
   final uri = Uri.parse(text);
-  if (uri.scheme.isEmpty) return Future.value(false);
+  if (uri.scheme.isEmpty) return false;
 
   if (uri.isMixin) {
     final userId = uri.userId;
@@ -76,12 +76,12 @@ Future<bool> openUri(
 
     final code = uri.code;
     if (code != null && code.trim().isNotEmpty) {
-      return _showCodeDialog(context, code, uri);
+      return await _showCodeDialog(context, code, uri);
     }
 
     final snapshotTraceId = uri.snapshotTraceId;
     if (snapshotTraceId != null && snapshotTraceId.trim().isNotEmpty) {
-      return _showTransferDialog(context, snapshotTraceId);
+      return await _showTransferDialog(context, snapshotTraceId);
     }
 
     final conversationId = uri.conversationId;
@@ -141,11 +141,11 @@ Future<bool> openUri(
         }
       }
 
-      return _selectConversation(uri, context, conversationId);
+      return await _selectConversation(uri, context, conversationId);
     }
 
     if (uri.isSend) {
-      return showSendDialog(
+      return await showSendDialog(
         context,
         uri.categoryOfSend,
         uri.conversationIdOfSend,
@@ -200,7 +200,7 @@ Future<bool> openUri(
           );
           return true;
         }
-        return fallbackHandler(homeUri);
+        return await fallbackHandler(homeUri);
       } else {
         await showUserDialog(context, uri.appId);
         return true;
@@ -214,7 +214,7 @@ Future<bool> openUri(
     }
   }
 
-  return fallbackHandler(uri);
+  return await fallbackHandler(uri);
 }
 
 Future<bool> _showCodeDialog(BuildContext context, String code, Uri uri) async {

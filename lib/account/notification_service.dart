@@ -27,7 +27,7 @@ import '../widgets/message/item/system_message.dart';
 const _keyConversationId = 'conversationId';
 
 class NotificationService {
-  NotificationService({required BuildContext context}) {
+  new({required BuildContext context}) {
     streamSubscriptions
       ..add(
         DataBaseEventBus.instance.notificationMessageStream
@@ -64,9 +64,7 @@ class NotificationService {
             })
             .asyncMapBuffer(
               (event) => context.database.messageDao
-                  .notificationMessage(
-                    event.map((e) => e.messageId).toList(),
-                  )
+                  .notificationMessage(event.map((e) => e.messageId).toList())
                   .get(),
             )
             .expand((event) => event)
@@ -188,23 +186,22 @@ class NotificationService {
             .listen((_) {}),
       )
       ..add(
-        notificationSelectEvent(NotificationScheme.conversation).listen((
-          event,
-        ) {
-          i('select notification $event');
+        notificationSelectEvent(NotificationScheme.conversation)
+            .listen((event) {
+              i('select notification $event');
 
-          context.providerContainer
-              .read(slideCategoryStateProvider.notifier)
-              .switchToChatsIfSettings();
+              context.providerContainer
+                  .read(slideCategoryStateProvider.notifier)
+                  .switchToChatsIfSettings();
 
-          final conversationId =
-              event.queryParameters[_keyConversationId] ?? event.host;
-          ConversationFocus.selectConversation(
-            context,
-            conversationId,
-            initIndexMessageId: event.path,
-          );
-        }),
+              final conversationId =
+                  event.queryParameters[_keyConversationId] ?? event.host;
+              ConversationFocus.selectConversation(
+                context,
+                conversationId,
+                initIndexMessageId: event.path,
+              );
+            }),
       );
   }
 

@@ -1,7 +1,7 @@
 import '../utils/hive_key_values.dart';
 
 class PrivacyKeyValue extends HiveKeyValue<bool> {
-  PrivacyKeyValue._() : super(_hivePrivacy);
+  new _() : super(_hivePrivacy);
 
   static PrivacyKeyValue? _instance;
 

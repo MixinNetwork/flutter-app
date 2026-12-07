@@ -60,7 +60,7 @@ Future<void> main() async {
 }
 
 class _UpdatePage extends ConsumerStatefulWidget {
-  const _UpdatePage({required this.version});
+  const new({required this.version});
 
   final String version;
 

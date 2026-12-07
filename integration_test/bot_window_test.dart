@@ -252,10 +252,7 @@ document.querySelector('meta[name="theme-color"]').content = '#101010';
     // ••• opens the menu, hanging from the capsule.
     await window.window.focus();
     await window.click(_capsuleMore);
-    await window.waitFor(
-      'popup shown',
-      () => window.window.popupVisible.value,
-    );
+    await window.waitFor('popup shown', () => window.window.popupVisible.value);
     await tester.pump(const Duration(milliseconds: 400));
     final viewId = BotWindow.popups.value.keys.single;
     final state = await window.probe([_headerTop, _capsuleClose, _page]);
@@ -434,7 +431,7 @@ document.querySelector('meta[name="theme-color"]').content = '#101010';
 
 /// An open bot window driven through the runner's debug methods.
 class _Window {
-  _Window(this.tester, this.window) {
+  new(this.tester, this.window) {
     unawaited(window.webview.onClose.then((_) => closed = true));
   }
 

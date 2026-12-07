@@ -7,7 +7,7 @@ part 'session_dao.g.dart';
 @DriftAccessor()
 class SessionDao extends DatabaseAccessor<SignalDatabase>
     with _$SessionDaoMixin {
-  SessionDao(super.db);
+  new(super.db);
 
   Future<Session?> getSession(String address, int deviceId) =>
       (select(db.sessions)
@@ -31,21 +31,21 @@ class SessionDao extends DatabaseAccessor<SignalDatabase>
     return list.nonNulls.toList();
   }
 
-  Future<List<Session>> getSessions(String address) async =>
+  Future<List<Session>> getSessions(String address) =>
       (select(db.sessions)..where((tbl) => tbl.address.equals(address))).get();
 
   Future<int> deleteSessionsByAddress(String address) =>
       (delete(db.sessions)..where((tbl) => tbl.address.equals(address))).go();
 
-  Future<List<Session>> getSessionAddress() async =>
+  Future<List<Session>> getSessionAddress() =>
       (select(db.sessions)..where((tbl) => tbl.device.equals(1))).get();
 
   Future deleteSession(Session session) => delete(db.sessions).delete(session);
 
-  Future insertSession(SessionsCompanion session) async =>
+  Future insertSession(SessionsCompanion session) =>
       into(db.sessions).insert(session, mode: InsertMode.insertOrReplace);
 
-  Future insertList(List<SessionsCompanion> list) async => batch(
+  Future insertList(List<SessionsCompanion> list) => batch(
     (batch) =>
         batch.insertAll(db.sessions, list, mode: InsertMode.insertOrReplace),
   );

@@ -6,7 +6,7 @@ import '../user_selector/conversation_selector.dart';
 import 'actions.dart';
 
 class CreateConversationAction extends Action<CreateConversationIntent> {
-  CreateConversationAction(this.context);
+  new(this.context);
 
   final BuildContext context;
 

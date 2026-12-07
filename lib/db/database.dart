@@ -37,7 +37,7 @@ import 'fts_database.dart';
 import 'mixin_database.dart';
 
 class Database {
-  Database(this.mixinDatabase, this.ftsDatabase) {
+  new(this.mixinDatabase, this.ftsDatabase) {
     settingProperties = SettingPropertyStorage(mixinDatabase.propertyDao);
   }
 
@@ -202,7 +202,7 @@ class Database {
     switch (category.type) {
       case SlideCategoryType.chats:
         if (!unseenConversationOnly) {
-          return fuzzySearchMessage(
+          return await fuzzySearchMessage(
             query: keyword,
             limit: limit,
             anchorMessageId: anchorMessageId,
@@ -213,9 +213,9 @@ class Database {
           i(
             'fuzzySearchMessageByCategory $category $unseenConversationOnly no conversationIds',
           );
-          return Future.value(const []);
+          return const [];
         }
-        return fuzzySearchMessage(
+        return await fuzzySearchMessage(
           query: keyword,
           limit: limit,
           anchorMessageId: anchorMessageId,
@@ -230,9 +230,9 @@ class Database {
           i(
             'fuzzySearchMessageByCategory $category $unseenConversationOnly no conversationIds',
           );
-          return Future.value(const []);
+          return const [];
         }
-        return fuzzySearchMessage(
+        return await fuzzySearchMessage(
           query: keyword,
           limit: limit,
           anchorMessageId: anchorMessageId,
@@ -248,9 +248,9 @@ class Database {
           i(
             'fuzzySearchMessageByCategory $category $unseenConversationOnly no conversationIds',
           );
-          return Future.value(const []);
+          return const [];
         }
-        return fuzzySearchMessage(
+        return await fuzzySearchMessage(
           query: keyword,
           limit: limit,
           anchorMessageId: anchorMessageId,
@@ -258,7 +258,7 @@ class Database {
         );
       case SlideCategoryType.setting:
         assert(false, 'should not search setting');
-        return Future.value(const []);
+        return const [];
     }
   }
 }

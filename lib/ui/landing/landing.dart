@@ -25,7 +25,7 @@ import 'landing_qrcode.dart';
 enum LandingMode { qrcode, mobile }
 
 class LandingPage extends HookConsumerWidget {
-  const LandingPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,9 +33,7 @@ class LandingPage extends HookConsumerWidget {
       accountServerProvider.select((value) => value.hasError),
     );
 
-    final modeNotifier = useMemoized(
-      () => ValueNotifier(LandingMode.qrcode),
-    );
+    final modeNotifier = useMemoized(() => ValueNotifier(LandingMode.qrcode));
     useEffect(() => modeNotifier.dispose, [modeNotifier]);
     final mode = useValueListenable(modeNotifier);
 
@@ -57,7 +55,7 @@ class LandingPage extends HookConsumerWidget {
 }
 
 class _LoginFailed extends HookConsumerWidget {
-  const _LoginFailed();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -167,7 +165,7 @@ class _LoginFailed extends HookConsumerWidget {
 }
 
 class LandingScaffold extends HookConsumerWidget {
-  const LandingScaffold({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 
@@ -204,7 +202,7 @@ class LandingScaffold extends HookConsumerWidget {
 }
 
 class VersionInfoWidget extends HookWidget {
-  const VersionInfoWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -221,7 +219,7 @@ class VersionInfoWidget extends HookWidget {
 }
 
 class LandingModeSwitchButton extends HookConsumerWidget {
-  const LandingModeSwitchButton({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

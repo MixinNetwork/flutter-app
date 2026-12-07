@@ -12,22 +12,18 @@ import '../../utils/reg_exp_utils.dart';
 import 'database_provider.dart';
 
 class MentionCache {
-  MentionCache(this._userDao, {DataBaseEventBus? eventBus}) {
+  new(this._userDao, {DataBaseEventBus? eventBus}) {
     final userDao = _userDao;
     if (userDao == null) return;
 
     _updateUserSubscription = (eventBus ?? DataBaseEventBus.instance)
         .updateUserIdsStream
-        .listen((
-          userIds,
-        ) {
+        .listen((userIds) {
           unawaited(
-            _refreshUsers(userIds).catchError((
-              Object error,
-              StackTrace stackTrace,
-            ) {
-              e('mention user cache refresh failed: $error');
-            }),
+            _refreshUsers(userIds)
+                .catchError((Object error, StackTrace stackTrace) {
+                  e('mention user cache refresh failed: $error');
+                }),
           );
         });
   }
@@ -51,9 +47,7 @@ class MentionCache {
     return _cachedIdentityNumbers(_identityNumbersForContent(content));
   }
 
-  Future<Map<String, MentionUser>> checkMentionCache(
-    Set<String?> _contents,
-  ) async {
+  Future<Map<String, MentionUser>> checkMentionCache(Set<String?> _contents) {
     final userNumbers = <String>{
       for (final content in _contents.nonNulls)
         ..._identityNumbersForContent(content),

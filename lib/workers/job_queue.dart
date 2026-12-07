@@ -6,7 +6,7 @@ import '../db/database.dart';
 import '../utils/logger.dart';
 
 abstract class JobQueue<AddType, RunType> {
-  JobQueue({required this.database}) {
+  new({required this.database}) {
     start();
   }
 

@@ -10,7 +10,7 @@ import 'package:flutter/widgets.dart';
 /// before it, so the budget covers their build and layout and rows appear from
 /// the top. The placeholder must take the size of the child.
 class DeferredMount extends StatefulWidget {
-  const DeferredMount({
+  const new({
     required this.child,
     this.placeholder = const SizedBox.shrink(),
     this.defer = true,

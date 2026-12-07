@@ -14,9 +14,9 @@ typedef GetCurrentConversationId = String? Function();
 
 class AccountServerOpener
     extends DistinctStateNotifier<AsyncValue<AccountServer>> {
-  AccountServerOpener() : super(const AsyncValue.loading());
+  new() : super(const AsyncValue.loading());
 
-  AccountServerOpener.open({
+  new open({
     required this.multiAuthChangeNotifier,
     required this.settingChangeNotifier,
     required this.database,
@@ -66,7 +66,7 @@ class AccountServerOpener
 
 // create _Args for equatable
 class _Args extends Equatable {
-  const _Args({
+  const new({
     required this.database,
     required this.userId,
     required this.sessionId,

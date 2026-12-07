@@ -6,7 +6,7 @@ import '../utils/extension/extension.dart';
 import 'action_button.dart';
 
 class MixinBackButton extends StatelessWidget {
-  const MixinBackButton({super.key, this.color, this.onTap});
+  const new({super.key, this.color, this.onTap});
 
   final Color? color;
   final VoidCallback? onTap;
@@ -26,7 +26,7 @@ class MixinBackButton extends StatelessWidget {
 }
 
 class MixinCloseButton extends StatelessWidget {
-  const MixinCloseButton({super.key, this.onTap, this.color});
+  const new({super.key, this.onTap, this.color});
 
   final VoidCallback? onTap;
   final Color? color;
@@ -40,12 +40,8 @@ class MixinCloseButton extends StatelessWidget {
 }
 
 class NTapGestureDetector extends HookWidget {
-  const NTapGestureDetector({
-    required this.child,
-    required this.n,
-    super.key,
-    this.onTap,
-  }) : assert(n > 2, 'n must be greater than 2');
+  const new({required this.child, required this.n, super.key, this.onTap})
+    : assert(n > 2, 'n must be greater than 2');
 
   final GestureTapCallback? onTap;
   final Widget child;

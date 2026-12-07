@@ -59,7 +59,7 @@ Future<void> showStickerPageDialog(
       .stickerSystemAlbum(stickerId)
       .getSingleOrNull();
 
-  return showMixinDialog(
+  return await showMixinDialog(
     context: context,
     child: Material(
       color: Colors.transparent,
@@ -93,9 +93,9 @@ Future<void> showStickerPageDialog(
                 final database = context.database;
                 final client = accountServer.client;
 
-                albumId ??= (await client.accountApi.getStickerById(
-                  stickerId,
-                )).data.albumId;
+                albumId ??= (await client.accountApi.getStickerById(stickerId))
+                    .data
+                    .albumId;
 
                 if (albumId == null || albumId.isEmpty) return;
 
@@ -126,7 +126,7 @@ Future<void> showStickerPageDialog(
 }
 
 class _StickerStorePage extends HookConsumerWidget {
-  const _StickerStorePage();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -167,7 +167,7 @@ class _StickerStorePage extends HookConsumerWidget {
 }
 
 class _List extends HookConsumerWidget {
-  const _List();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -212,7 +212,7 @@ class _List extends HookConsumerWidget {
 }
 
 class _Item extends HookConsumerWidget {
-  const _Item(this.album, this.stickers);
+  const new(this.album, this.stickers);
 
   final StickerAlbum album;
   final List<Sticker> stickers;
@@ -291,7 +291,7 @@ class _Item extends HookConsumerWidget {
 }
 
 class _StickerAlbumManagePage extends HookConsumerWidget {
-  const _StickerAlbumManagePage();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -376,11 +376,8 @@ class _StickerAlbumManagePage extends HookConsumerWidget {
                       ActionButton(
                         name: Resources.assetsImagesDeleteSvg,
                         color: context.theme.secondaryText,
-                        onTap: () =>
-                            context.database.stickerAlbumDao.updateAdded(
-                              album.albumId,
-                              false,
-                            ),
+                        onTap: () => context.database.stickerAlbumDao
+                            .updateAdded(album.albumId, false),
                       ),
                     ],
                   ),
@@ -395,7 +392,7 @@ class _StickerAlbumManagePage extends HookConsumerWidget {
 }
 
 class _StickerPage extends HookConsumerWidget {
-  const _StickerPage({required this.stickerId, this.albumId});
+  const new({required this.stickerId, this.albumId});
 
   final String stickerId;
   final String? albumId;

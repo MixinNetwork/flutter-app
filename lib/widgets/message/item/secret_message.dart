@@ -6,7 +6,7 @@ import '../../../utils/uri_utils.dart';
 import '../message_style.dart';
 
 class SecretMessage extends StatelessWidget {
-  const SecretMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => Center(

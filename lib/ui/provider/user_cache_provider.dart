@@ -9,7 +9,7 @@ import '../../utils/rivepod.dart';
 import 'database_provider.dart';
 
 class _UserCacheState extends DistinctStateNotifier<User?> {
-  _UserCacheState(String userId, UserDao? userDao) : super(null) {
+  new(String userId, UserDao? userDao) : super(null) {
     if (userDao == null) return;
 
     Future<void> load() async {

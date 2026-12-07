@@ -131,7 +131,7 @@ Future<Iterable<File>> getClipboardFiles() async {
           );
           if (data == null) return null;
 
-          return saveBytesToTempFile(
+          return await saveBytesToTempFile(
             data.$1,
             TempFileType.pasteboardImage,
             suffix: data.$2,

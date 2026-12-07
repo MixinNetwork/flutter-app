@@ -13,7 +13,7 @@ const _barSpacing = 2.0;
 enum WaveBarAlignment { center, bottom }
 
 class WaveformWidget extends StatelessWidget {
-  const WaveformWidget({
+  const new({
     required this.value,
     required this.waveform,
     required this.backgroundColor,
@@ -81,7 +81,7 @@ class WaveformWidget extends StatelessWidget {
 }
 
 class _WaveformPainter extends CustomPainter with Equatable {
-  _WaveformPainter({
+  new({
     required this.value,
     required this.waveform,
     required Color backgroundColor,
@@ -156,9 +156,8 @@ class _WaveformPainter extends CustomPainter with Equatable {
       final left = index * sampleX;
       final right = left + _barWidth;
       path.addRRect(
-        const BorderRadius.vertical(
-          top: Radius.circular(_barRadius),
-        ).toRRect(Rect.fromLTRB(left, top, right, bottom)),
+        const BorderRadius.vertical(top: Radius.circular(_barRadius))
+            .toRRect(Rect.fromLTRB(left, top, right, bottom)),
       );
     });
 

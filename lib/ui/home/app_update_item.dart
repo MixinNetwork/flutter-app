@@ -13,7 +13,7 @@ import '../provider/app_update_provider.dart';
 
 /// The sidebar item that shows when a new version can be installed.
 class AppUpdateItem extends ConsumerWidget {
-  const AppUpdateItem({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -72,7 +72,7 @@ class AppUpdateItem extends ConsumerWidget {
 /// fall back to [onNoUpdate] only when no channel handles the update. While
 /// a channel or update is active, the download page stays one click away.
 class AppUpdateButton extends HookConsumerWidget {
-  const AppUpdateButton({required this.onNoUpdate, super.key});
+  const new({required this.onNoUpdate, super.key});
 
   final VoidCallback onNoUpdate;
 

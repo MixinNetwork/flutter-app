@@ -204,7 +204,7 @@ void main() {
 }
 
 class _TestAccountServer extends AccountServer {
-  _TestAccountServer({
+  new({
     required super.multiAuthNotifier,
     required super.settingChangeNotifier,
     required super.database,
@@ -277,7 +277,7 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
     }
     // Bound the broken implementation's recursive requests without allowing
     // cleanup to complete, so the test reports the actual logout timeout.
-    if (logoutRequests > 3) return Completer<ResponseBody>().future;
+    if (logoutRequests > 3) return await Completer<ResponseBody>().future;
     final status = errorCode == oldVersion ? 202 : 401;
     final description = errorCode == oldVersion
         ? 'Update required.'
@@ -298,7 +298,7 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
 }
 
 class _AuthNotifier extends MultiAuthStateNotifier {
-  _AuthNotifier() : super(const MultiAuthState());
+  new() : super(const MultiAuthState());
 
   int signOutCount = 0;
 

@@ -18,7 +18,7 @@ nativeapi.MenuItem? _showMenuItem;
 nativeapi.MenuItem? _exitMenuItem;
 
 class SystemTrayWidget extends HookConsumerWidget {
-  const SystemTrayWidget({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 

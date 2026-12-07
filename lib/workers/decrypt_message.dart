@@ -64,7 +64,7 @@ TranscriptMessage normalizeIncomingTranscriptMessage(
     : transcript;
 
 class DecryptMessage extends Injector {
-  DecryptMessage(
+  new(
     String userId,
     Database database,
     this._signalProtocol,
@@ -639,9 +639,7 @@ class DecryptMessage extends Injector {
           ? plainText
           : _decode(plainText);
       QuoteMessageItem? _quoteContent;
-      final message = await _generateMessage(data, (
-        quoteContent,
-      ) {
+      final message = await _generateMessage(data, (quoteContent) {
         _quoteContent = quoteContent;
         return Message(
           messageId: data.messageId,
