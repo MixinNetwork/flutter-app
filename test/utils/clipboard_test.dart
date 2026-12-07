@@ -59,7 +59,7 @@ void main() {
 
   group('pastedImageData', () {
     Future<Uint8List?> failIfInvoked(Uint8List bytes) async =>
-        throw StateError('conversion must not run for non-BMP data');
+        throw StateError('conversion must not run for pass-through formats');
 
     Uint8List bytes(List<int> magic) =>
         Uint8List.fromList([...magic, ...List.filled(32, 0)]);
@@ -69,7 +69,7 @@ void main() {
       final result = await pastedImageData(
         gif,
         windows: true,
-        convertBmpToPng: failIfInvoked,
+        convertToPng: failIfInvoked,
       );
       expect(result!.$1, same(gif));
       expect(result.$2, '.gif');
@@ -93,7 +93,7 @@ void main() {
       final result = await pastedImageData(
         webp,
         windows: true,
-        convertBmpToPng: failIfInvoked,
+        convertToPng: failIfInvoked,
       );
       expect(result!.$1, same(webp));
       expect(result.$2, '.webp');
@@ -104,7 +104,7 @@ void main() {
       final result = await pastedImageData(
         jpeg,
         windows: true,
-        convertBmpToPng: failIfInvoked,
+        convertToPng: failIfInvoked,
       );
       expect(result!.$1, same(jpeg));
       expect(result.$2, '.jpg');
@@ -115,7 +115,7 @@ void main() {
       final result = await pastedImageData(
         png,
         windows: true,
-        convertBmpToPng: failIfInvoked,
+        convertToPng: failIfInvoked,
       );
       expect(result!.$1, same(png));
       expect(result.$2, '.png');
@@ -128,7 +128,7 @@ void main() {
       final result = await pastedImageData(
         bmp,
         windows: true,
-        convertBmpToPng: (bytes) async {
+        convertToPng: (bytes) async {
           convertCalled = true;
           return converted;
         },
@@ -143,27 +143,52 @@ void main() {
       final result = await pastedImageData(
         bmp,
         windows: false,
-        convertBmpToPng: failIfInvoked,
+        convertToPng: failIfInvoked,
       );
       expect(result!.$1, same(bmp));
       expect(result.$2, '.bmp');
     });
 
-    test('unknown or non-image bytes fall back to .png', () async {
-      for (final magic in [
-        [0, 1, 2, 3], // unknown
-        [0x25, 0x50, 0x44, 0x46], // PDF
-        [0x50, 0x4b, 0x03, 0x04], // zip
-      ]) {
-        final data = bytes(magic);
-        final result = await pastedImageData(
-          data,
-          windows: true,
-          convertBmpToPng: failIfInvoked,
-        );
-        expect(result!.$1, same(data));
-        expect(result.$2, '.png');
-      }
+    test('unrecognized PDF bytes return null when decoding fails', () async {
+      final pdf = bytes([0x25, 0x50, 0x44, 0x46]);
+      var convertCalled = false;
+      final result = await pastedImageData(
+        pdf,
+        windows: true,
+        convertToPng: (data) async {
+          convertCalled = true;
+          return null;
+        },
+      );
+      expect(convertCalled, isTrue);
+      expect(result, isNull);
+    });
+
+    test('unrecognized decodable bytes are converted to PNG', () async {
+      final tiff = bytes([0x49, 0x49, 0x2a, 0x00]);
+      final converted = Uint8List.fromList([0x89, 0x50, 0x4e, 0x47]);
+      Uint8List? received;
+      final result = await pastedImageData(
+        tiff,
+        windows: false,
+        convertToPng: (data) async {
+          received = data;
+          return converted;
+        },
+      );
+      expect(received, same(tiff));
+      expect(result!.$1, same(converted));
+      expect(result.$2, '.png');
+    });
+
+    test('throwing converter returns null', () async {
+      final pdf = bytes([0x25, 0x50, 0x44, 0x46]);
+      final result = await pastedImageData(
+        pdf,
+        windows: true,
+        convertToPng: (data) async => throw Exception('Invalid image data'),
+      );
+      expect(result, isNull);
     });
 
     test('conversion failure drops the image', () async {
@@ -171,7 +196,7 @@ void main() {
       final result = await pastedImageData(
         bmp,
         windows: true,
-        convertBmpToPng: (bytes) async => null,
+        convertToPng: (bytes) async => null,
       );
       expect(result, isNull);
     });

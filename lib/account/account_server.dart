@@ -42,6 +42,7 @@ import '../utils/logger.dart';
 import '../utils/mixin_api_client.dart';
 import '../utils/web_view/web_view_interface.dart';
 import '../widgets/message/item/action_card/action_card_data.dart';
+import '../widgets/toast.dart';
 import '../workers/injector.dart';
 import '../workers/isolate_event.dart';
 import '../workers/message_worker_isolate.dart';
@@ -257,6 +258,7 @@ class AccountServer {
       database,
       attachmentUtil,
       addSendingJob,
+      onImagePreparationFailed: () => showToastFailed(null),
     );
 
     _injector = Injector(userId, database, client);
