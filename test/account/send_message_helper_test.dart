@@ -188,25 +188,22 @@ void main() {
     expect(attachments.uploaded, input);
   });
 
-  test(
-    'uncompressed image metadata stripping runs via loadBalancer',
-    () async {
-      final previous = loadBalancer;
-      final recording = _RecordingLoadBalancer();
-      loadBalancer = recording;
-      addTearDown(() => loadBalancer = previous);
+  test('uncompressed image metadata stripping runs via loadBalancer', () async {
+    final previous = loadBalancer;
+    final recording = _RecordingLoadBalancer();
+    loadBalancer = recording;
+    addTearDown(() => loadBalancer = previous);
 
-      final input = img.encodeJpg(_imageWithGps());
-      await sender.sendImageMessage(
-        conversationId: 'conversation',
-        senderId: 'sender',
-        category: MessageCategory.plainImage,
-        bytes: input,
-      );
+    final input = img.encodeJpg(_imageWithGps());
+    await sender.sendImageMessage(
+      conversationId: 'conversation',
+      senderId: 'sender',
+      category: MessageCategory.plainImage,
+      bytes: input,
+    );
 
-      expect(recording.imageStripCalls, 1);
-    },
-  );
+    expect(recording.imageStripCalls, 1);
+  });
 }
 
 img.Image _imageWithGps() {
@@ -251,7 +248,7 @@ img.ExifData _readPngExif(Uint8List bytes) {
 }
 
 class _CapturingAttachmentUtil extends Fake implements AttachmentUtil {
-  _CapturingAttachmentUtil(this.directory);
+  new(this.directory);
 
   final Directory directory;
   Uint8List? uploaded;
@@ -297,6 +294,6 @@ class _RecordingLoadBalancer extends Fake implements LoadBalancer {
     if (argument is Uint8List) {
       imageStripCalls++;
     }
-    return function(argument);
+    return await function(argument);
   }
 }

@@ -24,7 +24,7 @@ import '../unknown_message.dart';
 import 'image_preview_page.dart';
 
 class ImageMessageWidget extends HookConsumerWidget {
-  const ImageMessageWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -54,10 +54,7 @@ class ImageMessageWidget extends HookConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              MessageImage(
-                size: Size(width, height),
-                showStatus: !hasCaption,
-              ),
+              MessageImage(size: Size(width, height), showStatus: !hasCaption),
               if (hasCaption) ImageCaption(caption: caption),
             ],
           ),
@@ -68,7 +65,7 @@ class ImageMessageWidget extends HookConsumerWidget {
 }
 
 class MessageImage extends HookConsumerWidget {
-  const MessageImage({required this.showStatus, super.key, this.size});
+  const new({required this.showStatus, super.key, this.size});
 
   final Size? size;
   final bool showStatus;
@@ -149,9 +146,8 @@ class MessageImage extends HookConsumerWidget {
           case MediaStatus.canceled:
             if (message.mediaUrl?.isNotEmpty == true && isMessageSentOut) {
               if (isTranscriptPage) {
-                final transcriptMessageId = TranscriptPage.of(
-                  context,
-                )?.messageId;
+                final transcriptMessageId = TranscriptPage.of(context)
+                    ?.messageId;
                 assert(
                   transcriptMessageId != null,
                   'transcriptMessageId is null',
@@ -226,9 +222,7 @@ class MessageImage extends HookConsumerWidget {
                           ? const StatusUpload()
                           : const StatusDownload();
                     case MediaStatus.pending:
-                      return StatusPending(
-                        transcriptId: transcriptId,
-                      );
+                      return StatusPending(transcriptId: transcriptId);
                     case MediaStatus.expired:
                       return const StatusWarning();
                     case MediaStatus.done:
@@ -281,7 +275,7 @@ typedef ImageLayoutBuilder = Widget Function(
 /// equals the aspectRatio of origin image. because some image might too long
 /// or too short.
 class ImageMessageLayout extends StatelessWidget {
-  const ImageMessageLayout({
+  const new({
     required this.builder,
     required this.imageWidthInPixel,
     required this.imageHeightInPixel,
@@ -317,7 +311,7 @@ class ImageMessageLayout extends StatelessWidget {
 }
 
 class ImageCaption extends StatelessWidget {
-  const ImageCaption({required this.caption, super.key});
+  const new({required this.caption, super.key});
 
   final String caption;
 

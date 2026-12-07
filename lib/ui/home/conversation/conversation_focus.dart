@@ -17,7 +17,7 @@ import '../conversation_info_destination.dart';
 import '../notifier/conversation_list_controller.dart';
 
 class ConversationFocus {
-  const ConversationFocus._();
+  const new _();
 
   static Future<void> selectConversation(
     BuildContext context,
@@ -156,7 +156,7 @@ class ConversationFocus {
 
     final conversation = await _conversationItem(context, conversationId);
     if (conversation != null) {
-      return selectConversation(
+      return await selectConversation(
         context,
         conversationId,
         conversation: conversation,
@@ -198,7 +198,7 @@ class ConversationFocus {
     for (final conversation in conversations) {
       if (conversation.conversationId == conversationId) return conversation;
     }
-    return context.database.conversationDao
+    return await context.database.conversationDao
         .conversationItem(conversationId)
         .getSingleOrNull();
   }

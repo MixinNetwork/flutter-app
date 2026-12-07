@@ -12,7 +12,7 @@ import 'conversation_list.dart';
 import 'search_list.dart';
 
 class UnseenConversationList extends HookConsumerWidget {
-  const UnseenConversationList({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

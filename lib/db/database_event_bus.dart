@@ -33,7 +33,7 @@ enum _DatabaseEvent {
 
 @immutable
 class _DatabaseEventWrapper {
-  const _DatabaseEventWrapper(this.type, this.data);
+  const new(this.type, this.data);
 
   final _DatabaseEvent type;
   final dynamic data;
@@ -43,7 +43,7 @@ class _DatabaseEventWrapper {
 }
 
 class DataBaseEventBus {
-  DataBaseEventBus._();
+  new _();
 
   static DataBaseEventBus instance = DataBaseEventBus._();
 

@@ -14,7 +14,7 @@ import '../message_datetime_and_status.dart';
 import '../message_style.dart';
 
 class ContactMessageWidget extends HookConsumerWidget {
-  const ContactMessageWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -59,7 +59,7 @@ class ContactMessageWidget extends HookConsumerWidget {
 }
 
 class ContactItem extends StatelessWidget {
-  const ContactItem({
+  const new({
     required this.avatarUrl,
     required this.userId,
     required this.fullName,

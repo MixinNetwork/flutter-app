@@ -15,7 +15,7 @@ import 'actions.dart';
 
 class CreateGroupConversationAction
     extends Action<CreateGroupConversationIntent> {
-  CreateGroupConversationAction(this.context);
+  new(this.context);
 
   final BuildContext context;
 
@@ -49,7 +49,7 @@ class CreateGroupConversationAction
 }
 
 class _NewConversationConfirm extends HookConsumerWidget {
-  const _NewConversationConfirm(this.userIds);
+  const new(this.userIds);
 
   final List<String> userIds;
 

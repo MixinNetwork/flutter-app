@@ -9,13 +9,13 @@ import '../../utils/logger.dart';
 import '../dao/property_dao.dart';
 
 class _PropertyChangedEvent {
-  _PropertyChangedEvent(this.group);
+  new(this.group);
 
   final PropertyGroup group;
 }
 
 class PropertyStorage extends ChangeNotifier {
-  PropertyStorage(this.group, this.dao) {
+  new(this.group, this.dao) {
     _loadProperties();
     EventBus.instance.on
         .where((event) => event is _PropertyChangedEvent)

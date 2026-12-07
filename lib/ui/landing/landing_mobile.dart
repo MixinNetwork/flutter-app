@@ -34,7 +34,7 @@ import '../provider/multi_auth_provider.dart';
 import 'landing.dart';
 
 class LoginWithMobileWidget extends HookConsumerWidget {
-  const LoginWithMobileWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -107,7 +107,7 @@ class LoginWithMobileWidget extends HookConsumerWidget {
 }
 
 class _PhoneNumberInputScene extends StatelessWidget {
-  const _PhoneNumberInputScene();
+  const new();
 
   @override
   Widget build(BuildContext context) => Column(
@@ -179,7 +179,7 @@ class _PhoneNumberInputScene extends StatelessWidget {
 }
 
 class _CodeInputScene extends HookConsumerWidget {
-  const _CodeInputScene({
+  const new({
     required this.phoneNumber,
     required this.initialVerificationResponse,
   });
@@ -370,7 +370,7 @@ Future<VerificationResponse> _requestVerificationCode({
         final type = result.first as CaptchaType;
         final token = result[1] as String;
         d('Captcha type: $type');
-        return _requestVerificationCode(
+        return await _requestVerificationCode(
           phone: phone,
           context: context,
           captcha: (type, token),

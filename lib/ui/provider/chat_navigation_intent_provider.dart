@@ -4,10 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../../utils/rivepod.dart';
 
 class ChatNavigationIntentState extends Equatable {
-  const ChatNavigationIntentState({
-    this.latestJumpRequestKey,
-    this.latestJumpConversationId,
-  });
+  const new({this.latestJumpRequestKey, this.latestJumpConversationId});
 
   final Object? latestJumpRequestKey;
   final String? latestJumpConversationId;
@@ -18,7 +15,7 @@ class ChatNavigationIntentState extends Equatable {
 
 class ChatNavigationIntentNotifier
     extends DistinctStateNotifier<ChatNavigationIntentState> {
-  ChatNavigationIntentNotifier() : super(const ChatNavigationIntentState());
+  new() : super(const ChatNavigationIntentState());
 
   void requestLatestJump(String conversationId) {
     final latestJumpRequestKey = Object();

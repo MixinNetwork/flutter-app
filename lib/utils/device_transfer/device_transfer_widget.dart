@@ -51,14 +51,14 @@ enum DeviceTransferCallbackType {
 enum ConnectionFailedReason { versionNotMatched, unknown }
 
 class DeviceTransferCallbackEvent {
-  DeviceTransferCallbackEvent(this.action, [this.payload]);
+  new(this.action, [this.payload]);
 
   final DeviceTransferCallbackType action;
   final dynamic payload;
 }
 
 class DeviceTransferEventBus {
-  DeviceTransferEventBus._();
+  new _();
 
   static final DeviceTransferEventBus instance = DeviceTransferEventBus._();
 
@@ -191,7 +191,7 @@ void useOnTransferEventTypePayload<T>(
 }
 
 class DeviceTransferHandlerWidget extends HookConsumerWidget {
-  const DeviceTransferHandlerWidget({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 
@@ -266,7 +266,7 @@ class DeviceTransferHandlerWidget extends HookConsumerWidget {
 }
 
 class _ConfirmDialog extends StatelessWidget {
-  const _ConfirmDialog({required this.message});
+  const new({required this.message});
 
   final String message;
 
@@ -288,7 +288,7 @@ class _ConfirmDialog extends StatelessWidget {
 }
 
 class _ApproveDialog extends StatelessWidget {
-  const _ApproveDialog({required this.message});
+  const new({required this.message});
 
   final String message;
 
@@ -319,7 +319,7 @@ class _ApproveDialog extends StatelessWidget {
 }
 
 class _RestoreProcessingDialog extends StatelessWidget {
-  const _RestoreProcessingDialog();
+  const new();
 
   @override
   Widget build(BuildContext context) => _TransferProcessDialog(
@@ -334,7 +334,7 @@ class _RestoreProcessingDialog extends StatelessWidget {
 }
 
 class _BackupProcessingDialog extends StatelessWidget {
-  const _BackupProcessingDialog();
+  const new();
 
   @override
   Widget build(BuildContext context) => _TransferProcessDialog(
@@ -349,7 +349,7 @@ class _BackupProcessingDialog extends StatelessWidget {
 }
 
 class _TransferProcessDialog extends HookConsumerWidget {
-  const _TransferProcessDialog({
+  const new({
     required this.onCancelTapped,
     required this.progressBehavior,
     required this.iconAssetName,

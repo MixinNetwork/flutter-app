@@ -40,7 +40,7 @@ import 'menu_wrapper.dart';
 import 'network_status.dart';
 
 class ConversationList extends HookConsumerWidget {
-  const ConversationList({required Key key}) : super(key: key);
+  const new({required Key key}) : super(key: key);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,13 +67,9 @@ class ConversationList extends HookConsumerWidget {
     );
 
     final itemPositionsListener = conversationListController
-        .itemPositionsListener(
-          slideCategoryState,
-        );
+        .itemPositionsListener(slideCategoryState);
     final itemScrollController = conversationListController
-        .itemScrollController(
-          slideCategoryState,
-        );
+        .itemScrollController(slideCategoryState);
 
     if (itemPositionsListener == null || itemScrollController == null) {
       return const SizedBox();
@@ -154,7 +150,7 @@ DeferredMount conversationRow(
 /// whether it is the current conversation, so loading avatars while scrolling
 /// or switching conversations rebuilds the affected rows, not the whole list.
 class _ConversationListItem extends HookConsumerWidget {
-  const _ConversationListItem({
+  const new({
     required this.conversation,
     required this.avatarCache,
     required this.showsSelection,
@@ -198,7 +194,7 @@ class _ConversationListItem extends HookConsumerWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty();
+  const new();
 
   @override
   Widget build(BuildContext context) {
@@ -228,7 +224,7 @@ class _Empty extends StatelessWidget {
 }
 
 class ConversationItemWidget extends StatelessWidget {
-  const ConversationItemWidget({
+  const new({
     required this.conversation,
     required this.onTap,
     super.key,
@@ -334,7 +330,7 @@ class ConversationItemWidget extends StatelessWidget {
 }
 
 class _ItemConversationSubtitle extends StatelessWidget {
-  const _ItemConversationSubtitle({required this.conversation});
+  const new({required this.conversation});
 
   final ConversationItem conversation;
 
@@ -376,10 +372,7 @@ class _ItemConversationSubtitle extends StatelessWidget {
 }
 
 class _MessagePreview extends StatelessWidget {
-  const _MessagePreview({
-    required this.messageColor,
-    required this.conversation,
-  });
+  const new({required this.messageColor, required this.conversation});
 
   final Color messageColor;
   final ConversationItem conversation;
@@ -417,7 +410,7 @@ class _MessagePreview extends StatelessWidget {
 }
 
 class _MessageContent extends HookConsumerWidget {
-  const _MessageContent({required this.conversation, required this.hasDraft});
+  const new({required this.conversation, required this.hasDraft});
 
   final ConversationItem conversation;
   final bool hasDraft;
@@ -548,7 +541,7 @@ class _MessageContent extends HookConsumerWidget {
 /// A preview that mentions users: shows the cached names first, then the names
 /// of users that were not cached yet.
 class _MentionedPreview extends HookWidget {
-  const _MentionedPreview({
+  const new({
     required this.keys,
     required this.initialText,
     required this.load,
@@ -568,7 +561,7 @@ class _MentionedPreview extends HookWidget {
 }
 
 class _MessageStatusIcon extends StatelessWidget {
-  const _MessageStatusIcon({required this.conversation});
+  const new({required this.conversation});
 
   final ConversationItem conversation;
 
@@ -588,7 +581,7 @@ class _MessageStatusIcon extends StatelessWidget {
 }
 
 class _StatusRow extends StatelessWidget {
-  const _StatusRow({required this.conversation});
+  const new({required this.conversation});
 
   final ConversationItem conversation;
 

@@ -7,7 +7,7 @@ import '../dialog.dart';
 import '../radio.dart';
 
 class MuteDialog extends HookConsumerWidget {
-  const MuteDialog({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

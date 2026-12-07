@@ -4,10 +4,9 @@ part 'recall_message.g.dart';
 
 @JsonSerializable()
 class RecallMessage {
-  RecallMessage(this.messageId);
+  new(this.messageId);
 
-  factory RecallMessage.fromJson(Map<String, dynamic> json) =>
-      _$RecallMessageFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$RecallMessageFromJson(json);
 
   @JsonKey(name: 'message_id')
   String messageId;

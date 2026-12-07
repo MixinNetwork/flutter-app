@@ -7,7 +7,7 @@ import '../constants/resources.dart';
 import '../utils/extension/extension.dart';
 
 class RadioItem<T> extends StatelessWidget {
-  const RadioItem({
+  const new({
     required this.title,
     required this.value,
     required this.onChanged,

@@ -6,7 +6,7 @@ import '../../utils/extension/extension.dart';
 import '../../utils/platform.dart';
 
 class MessageActionPolicy {
-  const MessageActionPolicy({
+  const new({
     required this.message,
     required this.isTranscriptPage,
     required this.isPinnedPage,

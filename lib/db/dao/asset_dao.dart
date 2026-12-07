@@ -34,7 +34,7 @@ extension AssetConverter on sdk.Asset {
 
 @DriftAccessor(include: {'../moor/dao/asset.drift'})
 class AssetDao extends DatabaseAccessor<MixinDatabase> with _$AssetDaoMixin {
-  AssetDao(super.db);
+  new(super.db);
 
   Future<int> insertSdkAsset(sdk.Asset asset) =>
       into(db.assets).insertOnConflictUpdate(asset.asAssetsCompanion);

@@ -8,7 +8,7 @@ import '../utils/extension/extension.dart';
 import 'interactive_decorated_box.dart';
 
 class ActionButton extends StatelessWidget {
-  const ActionButton({
+  const new({
     this.name,
     this.child,
     this.onTap,

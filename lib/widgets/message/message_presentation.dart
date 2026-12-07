@@ -4,7 +4,7 @@ import '../../db/mixin_database.dart';
 import 'message_rows.dart';
 
 class MessagePresentation {
-  const MessagePresentation({
+  const new({
     required this.isCurrentUser,
     required this.isGroupOrBotGroupConversation,
     required this.showAvatar,
@@ -15,7 +15,7 @@ class MessagePresentation {
     this.userAvatarUrl,
   });
 
-  factory MessagePresentation.fromRow({
+  factory fromRow({
     required MessageRowModel row,
     required bool isGroupOrBotGroupConversation,
     required bool enableShowAvatar,

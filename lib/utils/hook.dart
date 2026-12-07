@@ -72,10 +72,10 @@ AsyncSnapshot<T> useListenableConverter<L extends Listenable, T>(
   final streamController = useStreamController<T>(keys: [listenable, ...keys]);
 
   // A new key converts again: its stream starts without a value.
-  final initialData = useMemoized(
-    () => converter(listenable),
-    [listenable, ...keys],
-  );
+  final initialData = useMemoized(() => converter(listenable), [
+    listenable,
+    ...keys,
+  ]);
 
   useEffect(() {
     void onListen() => streamController.add(converter(listenable));
@@ -94,7 +94,7 @@ AsyncSnapshot<T> useListenableConverter<L extends Listenable, T>(
 }
 
 class _RouteCallbacks with RouteAware {
-  const _RouteCallbacks({
+  const new({
     this.handleDidPopNext,
     this.handleDidPush,
     this.handleDidPop,
@@ -171,7 +171,7 @@ BuildContext? useSecondNavigatorContext(BuildContext context) => useMemoized(
 );
 
 class _ProtocolListener with ProtocolListener {
-  _ProtocolListener(this.callback);
+  new(this.callback);
 
   final ValueChanged<String> callback;
 

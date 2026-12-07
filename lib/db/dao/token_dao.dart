@@ -7,7 +7,7 @@ part 'token_dao.g.dart';
 
 @DriftAccessor(include: {'../moor/dao/token.drift'})
 class TokenDao extends DatabaseAccessor<MixinDatabase> with _$TokenDaoMixin {
-  TokenDao(super.attachedDatabase);
+  new(super.attachedDatabase);
 
   Selectable<Token> tokenById(String id) =>
       (select(db.tokens)..where((t) => t.assetId.equals(id)));

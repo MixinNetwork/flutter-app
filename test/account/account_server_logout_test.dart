@@ -423,32 +423,29 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  test(
-    'manual Retry backs off on a transient failure and stops on permanent rejection',
-    () async {
-      await prepareSignalKeyUpload();
-      adapter
-        ..acceptSignalKeys = true
-        ..signalKeyUploadFailures[1] = _signalKeyBadData
-        ..signalKeyUploadFailures[2] = _signalKeyConnectionError
-        ..signalKeyUploadFailures[3] = _signalKeyBadData;
-      final retryDelays = <Duration>[];
-      await initServer(retryDelays: retryDelays).timeout(_startupTimeout);
+  test('manual Retry backs off on a transient failure and stops on permanent rejection', () async {
+    await prepareSignalKeyUpload();
+    adapter
+      ..acceptSignalKeys = true
+      ..signalKeyUploadFailures[1] = _signalKeyBadData
+      ..signalKeyUploadFailures[2] = _signalKeyConnectionError
+      ..signalKeyUploadFailures[3] = _signalKeyBadData;
+    final retryDelays = <Duration>[];
+    await initServer(retryDelays: retryDelays).timeout(_startupTimeout);
 
-      await withRetryDelays(
-        server.retryInitialization,
-        retryDelays,
-      ).timeout(_startupTimeout);
+    await withRetryDelays(
+      server.retryInitialization,
+      retryDelays,
+    ).timeout(_startupTimeout);
 
-      expect(retryDelays, [const Duration(seconds: 2)]);
-      expect(server.startupState.value, AccountStartupState.retryRequired);
-      expect(adapter.signalKeyUploads, 3);
-      expect(auth.current?.account.sessionId, 'session');
-      await server.retryInitialization();
-      await expectWorkerStarted();
-      expect(adapter.signalKeyUploads, 4);
-    },
-  );
+    expect(retryDelays, [const Duration(seconds: 2)]);
+    expect(server.startupState.value, AccountStartupState.retryRequired);
+    expect(adapter.signalKeyUploads, 3);
+    expect(auth.current?.account.sessionId, 'session');
+    await server.retryInitialization();
+    await expectWorkerStarted();
+    expect(adapter.signalKeyUploads, 4);
+  });
 
   for (final upgrade in [false, true]) {
     test(
@@ -985,7 +982,7 @@ Future<void> withRetryDelays(
 }
 
 class _LandingOpener extends AccountServerOpener {
-  _LandingOpener(this.startingServer);
+  new(this.startingServer);
 
   @override
   final AccountServer startingServer;
@@ -997,7 +994,7 @@ class _LandingOpener extends AccountServerOpener {
 }
 
 class AccountServerTestFixture extends AccountServer {
-  AccountServerTestFixture({
+  new({
     required super.multiAuthNotifier,
     required super.settingChangeNotifier,
     required super.database,
@@ -1019,7 +1016,7 @@ class AccountServerTestFixture extends AccountServer {
       (interceptor) => interceptor is MixinLogInterceptor,
     );
     if (uploadSignalKeys) {
-      return super.checkSignalKeys(retryDelayedToken: retryDelayedToken);
+      return await super.checkSignalKeys(retryDelayedToken: retryDelayedToken);
     }
 
     // The adapter reports a clock error before any worker starts.
@@ -1092,7 +1089,7 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
       final failure =
           signalKeyUploadFailures.remove(signalKeyUploads) ??
           repeatedSignalKeyFailure;
-      if (failure != null) return failure(options);
+      if (failure != null) return await failure(options);
       if (signalKeyUploads <= staleTokenRejections) {
         // Simulate a response arriving after the token has aged by two minutes.
         final parts = authorization.split('.');
@@ -1148,7 +1145,7 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
     }
     // Bound the broken implementation's recursive requests without allowing
     // cleanup to complete, so the test reports the actual logout timeout.
-    if (logoutRequests > 3) return Completer<ResponseBody>().future;
+    if (logoutRequests > 3) return await Completer<ResponseBody>().future;
     final offset = serverTimeOffset;
     final serverTime = offset == null ? null : DateTime.now().add(offset);
     if (isSignalKeyUpload && respondWithHttp401) {
@@ -1190,7 +1187,7 @@ class _RevokedSessionAdapter implements HttpClientAdapter {
 }
 
 class _AuthNotifier extends MultiAuthStateNotifier {
-  _AuthNotifier() : super(const MultiAuthState());
+  new() : super(const MultiAuthState());
 
   int signOutCount = 0;
 

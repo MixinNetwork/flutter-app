@@ -72,10 +72,7 @@ Future<void> showFilesPreviewDialog(
 }
 
 class _FilesPreviewDialog extends HookConsumerWidget {
-  const _FilesPreviewDialog({
-    required this.initialFiles,
-    required this.onFileSent,
-  });
+  const new({required this.initialFiles, required this.onFileSent});
 
   final List<_File> initialFiles;
   final VoidCallback onFileSent;
@@ -182,10 +179,8 @@ class _FilesPreviewDialog extends HookConsumerWidget {
       }
     }
 
-    final canSendStream =
-        useValueNotifierConvertSteam(
-          imageCaptionController,
-        ).map(
+    final canSendStream = useValueNotifierConvertSteam(imageCaptionController)
+        .map(
           (event) =>
               !isOneImage || imageCaptionController.value.composing.composed,
         );
@@ -292,7 +287,7 @@ class _FilesPreviewDialog extends HookConsumerWidget {
 }
 
 class _BottomActionWidget extends StatelessWidget {
-  const _BottomActionWidget({
+  const new({
     required this.send,
     required this.imageCaptionController,
     required this.showImageCaption,
@@ -356,7 +351,7 @@ class _BottomActionWidget extends StatelessWidget {
 }
 
 class _FileListViewportProvider extends StatelessWidget {
-  const _FileListViewportProvider({required this.child});
+  const new({required this.child});
 
   final Widget child;
 
@@ -368,7 +363,7 @@ class _FileListViewportProvider extends StatelessWidget {
 }
 
 class _FileListViewport extends StatelessWidget {
-  const _FileListViewport({required this.child, required this.height});
+  const new({required this.child, required this.height});
 
   final Widget child;
   final double height;
@@ -409,7 +404,7 @@ Future<void> _sendFile(
   final xFile = file.file;
   switch (file) {
     case _ImageFile():
-      return accountServer.sendImageMessage(
+      return await accountServer.sendImageMessage(
         conversationItem.encryptCategory,
         file: xFile,
         conversationId: conversationItem.conversationId,
@@ -459,7 +454,7 @@ Future<void> _sendFile(
 }
 
 class _AnimatedFileTile extends HookConsumerWidget {
-  const _AnimatedFileTile({
+  const new({
     required this.file,
     required this.animation,
     required this.showBigImage,
@@ -532,7 +527,7 @@ class _AnimatedFileTile extends HookConsumerWidget {
 }
 
 class _Tab extends StatelessWidget {
-  const _Tab({
+  const new({
     required this.assetName,
     required this.tooltip,
     required this.onTap,
@@ -580,7 +575,7 @@ class _Tab extends StatelessWidget {
 }
 
 class _PageZip extends StatelessWidget {
-  const _PageZip(this.zipPasswordController);
+  const new(this.zipPasswordController);
 
   final TextEditingController zipPasswordController;
 
@@ -634,7 +629,7 @@ class _PageZip extends StatelessWidget {
 }
 
 class _ZipPasswordInputEditText extends HookWidget {
-  const _ZipPasswordInputEditText({required this.controller});
+  const new({required this.controller});
 
   final TextEditingController controller;
 
@@ -705,9 +700,7 @@ class _ZipPasswordInputEditText extends HookWidget {
                     LengthLimitingTextInputFormatter(kDefaultTextInputLimit),
                   ],
                   contextMenuBuilder: (context, state) =>
-                      MixinAdaptiveSelectionToolbar(
-                        editableTextState: state,
-                      ),
+                      MixinAdaptiveSelectionToolbar(editableTextState: state),
                 ),
               ),
               MouseRegion(
@@ -736,7 +729,7 @@ class _ZipPasswordInputEditText extends HookWidget {
 }
 
 class _AnimatedListBuilder extends HookConsumerWidget {
-  const _AnimatedListBuilder({
+  const new({
     required this.files,
     required this.onFileAdded,
     required this.onFileDeleted,
@@ -801,7 +794,7 @@ final _videoBlurHashProvider = FutureProvider.autoDispose
     .family<String?, _VideoFile>((ref, file) => file._blurHashCompleter.future);
 
 class _TileBigVideo extends HookConsumerWidget {
-  const _TileBigVideo({required this.onDelete, required this.file});
+  const new({required this.onDelete, required this.file});
 
   final VoidCallback onDelete;
   final _VideoFile file;
@@ -887,7 +880,7 @@ class _TileBigVideo extends HookConsumerWidget {
 }
 
 class _VideoPositionText extends ConsumerWidget {
-  const _VideoPositionText({required this.file});
+  const new({required this.file});
 
   final _VideoFile file;
 
@@ -917,7 +910,7 @@ class _VideoPositionText extends ConsumerWidget {
 }
 
 class _TileBigImage extends HookConsumerWidget {
-  const _TileBigImage({
+  const new({
     required this.file,
     required this.onDelete,
     required this.onEdited,
@@ -1002,7 +995,7 @@ class _TileBigImage extends HookConsumerWidget {
 }
 
 class _FileIcon extends StatelessWidget {
-  const _FileIcon({required this.extension});
+  const new({required this.extension});
 
   final String extension;
 
@@ -1032,7 +1025,7 @@ final _fileSizeProvider = FutureProvider.autoDispose.family<int, XFile>(
 );
 
 class _TileNormalFile extends HookConsumerWidget {
-  const _TileNormalFile({required this.file, required this.onDelete});
+  const new({required this.file, required this.onDelete});
 
   final _File file;
 
@@ -1095,7 +1088,7 @@ class _TileNormalFile extends HookConsumerWidget {
 }
 
 class _Actions extends HookWidget {
-  const _Actions({
+  const new({
     required this.child,
     required this.onSend,
     required this.onFileAdded,
@@ -1142,7 +1135,7 @@ class _Actions extends HookWidget {
 }
 
 class _FileInputOverlay extends HookConsumerWidget {
-  const _FileInputOverlay({required this.child, required this.onFileAdded});
+  const new({required this.child, required this.onFileAdded});
 
   final Widget child;
 
@@ -1174,11 +1167,11 @@ class _FileInputOverlay extends HookConsumerWidget {
 }
 
 class _SendFilesIntent extends Intent {
-  const _SendFilesIntent();
+  const new();
 }
 
 class _ChatDragIndicator extends StatelessWidget {
-  const _ChatDragIndicator();
+  const new();
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -1204,7 +1197,7 @@ class _ChatDragIndicator extends StatelessWidget {
 }
 
 class _PasteContextAction extends Action<PasteTextIntent> {
-  _PasteContextAction(this.context, this.onPasteFiles);
+  new(this.context, this.onPasteFiles);
 
   final BuildContext context;
   final void Function(Iterable<File> files) onPasteFiles;

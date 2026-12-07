@@ -1162,7 +1162,7 @@ void main() {
 }
 
 class _MessageIdText extends HookWidget {
-  const _MessageIdText();
+  const new();
 
   @override
   Widget build(BuildContext context) =>
@@ -1170,7 +1170,7 @@ class _MessageIdText extends HookWidget {
 }
 
 class _MountCounter extends StatefulWidget {
-  const _MountCounter({required this.count});
+  const new({required this.count});
 
   final ValueNotifier<int> count;
 
@@ -1190,7 +1190,7 @@ class _MountCounterState extends State<_MountCounter> {
 }
 
 class _MentionTextHarness extends HookConsumerWidget {
-  const _MentionTextHarness({required this.content});
+  const new({required this.content});
 
   final String content;
 
@@ -1265,7 +1265,7 @@ const _quoteContent =
     '"content":"q","createdAt":1767225600000,"status":"READ"}';
 
 class _MessageTestScope extends StatelessWidget {
-  const _MessageTestScope({required this.child, this.blinkNotifier});
+  const new({required this.child, this.blinkNotifier});
 
   final Widget child;
   final BlinkNotifier? blinkNotifier;

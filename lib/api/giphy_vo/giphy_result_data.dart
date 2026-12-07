@@ -6,9 +6,9 @@ part 'giphy_result_data.g.dart';
 
 @JsonSerializable()
 class GiphyResultData {
-  GiphyResultData(this.data, this.meta, this.pagination);
+  new(this.data, this.meta, this.pagination);
 
-  factory GiphyResultData.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$GiphyResultDataFromJson(json);
 
   @JsonKey(name: 'data')
@@ -21,9 +21,9 @@ class GiphyResultData {
 
 @JsonSerializable()
 class Meta {
-  Meta(this.status, this.msg, this.responseId);
+  new(this.status, this.msg, this.responseId);
 
-  factory Meta.fromJson(Map<String, dynamic> json) => _$MetaFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$MetaFromJson(json);
 
   final int status;
   final String msg;
@@ -36,10 +36,9 @@ class Meta {
 
 @JsonSerializable()
 class Pagination {
-  Pagination(this.totalCount, this.count, this.offset);
+  new(this.totalCount, this.count, this.offset);
 
-  factory Pagination.fromJson(Map<String, dynamic> json) =>
-      _$PaginationFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$PaginationFromJson(json);
 
   @JsonKey(name: 'total_count')
   final int totalCount;

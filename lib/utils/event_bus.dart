@@ -13,7 +13,7 @@ enum _EventType { register, event }
 
 @immutable
 class _Event {
-  const _Event({required this.data, required this.type});
+  const new({required this.data, required this.type});
 
   final dynamic data;
   final _EventType type;
@@ -23,7 +23,7 @@ class _Event {
 }
 
 abstract class EventBus {
-  factory EventBus._otherIsolateEventBus() {
+  factory _otherIsolateEventBus() {
     final port = IsolateNameServer.lookupPortByName(_eventBusPortName);
     if (port == null) {
       e('main isolate event bus not initialized. ${Isolate.current.debugName}');
@@ -51,7 +51,7 @@ abstract class EventBus {
 }
 
 class _DummyEventBus implements EventBus {
-  const _DummyEventBus();
+  const new();
 
   @override
   Stream get on => const Stream.empty();
@@ -66,7 +66,7 @@ class _DummyEventBus implements EventBus {
 }
 
 class _MainEventBus implements EventBus {
-  _MainEventBus() {
+  new() {
     final receivePort = ReceivePort();
 
     if (IsolateNameServer.lookupPortByName(_eventBusPortName) != null) {
@@ -123,7 +123,7 @@ class _MainEventBus implements EventBus {
 }
 
 class _OtherIsolateEventBus implements EventBus {
-  _OtherIsolateEventBus._fromPort(this._mainBusPort) {
+  new _fromPort(this._mainBusPort) {
     final busId = const Uuid().v4();
     _mainBusPort.send(
       _Event(data: [busId, _receivePort.sendPort], type: _EventType.register),

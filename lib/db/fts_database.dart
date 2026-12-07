@@ -15,7 +15,7 @@ part 'fts_database.g.dart';
 
 @DriftDatabase(include: {'moor/fts.drift'})
 class FtsDatabase extends _$FtsDatabase {
-  FtsDatabase(super.e);
+  new(super.e);
 
   /// Connect to the database.
   static Future<FtsDatabase> connect(
@@ -74,7 +74,7 @@ class FtsDatabase extends _$FtsDatabase {
       return null;
     }
     final ftsContent = content.joinWhiteSpace();
-    return into(messagesFts).insert(MessagesFt(content: ftsContent));
+    return await into(messagesFts).insert(MessagesFt(content: ftsContent));
   }
 
   Future<void> insertFts(Message message, [String? generatedContent]) async {

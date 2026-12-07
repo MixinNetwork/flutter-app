@@ -9,7 +9,7 @@ import '../../../utils/logger.dart';
 import '../../provider/slide_category_provider.dart';
 
 class SearchMessageState with Equatable {
-  const SearchMessageState(this.items, this.loading);
+  const new(this.items, this.loading);
 
   final List<SearchMessageDetailItem> items;
   final bool loading;
@@ -27,16 +27,13 @@ const kSearchMessagePageSize = 12;
 
 abstract class SearchMessageController
     extends ValueNotifier<SearchMessageState> {
-  SearchMessageController({
-    required this.database,
-    required this.keyword,
-    required this.limit,
-  }) : super(const SearchMessageState([], false)) {
+  new({required this.database, required this.keyword, required this.limit})
+    : super(const SearchMessageState([], false)) {
     _load();
     itemPositionsListener.itemPositions.addListener(_onItemPosition);
   }
 
-  factory SearchMessageController.conversation({
+  factory conversation({
     required Database database,
     required String keyword,
     required String conversationId,
@@ -52,7 +49,7 @@ abstract class SearchMessageController
     limit: limit,
   );
 
-  factory SearchMessageController.slideCategory({
+  factory slideCategory({
     required Database database,
     required String keyword,
     required SlideCategoryState category,
@@ -132,7 +129,7 @@ abstract class SearchMessageController
 }
 
 class _ConversationSearchMessageController extends SearchMessageController {
-  _ConversationSearchMessageController({
+  new({
     required this.conversationId,
     required super.database,
     required super.keyword,
@@ -166,7 +163,7 @@ class _ConversationSearchMessageController extends SearchMessageController {
     String? anchorMessageId,
   ) {
     if (userId == null) {
-      return Future.value([]);
+      return Future.syncValue([]);
     }
     return database.messageDao.messageByConversationAndUser(
       userId: userId!,
@@ -179,7 +176,7 @@ class _ConversationSearchMessageController extends SearchMessageController {
 }
 
 class _SlideCategorySearchMessageController extends SearchMessageController {
-  _SlideCategorySearchMessageController({
+  new({
     required this.category,
     required super.database,
     required super.keyword,

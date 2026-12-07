@@ -26,7 +26,7 @@ import '../desktop_shell_layout.dart';
 import '../notifier/chat_side_notifier.dart';
 
 class ChatBar extends HookConsumerWidget {
-  const ChatBar({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -168,11 +168,7 @@ class ChatBar extends HookConsumerWidget {
 }
 
 class ConversationIDOrCount extends HookConsumerWidget {
-  const ConversationIDOrCount({
-    required this.conversationState,
-    super.key,
-    this.fontSize = 14,
-  });
+  const new({required this.conversationState, super.key, this.fontSize = 14});
 
   final double fontSize;
   final ConversationState? conversationState;
@@ -225,11 +221,7 @@ class ConversationIDOrCount extends HookConsumerWidget {
 }
 
 class ConversationName extends StatelessWidget {
-  const ConversationName({
-    required this.conversationState,
-    super.key,
-    this.fontSize = 16,
-  });
+  const new({required this.conversationState, super.key, this.fontSize = 16});
 
   final double fontSize;
   final ConversationState conversationState;
@@ -259,10 +251,7 @@ class ConversationName extends StatelessWidget {
           child: SvgPicture.asset(
             Resources.assetsImagesDisappearingMessageIndicatorSvg,
             renderingStrategy: RenderingStrategy.raster,
-            colorFilter: ColorFilter.mode(
-              context.theme.icon,
-              BlendMode.srcIn,
-            ),
+            colorFilter: ColorFilter.mode(context.theme.icon, BlendMode.srcIn),
             width: 14,
             height: 14,
           ),
@@ -278,11 +267,7 @@ class ConversationName extends StatelessWidget {
 }
 
 class ConversationAvatar extends StatelessWidget {
-  const ConversationAvatar({
-    required this.conversationState,
-    super.key,
-    this.size = 36,
-  });
+  const new({required this.conversationState, super.key, this.size = 36});
 
   final double size;
   final ConversationState? conversationState;
@@ -315,7 +300,7 @@ class ConversationAvatar extends StatelessWidget {
 }
 
 class _BotIcon extends HookConsumerWidget {
-  const _BotIcon({required this.conversation});
+  const new({required this.conversation});
 
   final ConversationState conversation;
 

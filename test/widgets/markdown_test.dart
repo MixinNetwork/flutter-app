@@ -15,11 +15,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(
-        const PostPreview(
-          content: '# 文件预览\n\n```dart\nprint(42);\n```',
-        ),
-      ),
+      _app(const PostPreview(content: '# 文件预览\n\n```dart\nprint(42);\n```')),
     );
     await tester.pumpAndSettle();
 
@@ -42,10 +38,7 @@ void main() {
   testWidgets('allows unrestricted Markdown preview width', (tester) async {
     await tester.pumpWidget(
       _app(
-        const Markdown(
-          data: '# Post title',
-          maxContentWidth: double.infinity,
-        ),
+        const Markdown(data: '# Post title', maxContentWidth: double.infinity),
       ),
     );
 
@@ -163,10 +156,7 @@ void main() {
   });
 }
 
-Widget _app(
-  Widget child, {
-  double chatFontSizeDelta = 0,
-}) => ProviderScope(
+Widget _app(Widget child, {double chatFontSizeDelta = 0}) => ProviderScope(
   overrides: [
     settingProvider.overrideWith(
       (ref) => SettingChangeNotifier(chatFontSizeDelta: chatFontSizeDelta),

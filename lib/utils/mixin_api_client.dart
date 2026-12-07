@@ -32,14 +32,14 @@ Future<String> _getUserAgent() {
 }
 
 class ApiUpgradeRequiredException implements Exception {
-  const ApiUpgradeRequiredException();
+  const new();
 
   @override
   String toString() => 'API upgrade required';
 }
 
 class ApiUpgradeGate {
-  ApiUpgradeGate({this._onRequired, this._canRequire});
+  new({this._onRequired, this._canRequire});
 
   final void Function()? _onRequired;
   final bool Function()? _canRequire;
@@ -146,7 +146,7 @@ Client createClient({
 }
 
 class _HttpErrorBodyTransformer extends Transformer {
-  _HttpErrorBodyTransformer(this._delegate);
+  new(this._delegate);
 
   final Transformer _delegate;
 
@@ -162,12 +162,13 @@ class _HttpErrorBodyTransformer extends Transformer {
     responseBody.extra[kResponseTimeStampKey] = DateTime.now();
     final statusOk = options.validateStatus(responseBody.statusCode);
     if (!statusOk) {
-      responseBody.stream = responseBody.stream.handleError(
-        (Object error, StackTrace stackTrace) {
-          responseBody.extra[kResponseBodyReadFailedKey] = true;
-          Error.throwWithStackTrace(error, stackTrace);
-        },
-      );
+      responseBody.stream = responseBody.stream.handleError((
+        Object error,
+        StackTrace stackTrace,
+      ) {
+        responseBody.extra[kResponseBodyReadFailedKey] = true;
+        Error.throwWithStackTrace(error, stackTrace);
+      });
     }
     try {
       return await _delegate.transformResponse(options, responseBody);

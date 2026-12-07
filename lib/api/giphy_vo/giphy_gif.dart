@@ -7,10 +7,9 @@ part 'giphy_gif.g.dart';
 
 @JsonSerializable()
 class GiphyGif with Equatable {
-  GiphyGif({required this.id, required this.type, required this.images});
+  new({required this.id, required this.type, required this.images});
 
-  factory GiphyGif.fromJson(Map<String, dynamic> json) =>
-      _$GiphyGifFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$GiphyGifFromJson(json);
 
   final String id;
 

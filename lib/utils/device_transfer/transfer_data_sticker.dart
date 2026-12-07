@@ -6,7 +6,7 @@ part 'transfer_data_sticker.g.dart';
 
 @JsonSerializable()
 class TransferDataSticker {
-  TransferDataSticker({
+  new({
     required this.stickerId,
     required this.name,
     required this.assetUrl,
@@ -18,21 +18,20 @@ class TransferDataSticker {
     this.lastUseAt,
   });
 
-  factory TransferDataSticker.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TransferDataStickerFromJson(json);
 
-  factory TransferDataSticker.fromDbSticker(db.Sticker s) =>
-      TransferDataSticker(
-        stickerId: s.stickerId,
-        albumId: s.albumId,
-        name: s.name,
-        assetUrl: s.assetUrl,
-        assetType: s.assetType,
-        assetWidth: s.assetWidth,
-        assetHeight: s.assetHeight,
-        createdAt: s.createdAt,
-        lastUseAt: s.lastUseAt,
-      );
+  factory fromDbSticker(db.Sticker s) => TransferDataSticker(
+    stickerId: s.stickerId,
+    albumId: s.albumId,
+    name: s.name,
+    assetUrl: s.assetUrl,
+    assetType: s.assetType,
+    assetWidth: s.assetWidth,
+    assetHeight: s.assetHeight,
+    createdAt: s.createdAt,
+    lastUseAt: s.lastUseAt,
+  );
 
   @JsonKey(name: 'sticker_id')
   final String stickerId;

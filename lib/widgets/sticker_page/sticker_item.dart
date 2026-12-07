@@ -27,7 +27,7 @@ void _triggerRefreshJob(BuildContext context, String? stickerId) {
 }
 
 class StickerItem extends HookConsumerWidget {
-  const StickerItem({
+  const new({
     required this.assetUrl,
     required this.assetType,
     super.key,
@@ -126,11 +126,7 @@ class StickerItem extends HookConsumerWidget {
 }
 
 class StickerGroupIcon extends StatelessWidget {
-  const StickerGroupIcon({
-    required this.iconUrl,
-    required this.size,
-    super.key,
-  });
+  const new({required this.iconUrl, required this.size, super.key});
 
   final String iconUrl;
   final double size;

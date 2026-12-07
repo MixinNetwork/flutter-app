@@ -74,10 +74,7 @@ void main() {
 
     test('ignores an inherited SNAP env var from another snap app', () {
       expect(
-        package(
-          {'SNAP': '/snap/code/123'},
-          '/home/user/mixin/mixin_desktop',
-        ),
+        package({'SNAP': '/snap/code/123'}, '/home/user/mixin/mixin_desktop'),
         'tar-x64',
       );
       expect(
@@ -269,10 +266,7 @@ void main() {
       File(p.join(dir.path, 'my_tax_return.pdf')).createSync();
 
       expect(isLinuxBundleDirectory(executable), isFalse);
-      expect(
-        await canInstallUpdate('tar-x64', const {}, executable),
-        isFalse,
-      );
+      expect(await canInstallUpdate('tar-x64', const {}, executable), isFalse);
     });
   });
 

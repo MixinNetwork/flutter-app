@@ -19,7 +19,7 @@ import '../../widgets/high_light_text.dart';
 import 'log_page.dart';
 
 class AboutPage extends HookConsumerWidget {
-  const AboutPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -120,10 +120,8 @@ class AboutPage extends HookConsumerWidget {
                     ),
                     CellItem(
                       title: Text(context.l10n.privacyPolicy),
-                      onTap: () => openUri(
-                        context,
-                        'https://mixin.one/pages/privacy',
-                      ),
+                      onTap: () =>
+                          openUri(context, 'https://mixin.one/pages/privacy'),
                     ),
                     if (!Platform.isMacOS)
                       CellItem(

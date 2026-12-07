@@ -96,9 +96,7 @@ void main() {
 
     await expectLater(
       helper.sendRecallMessage('conversation', ['message'], 'me'),
-      throwsA(
-        predicate((error) => '$error'.contains('recall rejected')),
-      ),
+      throwsA(predicate((error) => '$error'.contains('recall rejected'))),
     );
 
     final message = await database.messageDao.findMessageByMessageId('message');
@@ -233,7 +231,7 @@ class _UnusedAttachmentUtil implements AttachmentUtil {
 }
 
 class _FakeSender implements Sender {
-  _FakeSender(this.result);
+  new(this.result);
 
   final MessageResult result;
   int deliveries = 0;

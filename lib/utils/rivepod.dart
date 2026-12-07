@@ -1,7 +1,7 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 abstract class DistinctStateNotifier<T> extends StateNotifier<T> {
-  DistinctStateNotifier(super.state);
+  new(super.state);
 
   @override
   T get state => super.state;

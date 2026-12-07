@@ -10,7 +10,7 @@ part 'blaze_message_param.g.dart';
 
 @JsonSerializable()
 class BlazeMessageParam {
-  BlazeMessageParam({
+  new({
     this.conversationId,
     this.recipientId,
     this.messageId,
@@ -33,7 +33,7 @@ class BlazeMessageParam {
     this.expireIn = 0,
   });
 
-  factory BlazeMessageParam.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$BlazeMessageParamFromJson(json);
 
   @JsonKey(name: 'conversation_id')

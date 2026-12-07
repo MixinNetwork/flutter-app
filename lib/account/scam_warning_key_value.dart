@@ -3,7 +3,7 @@ import 'package:rxdart/rxdart.dart';
 import '../utils/hive_key_values.dart';
 
 class ScamWarningKeyValue extends HiveKeyValue<DateTime?> {
-  ScamWarningKeyValue._() : super(_hiveName);
+  new _() : super(_hiveName);
   static const _hiveName = 'scam_warning_key_value';
 
   static ScamWarningKeyValue? _instance;

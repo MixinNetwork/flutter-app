@@ -156,9 +156,11 @@ Set<String> _proxyHosts(String? appProxyHost) => appProxyHost != null
 
 Set<String> _environmentProxyHosts() => {
   for (final MapEntry(:key, :value) in imageEnvironment.entries)
-    if (const {'http_proxy', 'https_proxy', 'all_proxy'}.contains(
-      key.toLowerCase(),
-    ))
+    if (const {
+      'http_proxy',
+      'https_proxy',
+      'all_proxy',
+    }.contains(key.toLowerCase()))
       if (Uri.tryParse(value.contains('://') ? value : 'http://$value')
           case final proxy?)
         _normalizeHost(proxy.host),

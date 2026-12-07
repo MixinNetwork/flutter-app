@@ -78,7 +78,7 @@ String? windowsUpdatePackage({
 }
 
 class AppUpdateItem {
-  AppUpdateItem({
+  new({
     required this.tag,
     required this.build,
     required this.package,
@@ -241,9 +241,9 @@ Future<bool> canInstallUpdate(
 bool isLinuxBundleDirectory(String executable) {
   final allowed = {p.basename(executable), 'data', 'lib'};
   try {
-    return Directory(
-      p.dirname(executable),
-    ).listSync().every((e) => allowed.contains(p.basename(e.path)));
+    return Directory(p.dirname(executable))
+        .listSync()
+        .every((e) => allowed.contains(p.basename(e.path)));
   } on FileSystemException {
     return false;
   }
@@ -312,21 +312,17 @@ Future<void> startLinuxUpdateInstall({
   required String executable,
   required Map<String, String> environment,
   required String sha256,
-}) => Process.start(
-  '/bin/sh',
-  [
-    '-c',
-    linuxInstallScript,
-    'sh',
-    '$pid',
-    package,
-    file.path,
-    executable,
-    environment['APPIMAGE'] ?? '',
-    sha256,
-  ],
-  mode: ProcessStartMode.detached,
-);
+}) => Process.start('/bin/sh', [
+  '-c',
+  linuxInstallScript,
+  'sh',
+  '$pid',
+  package,
+  file.path,
+  executable,
+  environment['APPIMAGE'] ?? '',
+  sha256,
+], mode: ProcessStartMode.detached);
 
 const macAppStoreLookupUrl =
     'https://itunes.apple.com/lookup?bundleId=one.mixin.messenger.desktop';

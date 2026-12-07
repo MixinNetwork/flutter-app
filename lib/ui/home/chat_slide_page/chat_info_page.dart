@@ -32,7 +32,7 @@ import '../notifier/message_controller.dart';
 import 'shared_apps_page.dart';
 
 class ChatInfoPage extends HookConsumerWidget {
-  const ChatInfoPage(this.conversationState, {super.key});
+  const new(this.conversationState, {super.key});
 
   final ConversationState conversationState;
 
@@ -437,10 +437,8 @@ class ChatInfoPage extends HookConsumerWidget {
                 child: CellItem(
                   title: Text(context.l10n.developer),
                   trailing: null,
-                  onTap: () => showUserDialog(
-                    context,
-                    conversationState.app?.creatorId,
-                  ),
+                  onTap: () =>
+                      showUserDialog(context, conversationState.app?.creatorId),
                 ),
               ),
             CellGroup(
@@ -611,7 +609,7 @@ class ChatInfoPage extends HookConsumerWidget {
 }
 
 class ConversationBio extends HookConsumerWidget {
-  const ConversationBio({
+  const new({
     required this.conversationId,
     required this.userId,
     required this.isGroup,
@@ -664,7 +662,7 @@ class ConversationBio extends HookConsumerWidget {
 ///
 /// if conversation is not stranger, show nothing.
 class _AddToContactsButton extends StatelessWidget {
-  _AddToContactsButton(this.conversation) : assert(conversation.isLoaded);
+  new(this.conversation) : assert(conversation.isLoaded);
   final ConversationState conversation;
 
   @override
@@ -698,10 +696,7 @@ class _AddToContactsButton extends StatelessWidget {
                   'ContactsAdd conversation should not be a group.',
                 );
                 runFutureWithToast(
-                  context.accountServer.addUser(
-                    conversation.userId!,
-                    username,
-                  ),
+                  context.accountServer.addUser(conversation.userId!, username),
                 );
               },
               child: Text(
@@ -717,7 +712,7 @@ class _AddToContactsButton extends StatelessWidget {
 }
 
 class _SharedApps extends HookConsumerWidget {
-  const _SharedApps({required this.userId});
+  const new({required this.userId});
 
   final String userId;
 

@@ -9,12 +9,11 @@ part 'inscription_collection_dao.g.dart';
 @DriftAccessor(include: {'../moor/dao/inscription_collection.drift'})
 class InscriptionCollectionDao extends DatabaseAccessor<MixinDatabase>
     with _$InscriptionCollectionDaoMixin {
-  InscriptionCollectionDao(super.attachedDatabase);
+  new(super.attachedDatabase);
 
-  Future<InscriptionCollection?> findCollectionByHash(String hash) async =>
-      (select(
-        inscriptionCollections,
-      )..where((tbl) => tbl.collectionHash.equals(hash))).getSingleOrNull();
+  Future<InscriptionCollection?> findCollectionByHash(String hash) => (select(
+    inscriptionCollections,
+  )..where((tbl) => tbl.collectionHash.equals(hash))).getSingleOrNull();
 
   Future<InscriptionCollection> insertSdkCollection(
     sdk.InscriptionCollection collection,
@@ -27,9 +26,9 @@ class InscriptionCollectionDao extends DatabaseAccessor<MixinDatabase>
   Future<void> insert(
     InscriptionCollection collection, {
     required bool updateIfConflict,
-  }) => into(
-    db.inscriptionCollections,
-  ).simpleInsert(collection, updateIfConflict: updateIfConflict);
+  }) =>
+      into(db.inscriptionCollections)
+          .simpleInsert(collection, updateIfConflict: updateIfConflict);
 
   Future<List<InscriptionCollection>> getInscriptionCollections({
     required int limit,

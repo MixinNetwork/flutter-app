@@ -23,7 +23,7 @@ import '../utils/logger.dart';
 import '../utils/mixin_api_client.dart';
 
 class Sender {
-  Sender(
+  new(
     this.signalProtocol,
     this.blaze,
     this.client,
@@ -58,7 +58,7 @@ class Sender {
     }
     if (bm == null) {
       await _sleep(1);
-      return deliver(blazeMessage);
+      return await deliver(blazeMessage);
     } else if (bm.error != null) {
       w(
         'deliver error code: ${bm.error?.code}, description: ${bm.error?.description}',
@@ -76,7 +76,7 @@ class Sender {
         return MessageResult(true, false, bm.error?.code);
       } else {
         await _sleep(1);
-        return deliver(blazeMessage);
+        return await deliver(blazeMessage);
       }
     } else {
       return MessageResult(true, false, bm.error?.code);
@@ -93,19 +93,19 @@ class Sender {
     }
     if (bm == null) {
       await _sleep(1);
-      return signalKeysChannel(blazeMessage);
+      return await signalKeysChannel(blazeMessage);
     } else if (bm.error != null) {
       if (bm.error?.code == forbidden) {
         return null;
       } else {
         await _sleep(1);
-        return signalKeysChannel(blazeMessage);
+        return await signalKeysChannel(blazeMessage);
       }
     }
     return bm;
   }
 
-  Future<void> _sleep(int seconds) async =>
+  Future<void> _sleep(int seconds) =>
       Future.delayed(Duration(seconds: seconds));
 
   Future<bool> checkSignalSession(String recipientId, String sessionId) async {
@@ -247,7 +247,7 @@ class Sender {
     final result = await deliver(bm);
     i('result retry:${result.retry}, success: ${result.success}');
     if (result.retry) {
-      return checkSessionSenderKey(conversationId);
+      return await checkSessionSenderKey(conversationId);
     }
     if (result.success) {
       final messageIds = signalKeyMessages.map(
@@ -465,7 +465,7 @@ class Sender {
     );
     final result = await deliver(bm);
     if (result.retry) {
-      return sendSenderKey(conversationId, recipientId, sessionId);
+      return await sendSenderKey(conversationId, recipientId, sessionId);
     }
     if (result.success) {
       await database.participantSessionDao.insert(

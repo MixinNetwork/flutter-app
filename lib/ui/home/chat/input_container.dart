@@ -58,7 +58,7 @@ import 'voice_recorder_bottom_bar.dart';
 part 'input_highlight_controller.dart';
 
 class InputContainer extends HookConsumerWidget {
-  const InputContainer({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -89,9 +89,7 @@ class InputContainer extends HookConsumerWidget {
       child: LayoutBuilder(
         builder: (context, constraints) => VoiceRecorderBarOverlayComposition(
           layoutWidth: constraints.maxWidth,
-          child: const AppActiveTickerMode(
-            child: _InputContainer(),
-          ),
+          child: const AppActiveTickerMode(child: _InputContainer()),
         ),
       ),
     );
@@ -99,7 +97,7 @@ class InputContainer extends HookConsumerWidget {
 }
 
 class _InputContainer extends HookConsumerWidget {
-  const _InputContainer();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -244,7 +242,7 @@ class _InputContainer extends HookConsumerWidget {
 }
 
 class _AnimatedSendOrVoiceButton extends HookConsumerWidget {
-  const _AnimatedSendOrVoiceButton({
+  const new({
     required this.textEditingValueStream,
     required this.textEditingController,
   });
@@ -349,11 +347,7 @@ void showMaxLengthReachedToast(BuildContext context) =>
 void _sendPostMessage(
   BuildContext context,
   TextEditingController textEditingController,
-) => _sendTextMessage(
-  context,
-  textEditingController,
-  post: true,
-);
+) => _sendTextMessage(context, textEditingController, post: true);
 
 void _sendMessage(
   BuildContext context,
@@ -405,7 +399,7 @@ void _sendTextMessage(
 }
 
 class _SendTextField extends HookConsumerWidget {
-  const _SendTextField({
+  const new({
     required this.focusNode,
     required this.textEditingController,
     required this.mentionProviderInstance,
@@ -555,7 +549,7 @@ class _SendTextField extends HookConsumerWidget {
 }
 
 class _QuoteMessage extends HookConsumerWidget {
-  const _QuoteMessage();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -613,7 +607,7 @@ class _QuoteMessage extends HookConsumerWidget {
 }
 
 class _SendActionTypeButton extends HookConsumerWidget {
-  const _SendActionTypeButton();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -658,9 +652,7 @@ class _SendActionTypeButton extends HookConsumerWidget {
                     .getSingleOrNull();
                 if (user == null) throw Exception('User not found');
 
-                final quoteMessage = ref.read(
-                  quoteMessageProvider.notifier,
-                );
+                final quoteMessage = ref.read(quoteMessageProvider.notifier);
 
                 await context.accountServer.sendContactMessage(
                   userId,
@@ -704,9 +696,7 @@ class _SendActionTypeButton extends HookConsumerWidget {
                   source: ImageSource.gallery,
                 );
                 if (image == null) return;
-                await showFilesPreviewDialog(context, [
-                  image.withMineType(),
-                ]);
+                await showFilesPreviewDialog(context, [image.withMineType()]);
               },
             ),
           if (!isDesktop)
@@ -718,9 +708,7 @@ class _SendActionTypeButton extends HookConsumerWidget {
                   source: ImageSource.gallery,
                 );
                 if (video == null) return;
-                await showFilesPreviewDialog(context, [
-                  video.withMineType(),
-                ]);
+                await showFilesPreviewDialog(context, [video.withMineType()]);
               },
             ),
         ],
@@ -731,7 +719,7 @@ class _SendActionTypeButton extends HookConsumerWidget {
 }
 
 class _AnimatedSendTypeButton extends StatelessWidget {
-  const _AnimatedSendTypeButton({required this.menuDisplayed});
+  const new({required this.menuDisplayed});
 
   final bool menuDisplayed;
 
@@ -783,7 +771,7 @@ class _AnimatedSendTypeButton extends StatelessWidget {
 }
 
 class _StickerButton extends HookConsumerWidget {
-  const _StickerButton({required this.textEditingController});
+  const new({required this.textEditingController});
 
   final TextEditingController textEditingController;
 
@@ -887,7 +875,7 @@ class _StickerButton extends HookConsumerWidget {
 }
 
 class _StickerPagePositionedLayoutDelegate extends SingleChildLayoutDelegate {
-  _StickerPagePositionedLayoutDelegate({required this.position});
+  new({required this.position});
 
   final Offset position;
 
@@ -908,15 +896,15 @@ class _StickerPagePositionedLayoutDelegate extends SingleChildLayoutDelegate {
 }
 
 class _SendMessageIntent extends Intent {
-  const _SendMessageIntent();
+  const new();
 }
 
 class _SendPostMessageIntent extends Intent {
-  const _SendPostMessageIntent();
+  const new();
 }
 
 class _PasteContextAction extends Action<PasteTextIntent> {
-  _PasteContextAction(this.context);
+  new(this.context);
 
   final BuildContext context;
 

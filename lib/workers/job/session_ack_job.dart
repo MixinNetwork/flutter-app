@@ -13,7 +13,7 @@ import '../job_queue.dart';
 import '../sender.dart';
 
 class SessionAckJob extends JobQueue<List<Job>, List<Job>> {
-  SessionAckJob({
+  new({
     required super.database,
     required this.userId,
     required this.primarySessionId,

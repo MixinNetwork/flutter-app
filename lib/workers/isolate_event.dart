@@ -48,7 +48,7 @@ extension WorkerIsolateEventTypeExtension on WorkerIsolateEventType {
 }
 
 class IsolateEvent<T> {
-  const IsolateEvent(this.type, [this.argument]);
+  const new(this.type, [this.argument]);
 
   final T type;
   final dynamic argument;
@@ -60,7 +60,7 @@ typedef MainIsolateEvent = IsolateEvent<MainIsolateEventType>;
 typedef WorkerIsolateEvent = IsolateEvent<WorkerIsolateEventType>;
 
 class WorkerApiError {
-  const WorkerApiError({
+  const new({
     required this.code,
     this.authorizationHeader,
     this.serverTime,
@@ -101,28 +101,28 @@ class WorkerApiError {
   }
 }
 
-abstract class AttachmentRequest {}
+abstract class AttachmentRequest;
 
 class TranscriptAttachmentDownloadRequest extends AttachmentRequest {
-  TranscriptAttachmentDownloadRequest(this.message);
+  new(this.message);
 
   final TranscriptMessage message;
 }
 
 class AttachmentDownloadRequest extends AttachmentRequest {
-  AttachmentDownloadRequest(this.message);
+  new(this.message);
 
   final Message message;
 }
 
 class AttachmentCancelRequest extends AttachmentRequest {
-  AttachmentCancelRequest({required this.messageId});
+  new({required this.messageId});
 
   final String messageId;
 }
 
 class AttachmentDeleteRequest extends AttachmentRequest {
-  AttachmentDeleteRequest({required this.message});
+  new({required this.message});
 
   final Message message;
 }

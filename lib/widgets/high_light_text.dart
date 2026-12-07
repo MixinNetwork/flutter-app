@@ -25,7 +25,7 @@ import 'menu.dart';
 import 'user/user_dialog.dart';
 
 class CustomText extends HookConsumerWidget {
-  const CustomText(
+  const new(
     String this.text, {
     super.key,
     this.style,
@@ -35,7 +35,7 @@ class CustomText extends HookConsumerWidget {
     this.textAlign,
   }) : textSpan = null;
 
-  const CustomText.rich(
+  const new rich(
     InlineSpan this.textSpan, {
     super.key,
     this.style,
@@ -145,7 +145,7 @@ InlineSpan withoutCrLf(InlineSpan span) {
 }
 
 class CustomSelectableText extends HookWidget {
-  const CustomSelectableText(
+  const new(
     String this.text, {
     this.enableInteractiveSelection = true,
     super.key,
@@ -155,7 +155,7 @@ class CustomSelectableText extends HookWidget {
     this.maxLines,
   }) : textSpan = null;
 
-  const CustomSelectableText.rich(
+  const new rich(
     TextSpan this.textSpan, {
     this.enableInteractiveSelection = true,
     super.key,
@@ -221,10 +221,10 @@ List<TextRange> _cachedTextRanges<K>(
 }
 
 class TextMatcher {
-  TextMatcher.regExp({required this.regExp, required this.matchBuilder})
+  new regExp({required this.regExp, required this.matchBuilder})
     : textRangesFromText = null;
 
-  TextMatcher.textRangesFromText({
+  new textRangesFromText({
     required this.textRangesFromText,
     required this.matchBuilder,
   }) : regExp = null;
@@ -292,7 +292,7 @@ class TextMatcher {
 }
 
 class _TextMatch {
-  _TextMatch({
+  new({
     required this.textRange,
     required this.linkBuilder,
     required this.linkString,
@@ -319,7 +319,7 @@ class _TextMatch {
 class _TextCache {
   // Spans are keyed by identity: TextSpan.hashCode hashes the whole subtree
   // and its styles, and equal spans in one tree are still different spans.
-  factory _TextCache({required InlineSpan span}) {
+  factory({required InlineSpan span}) {
     final lengths = HashMap<InlineSpan, int>.identity()..[span] = 0;
     final text = StringBuffer();
 
@@ -346,7 +346,7 @@ class _TextCache {
     return _TextCache._(text: text.toString(), lengths: lengths);
   }
 
-  factory _TextCache.fromMany({required Iterable<InlineSpan> spans}) {
+  factory fromMany({required Iterable<InlineSpan> spans}) {
     var textCache = _TextCache._empty();
     for (final span in spans) {
       final spanTextCache = _TextCache(span: span);
@@ -355,12 +355,9 @@ class _TextCache {
     return textCache;
   }
 
-  _TextCache._empty() : text = '', _lengths = HashMap.identity();
+  new _empty() : text = '', _lengths = HashMap.identity();
 
-  const _TextCache._({
-    required this.text,
-    required this._lengths,
-  });
+  const new _({required this.text, required this._lengths});
 
   final String text;
 
@@ -391,7 +388,7 @@ typedef _MatchSpansRecursion = (
 );
 
 class _MatchedSpans {
-  factory _MatchedSpans({
+  factory({
     required Iterable<InlineSpan> spans,
     required Iterable<TextMatcher> textMatchers,
   }) {
@@ -401,19 +398,13 @@ class _MatchedSpans {
       _TextMatch.fromTextMatchers(textMatchers, textCache.text),
     );
 
-    final (
-      Iterable<InlineSpan> linkedSpans,
-      Iterable<_TextMatch> _,
-    ) = _linkSpansRecurse(
-      spans,
-      textCache,
-      textMatcherMatches,
-    );
+    final (Iterable<InlineSpan> linkedSpans, Iterable<_TextMatch> _) =
+        _linkSpansRecurse(spans, textCache, textMatcherMatches);
 
     return _MatchedSpans._(linkedSpans: linkedSpans);
   }
 
-  const _MatchedSpans._({required this.linkedSpans});
+  const new _({required this.linkedSpans});
 
   final Iterable<InlineSpan> linkedSpans;
 
@@ -421,9 +412,7 @@ class _MatchedSpans {
     Iterable<_TextMatch> textMatcherMatches,
   ) {
     final nextTextMatcherMatches = textMatcherMatches.toList()
-      ..sort(
-        (a, b) => a.textRange.start.compareTo(b.textRange.start),
-      );
+      ..sort((a, b) => a.textRange.start.compareTo(b.textRange.start));
 
     // Validate that there are no overlapping matches.
     var lastEnd = 0;
@@ -711,7 +700,7 @@ String linkUrl(String link) {
 }
 
 class UrlTextMatcher extends TextMatcher with Equatable {
-  UrlTextMatcher(BuildContext context)
+  new(BuildContext context)
     : super.textRangesFromText(
         textRangesFromText: (text) {
           if (kPlatformIsDarwin) {
@@ -743,7 +732,7 @@ class UrlTextMatcher extends TextMatcher with Equatable {
 }
 
 class MailTextMatcher extends TextMatcher with Equatable {
-  MailTextMatcher(BuildContext context)
+  new(BuildContext context)
     : super.regExp(
         regExp: mailRegExp,
         matchBuilder: (span, displayString, linkString) => TextSpan(
@@ -765,7 +754,7 @@ class MailTextMatcher extends TextMatcher with Equatable {
 final _emojiRanges = <String, List<TextRange>>{};
 
 class EmojiTextMatcher extends TextMatcher with Equatable {
-  EmojiTextMatcher()
+  new()
     : super.textRangesFromText(
         textRangesFromText: (text) {
           if (!mayContainTextStyleEmoji(text)) return const [];
@@ -796,7 +785,7 @@ class EmojiTextMatcher extends TextMatcher with Equatable {
 }
 
 class KeyWordTextMatcher extends TextMatcher with Equatable {
-  KeyWordTextMatcher(this.keyword, {this.style, this.caseSensitive = true})
+  new(this.keyword, {this.style, this.caseSensitive = true})
     : super.regExp(
         regExp: RegExp(RegExp.escape(keyword), caseSensitive: caseSensitive),
         matchBuilder: (span, displayString, linkString) => TextSpan(
@@ -824,24 +813,21 @@ class KeyWordTextMatcher extends TextMatcher with Equatable {
 }
 
 class MultiKeyWordTextMatcher extends TextMatcher with Equatable {
-  MultiKeyWordTextMatcher(
-    this.keywords, {
-    this.style,
-    this.caseSensitive = true,
-  }) : super.regExp(
-         regExp: _createMultiKeywordRegExp(keywords, caseSensitive),
-         matchBuilder: (span, displayString, linkString) => TextSpan(
-           text: displayString,
-           style: style,
-           recognizer: span.recognizer,
-           mouseCursor: span.mouseCursor,
-           onEnter: span.onEnter,
-           onExit: span.onExit,
-           semanticsLabel: span.semanticsLabel,
-           locale: span.locale,
-           spellOut: span.spellOut,
-         ),
-       );
+  new(this.keywords, {this.style, this.caseSensitive = true})
+    : super.regExp(
+        regExp: _createMultiKeywordRegExp(keywords, caseSensitive),
+        matchBuilder: (span, displayString, linkString) => TextSpan(
+          text: displayString,
+          style: style,
+          recognizer: span.recognizer,
+          mouseCursor: span.mouseCursor,
+          onEnter: span.onEnter,
+          onExit: span.onExit,
+          semanticsLabel: span.semanticsLabel,
+          locale: span.locale,
+          spellOut: span.spellOut,
+        ),
+      );
 
   final List<String> keywords;
   final TextStyle? style;
@@ -903,7 +889,7 @@ class MultiKeyWordTextMatcher extends TextMatcher with Equatable {
 }
 
 class BotNumberTextMatcher extends TextMatcher with Equatable {
-  BotNumberTextMatcher(BuildContext context)
+  new(BuildContext context)
     : super.regExp(
         regExp: botNumberRegExp,
         matchBuilder: (span, displayString, linkString) => TextSpan(
@@ -923,7 +909,7 @@ class BotNumberTextMatcher extends TextMatcher with Equatable {
 }
 
 class MentionTextMatcher extends TextMatcher with Equatable {
-  MentionTextMatcher(BuildContext context, this.map)
+  new(BuildContext context, this.map)
     : super.regExp(
         regExp: mentionNumberRegExp,
         matchBuilder: (span, displayString, linkString) {
@@ -937,11 +923,8 @@ class MentionTextMatcher extends TextMatcher with Equatable {
             style: TextStyle(color: context.theme.accent),
             mouseCursor: SystemMouseCursors.click,
             recognizer: TapGestureRecognizer()
-              ..onTap = () => showUserDialog(
-                context,
-                null,
-                mentionUser.identityNumber,
-              ),
+              ..onTap = () =>
+                  showUserDialog(context, null, mentionUser.identityNumber),
           );
         },
       );
@@ -956,7 +939,7 @@ class MentionTextMatcher extends TextMatcher with Equatable {
 }
 
 class HighlightStarLinkText extends HookConsumerWidget {
-  const HighlightStarLinkText(
+  const new(
     this.text, {
     required this.links,
     super.key,
@@ -1031,7 +1014,7 @@ class HighlightStarLinkText extends HookConsumerWidget {
 }
 
 class CustomSelectableArea extends StatelessWidget {
-  const CustomSelectableArea({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 
@@ -1043,7 +1026,7 @@ class CustomSelectableArea extends StatelessWidget {
 }
 
 class _SelectionAreaToolbar extends StatelessWidget {
-  const _SelectionAreaToolbar({required this.state});
+  const new({required this.state});
 
   final SelectableRegionState state;
 
@@ -1076,10 +1059,7 @@ class _SelectionAreaToolbar extends StatelessWidget {
 }
 
 class MixinAdaptiveSelectionToolbar extends StatelessWidget {
-  const MixinAdaptiveSelectionToolbar({
-    required this.editableTextState,
-    super.key,
-  });
+  const new({required this.editableTextState, super.key});
 
   final EditableTextState editableTextState;
 
@@ -1127,7 +1107,7 @@ class MixinAdaptiveSelectionToolbar extends StatelessWidget {
 }
 
 class _SelectionToolbar extends StatelessWidget {
-  const _SelectionToolbar({required this.menus, required this.anchor});
+  const new({required this.menus, required this.anchor});
 
   final List<Widget> menus;
   final Offset anchor;
@@ -1140,7 +1120,7 @@ class _SelectionToolbar extends StatelessWidget {
 }
 
 class _CustomRichText extends RichText {
-  _CustomRichText({
+  new({
     required super.text,
     super.textAlign = TextAlign.start,
     super.softWrap = true,
@@ -1173,7 +1153,7 @@ class _CustomRichText extends RichText {
 }
 
 class _CustomRenderParagraph extends RenderParagraph {
-  _CustomRenderParagraph(
+  new(
     super.text, {
     required super.textDirection,
     super.softWrap = true,

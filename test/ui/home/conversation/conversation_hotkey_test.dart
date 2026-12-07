@@ -146,7 +146,7 @@ void main() {
 }
 
 class _TestIntent extends Intent {
-  const _TestIntent();
+  const new();
 }
 
 // Looks up the action the way the shortcut manager does, from [finder].

@@ -7,10 +7,10 @@ final _dateFormats = <(String, String), DateFormat>{};
 /// A shared [DateFormat] for [skeleton] in the current locale. Creating a
 /// [DateFormat] parses its pattern and costs about 30 times more than a
 /// format, and every chat and conversation row formats a time.
-DateFormat cachedDateFormat(String skeleton) => _dateFormats.putIfAbsent(
-  (skeleton, Intl.getCurrentLocale()),
-  () => DateFormat(skeleton),
-);
+DateFormat cachedDateFormat(String skeleton) => _dateFormats.putIfAbsent((
+  skeleton,
+  Intl.getCurrentLocale(),
+), () => DateFormat(skeleton));
 
 extension DateTimeExtension on DateTime {
   String get format {
@@ -35,13 +35,11 @@ extension DateTimeExtension on DateTime {
       return Localization.current.today;
     }
     if (isSameYear(now, dateTime)) {
-      return cachedDateFormat(
-        DateFormat.ABBR_MONTH_WEEKDAY_DAY,
-      ).format(dateTime);
+      return cachedDateFormat(DateFormat.ABBR_MONTH_WEEKDAY_DAY)
+          .format(dateTime);
     }
-    return cachedDateFormat(
-      DateFormat.YEAR_ABBR_MONTH_WEEKDAY_DAY,
-    ).format(dateTime);
+    return cachedDateFormat(DateFormat.YEAR_ABBR_MONTH_WEEKDAY_DAY)
+        .format(dateTime);
   }
 
   bool get isToady => isSameDay(DateTime.now(), this);

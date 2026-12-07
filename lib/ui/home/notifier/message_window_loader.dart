@@ -24,7 +24,7 @@ typedef MessagesByIdsQuery = Future<List<MessageItem>> Function(
 enum MessageWindowDirection { older, newer }
 
 class MessageWindowLoader {
-  const MessageWindowLoader({
+  const new({
     required this.recentMessages,
     required this.messageOrderInfo,
     required this.beforeMessages,
@@ -34,7 +34,7 @@ class MessageWindowLoader {
     required this.messagesByIds,
   });
 
-  factory MessageWindowLoader.fromDao(MessageDao messageDao) {
+  factory fromDao(MessageDao messageDao) {
     Future<List<MessageItem>> messagesByIds(List<String> ids) async {
       if (ids.isEmpty) return const [];
       final messages = await messageDao.messageItemByMessageIds(ids).get();
@@ -54,7 +54,7 @@ class MessageWindowLoader {
           conversationId,
           limit,
         );
-        return messagesByIds(ids);
+        return await messagesByIds(ids);
       },
       afterMessages: (anchor, conversationId, limit) async {
         final ids = await messageDao.afterMessageIdsByConversationId(
@@ -62,7 +62,7 @@ class MessageWindowLoader {
           conversationId,
           limit,
         );
-        return messagesByIds(ids);
+        return await messagesByIds(ids);
       },
       beforeMessageIds: (anchor, conversationId, limit) => messageDao
           .beforeMessageIdsByConversationId(anchor, conversationId, limit),
@@ -110,7 +110,7 @@ class MessageWindowLoader {
     final info = await messageOrderInfo(bottomMessageId);
     if (info == null) return const [];
 
-    return afterMessages(info, conversationId, limit);
+    return await afterMessages(info, conversationId, limit);
   }
 
   Future<MessageWindowDirection?> directionFromSource({
@@ -165,7 +165,7 @@ class MessageWindowLoader {
       );
     }
 
-    if (resolvedCenterMessageId == null) return recent();
+    if (resolvedCenterMessageId == null) return await recent();
 
     final info = await messageOrderInfo(resolvedCenterMessageId);
     if (info == null) {
@@ -173,7 +173,7 @@ class MessageWindowLoader {
         'query center missing-order '
         'target=${shortMessageId(resolvedCenterMessageId)}',
       );
-      return recent();
+      return await recent();
     }
 
     final halfLimit = limit ~/ 2;

@@ -33,13 +33,13 @@ import 'audio_message.dart';
 import 'unknown_message.dart';
 
 class TranscriptMessagesWatcher {
-  const TranscriptMessagesWatcher(this.watchMessages);
+  const new(this.watchMessages);
 
   final Stream<List<MessageItem>> Function() watchMessages;
 }
 
 class TranscriptMessageWidget extends HookConsumerWidget {
-  const TranscriptMessageWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -219,7 +219,7 @@ class TranscriptMessageWidget extends HookConsumerWidget {
 }
 
 class TranscriptPage extends HookConsumerWidget {
-  const TranscriptPage({
+  const new({
     required this.vlcService,
     required this.transcriptMessage,
     super.key,
@@ -250,9 +250,7 @@ class TranscriptPage extends HookConsumerWidget {
         )
         .map(
           (list) => list
-              .map(
-                (transcriptMessageItem) => transcriptMessageItem.messageItem,
-              )
+              .map((transcriptMessageItem) => transcriptMessageItem.messageItem)
               .toList(),
         );
 
@@ -265,10 +263,9 @@ class TranscriptPage extends HookConsumerWidget {
           SearchConversationKeywordNotifier(chatSideNotifier: chatSideNotifier),
       [chatSideNotifier],
     );
-    useEffect(
-      () => searchConversationKeywordNotifier.dispose,
-      [searchConversationKeywordNotifier],
-    );
+    useEffect(() => searchConversationKeywordNotifier.dispose, [
+      searchConversationKeywordNotifier,
+    ]);
 
     final tickerProvider = useSingleTickerProvider();
     final blinkNotifier = useMemoized(() => BlinkNotifier(tickerProvider));

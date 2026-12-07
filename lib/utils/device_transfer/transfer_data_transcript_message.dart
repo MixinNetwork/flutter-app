@@ -15,7 +15,7 @@ DateTime? _safeDateTimeFromJson(String? json) {
 @JsonSerializable()
 @MediaStatusJsonConverter()
 class TransferDataTranscriptMessage {
-  const TransferDataTranscriptMessage({
+  const new({
     required this.transcriptId,
     required this.messageId,
     required this.userId,
@@ -45,44 +45,43 @@ class TransferDataTranscriptMessage {
     required this.caption,
   });
 
-  factory TransferDataTranscriptMessage.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TransferDataTranscriptMessageFromJson(json);
 
-  factory TransferDataTranscriptMessage.fromDbTranscriptMessage(
-    db.TranscriptMessage data,
-  ) => TransferDataTranscriptMessage(
-    transcriptId: data.transcriptId,
-    messageId: data.messageId,
-    userId: data.userId,
-    userFullName: data.userFullName,
-    category: data.category,
-    createdAt: data.createdAt,
-    content: data.content,
-    mediaUrl: data.mediaUrl,
-    mediaName: data.mediaName,
-    mediaSize: data.mediaSize,
-    mediaWidth: data.mediaWidth,
-    mediaHeight: data.mediaHeight,
-    mediaMimeType: data.mediaMimeType,
-    mediaDuration: data.mediaDuration == null
-        ? null
-        : int.tryParse(data.mediaDuration!),
-    mediaStatus: data.mediaStatus == MediaStatus.pending
-        ? MediaStatus.canceled
-        : data.mediaStatus,
-    mediaWaveform: data.mediaWaveform,
-    thumbImage: data.thumbImage,
-    thumbUrl: data.thumbUrl,
-    mediaKey: data.mediaKey,
-    mediaDigest: data.mediaDigest,
-    mediaCreatedAt: data.mediaCreatedAt,
-    stickerId: data.stickerId,
-    sharedUserId: data.sharedUserId,
-    mentions: data.mentions,
-    quoteId: data.quoteId,
-    quoteContent: data.quoteContent,
-    caption: data.caption,
-  );
+  factory fromDbTranscriptMessage(db.TranscriptMessage data) =>
+      TransferDataTranscriptMessage(
+        transcriptId: data.transcriptId,
+        messageId: data.messageId,
+        userId: data.userId,
+        userFullName: data.userFullName,
+        category: data.category,
+        createdAt: data.createdAt,
+        content: data.content,
+        mediaUrl: data.mediaUrl,
+        mediaName: data.mediaName,
+        mediaSize: data.mediaSize,
+        mediaWidth: data.mediaWidth,
+        mediaHeight: data.mediaHeight,
+        mediaMimeType: data.mediaMimeType,
+        mediaDuration: data.mediaDuration == null
+            ? null
+            : int.tryParse(data.mediaDuration!),
+        mediaStatus: data.mediaStatus == MediaStatus.pending
+            ? MediaStatus.canceled
+            : data.mediaStatus,
+        mediaWaveform: data.mediaWaveform,
+        thumbImage: data.thumbImage,
+        thumbUrl: data.thumbUrl,
+        mediaKey: data.mediaKey,
+        mediaDigest: data.mediaDigest,
+        mediaCreatedAt: data.mediaCreatedAt,
+        stickerId: data.stickerId,
+        sharedUserId: data.sharedUserId,
+        mentions: data.mentions,
+        quoteId: data.quoteId,
+        quoteContent: data.quoteContent,
+        caption: data.caption,
+      );
 
   @JsonKey(name: 'transcript_id')
   final String transcriptId;

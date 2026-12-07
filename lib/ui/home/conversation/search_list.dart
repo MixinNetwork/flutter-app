@@ -57,7 +57,7 @@ void _clear(BuildContext context) {
 }
 
 class SearchList extends HookConsumerWidget {
-  const SearchList({super.key, this.filterUnseen = false});
+  const new({super.key, this.filterUnseen = false});
 
   final bool filterUnseen;
 
@@ -120,7 +120,7 @@ class SearchList extends HookConsumerWidget {
     final messages =
         useMemoizedFuture<List<SearchMessageDetailItem>>(
           () => keyword.isEmpty
-              ? Future.value(<SearchMessageDetailItem>[])
+              ? Future.syncValue(<SearchMessageDetailItem>[])
               : accountServer.database.fuzzySearchMessageByCategory(
                   keyword,
                   limit: 4,
@@ -292,9 +292,7 @@ class SearchList extends HookConsumerWidget {
                             participantFullName:
                                 conversation.participantFullName,
                             senderFullName: conversation.senderFullName,
-                            expireIn: int.tryParse(
-                              conversation.content ?? '0',
-                            ),
+                            expireIn: int.tryParse(conversation.content ?? '0'),
                           );
                         }
 
@@ -425,7 +423,7 @@ const _maoIcon =
     'https://kernel.mixin.dev/objects/fe75a8e48aeffb486df622c91bebfe4056ada7009f3151fb49e2a18340bbd615/icon';
 
 class _SearchMaoUserWidget extends StatelessWidget {
-  const _SearchMaoUserWidget({required this.maoUser, required this.keyword});
+  const new({required this.maoUser, required this.keyword});
 
   final MaoUser maoUser;
   final String keyword;
@@ -506,7 +504,7 @@ class _SearchMaoUserWidget extends StatelessWidget {
 }
 
 class SearchItemWidget extends StatelessWidget {
-  const SearchItemWidget({
+  const new({
     required this.name,
     required this.keyword,
     required this.onTap,
@@ -683,7 +681,7 @@ class SearchItemWidget extends StatelessWidget {
 }
 
 class _SearchMessageList extends HookConsumerWidget {
-  const _SearchMessageList({
+  const new({
     required this.keyword,
     required this.onTap,
     required this.filterUnseen,
@@ -706,9 +704,7 @@ class _SearchMessageList extends HookConsumerWidget {
       ),
       [keyword, categoryState],
     );
-    useEffect(() => searchMessageController.dispose, [
-      searchMessageController,
-    ]);
+    useEffect(() => searchMessageController.dispose, [searchMessageController]);
 
     final pageState = useValueListenable(searchMessageController);
 
@@ -750,7 +746,7 @@ class _SearchMessageList extends HookConsumerWidget {
 }
 
 class _SearchHeader extends StatelessWidget {
-  const _SearchHeader({
+  const new({
     required this.title,
     required this.showMore,
     required this.onTap,
@@ -796,7 +792,7 @@ Future<void> Function() _searchMessageItemOnTap(
     );
 
 class SearchMessageItem extends HookConsumerWidget {
-  const SearchMessageItem({
+  const new({
     required this.message,
     required this.keyword,
     required this.onTap,
@@ -892,7 +888,7 @@ class SearchMessageItem extends HookConsumerWidget {
 }
 
 class SearchEmptyWidget extends HookConsumerWidget {
-  const SearchEmptyWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Container(

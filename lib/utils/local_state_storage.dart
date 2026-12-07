@@ -5,7 +5,7 @@ import 'package:hive_ce/hive.dart';
 import 'package:synchronized/synchronized.dart';
 
 class LocalStateStorage {
-  LocalStateStorage._();
+  new _();
 
   static final _lock = Lock();
   static late final HiveInterface _hive;
@@ -41,10 +41,7 @@ class LocalStateStorage {
   }
 }
 
-T? fromStoredJson<T>(
-  dynamic json,
-  T Function(Map<String, dynamic>) fromJson,
-) {
+T? fromStoredJson<T>(dynamic json, T Function(Map<String, dynamic>) fromJson) {
   final dynamic traversedJson = _traverseRead(json);
   final castJson = _cast<Map<String, dynamic>>(traversedJson);
   return fromJson(castJson ?? <String, dynamic>{});
@@ -71,19 +68,17 @@ dynamic _traverseRead(dynamic value) {
 }
 
 class NIL {
-  const NIL();
+  const new();
 }
 
 enum _Outcome { atomic, complex }
 
 class _Traversed {
-  _Traversed._({required this.outcome, required this.value});
+  new _({required this.outcome, required this.value});
 
-  _Traversed.atomic(dynamic value)
-    : this._(outcome: _Outcome.atomic, value: value);
+  new atomic(dynamic value) : this._(outcome: _Outcome.atomic, value: value);
 
-  _Traversed.complex(dynamic value)
-    : this._(outcome: _Outcome.complex, value: value);
+  new complex(dynamic value) : this._(outcome: _Outcome.complex, value: value);
   final _Outcome outcome;
   final dynamic value;
 }

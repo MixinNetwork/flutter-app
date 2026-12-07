@@ -96,7 +96,7 @@ part 'mixin_database.g.dart';
   ],
 )
 class MixinDatabase extends _$MixinDatabase {
-  MixinDatabase(super.e);
+  new(super.e);
 
   @override
   int get schemaVersion => 29;
@@ -194,9 +194,8 @@ class MixinDatabase extends _$MixinDatabase {
         )) {
           await m.addColumn(stickerAlbums, stickerAlbums.added);
         }
-        await update(
-          stickerAlbums,
-        ).write(const StickerAlbumsCompanion(added: Value(true)));
+        await update(stickerAlbums)
+            .write(const StickerAlbumsCompanion(added: Value(true)));
       }
       if (from <= 10) {
         await m.createTable(favoriteApps);

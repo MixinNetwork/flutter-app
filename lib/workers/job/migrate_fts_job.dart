@@ -15,7 +15,7 @@ import '../job_queue.dart';
 /// The fist job is created by [MixinDatabase.migration].
 ///
 class MigrateFtsJob extends JobQueue<Job, List<Job>> {
-  MigrateFtsJob({required super.database})
+  new({required super.database})
     : messageDao = database.messageDao,
       ftsDatabase = database.ftsDatabase,
       transcriptMessageDao = database.transcriptMessageDao;

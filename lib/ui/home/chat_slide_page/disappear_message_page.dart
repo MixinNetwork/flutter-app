@@ -22,7 +22,7 @@ import '../../../widgets/toast.dart';
 import '../../provider/conversation_provider.dart';
 
 class DisappearMessagePage extends StatelessWidget {
-  const DisappearMessagePage(this.conversationState, {super.key});
+  const new(this.conversationState, {super.key});
 
   final ConversationState conversationState;
 
@@ -68,7 +68,7 @@ class DisappearMessagePage extends StatelessWidget {
 }
 
 class _Options extends StatelessWidget {
-  const _Options({required this.conversationId, required this.expireDuration});
+  const new({required this.conversationId, required this.expireDuration});
 
   final String conversationId;
   final Duration expireDuration;
@@ -140,7 +140,7 @@ class _Options extends StatelessWidget {
 }
 
 class _DurationOptionItem extends StatelessWidget {
-  const _DurationOptionItem({
+  const new({
     required this.duration,
     required this.current,
     required this.label,
@@ -233,7 +233,7 @@ extension _CustomExpireTimeUnitExtension on _CustomExpireTimeUnit {
 }
 
 class _CustomExpireTimeDialog extends HookConsumerWidget {
-  const _CustomExpireTimeDialog({required this.conversationId});
+  const new({required this.conversationId});
 
   final String conversationId;
 
@@ -285,9 +285,7 @@ class _CustomExpireTimeDialog extends HookConsumerWidget {
                     contentPadding: const EdgeInsets.symmetric(vertical: 17),
                   ),
                   contextMenuBuilder: (context, state) =>
-                      MixinAdaptiveSelectionToolbar(
-                        editableTextState: state,
-                      ),
+                      MixinAdaptiveSelectionToolbar(editableTextState: state),
                 ),
               ),
               const SizedBox(width: 16),
@@ -345,7 +343,7 @@ class _CustomExpireTimeDialog extends HookConsumerWidget {
 }
 
 class _CustomExpireUnitSelection extends StatelessWidget {
-  const _CustomExpireUnitSelection({required this.unit});
+  const new({required this.unit});
 
   final ValueNotifier<_CustomExpireTimeUnit> unit;
 
@@ -399,10 +397,7 @@ class _CustomExpireUnitSelection extends StatelessWidget {
                 Expanded(
                   child: Text(
                     text,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: context.theme.text,
-                    ),
+                    style: TextStyle(fontSize: 16, color: context.theme.text),
                     textAlign: TextAlign.center,
                   ),
                 ),

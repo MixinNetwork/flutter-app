@@ -40,7 +40,7 @@ typedef VerifyPhoneCode<T> = Future<T> Function(
 );
 
 class _VerificationCodeDialog<T> extends StatelessWidget {
-  const _VerificationCodeDialog({
+  const new({
     required this.phoneNumber,
     required this.initialVerificationResponse,
     required this.reRequestVerification,
@@ -116,7 +116,7 @@ Future<VerificationResponse> requestVerificationCode({
         final type = result.first as CaptchaType;
         final token = result[1] as String;
         d('Captcha type: $type');
-        return requestVerificationCode(
+        return await requestVerificationCode(
           phone: phone,
           context: context,
           captcha: (type, token),
@@ -132,7 +132,7 @@ Future<VerificationResponse> requestVerificationCode({
 }
 
 class VerificationCodeInputLayout extends HookConsumerWidget {
-  const VerificationCodeInputLayout({
+  const new({
     required this.phoneNumber,
     required this.initialVerificationResponse,
     required this.reRequestVerification,
@@ -217,7 +217,7 @@ class VerificationCodeInputLayout extends HookConsumerWidget {
 }
 
 class ResendCodeWidget extends HookConsumerWidget {
-  const ResendCodeWidget({required this.onResend, super.key});
+  const new({required this.onResend, super.key});
 
   final Future<bool> Function() onResend;
 

@@ -33,7 +33,7 @@ enum MessageWindowJumpSource {
 }
 
 sealed class MessageWindowAnchor extends Equatable {
-  const MessageWindowAnchor();
+  const new();
 
   String? get centerMessageId => null;
 
@@ -41,7 +41,7 @@ sealed class MessageWindowAnchor extends Equatable {
 }
 
 final class LatestMessageWindowAnchor extends MessageWindowAnchor {
-  const LatestMessageWindowAnchor();
+  const new();
 
   @override
   String get debugName => 'latest';
@@ -51,7 +51,7 @@ final class LatestMessageWindowAnchor extends MessageWindowAnchor {
 }
 
 final class UnreadMessageWindowAnchor extends MessageWindowAnchor {
-  const UnreadMessageWindowAnchor({required this.lastReadMessageId});
+  const new({required this.lastReadMessageId});
 
   final String lastReadMessageId;
 
@@ -66,10 +66,7 @@ final class UnreadMessageWindowAnchor extends MessageWindowAnchor {
 }
 
 final class AroundMessageWindowAnchor extends MessageWindowAnchor {
-  const AroundMessageWindowAnchor({
-    required this.messageId,
-    required this.source,
-  });
+  const new({required this.messageId, required this.source});
 
   final String messageId;
   final MessageWindowJumpSource source;
@@ -85,10 +82,7 @@ final class AroundMessageWindowAnchor extends MessageWindowAnchor {
 }
 
 final class RestoreMessageWindowAnchor extends MessageWindowAnchor {
-  const RestoreMessageWindowAnchor({
-    required this.messageId,
-    required this.offset,
-  });
+  const new({required this.messageId, required this.offset});
 
   final String messageId;
   final double offset;
@@ -114,7 +108,7 @@ String? resolveMessageWindowLastReadMessageId({
 }
 
 class MessageState extends Equatable {
-  MessageState({
+  new({
     this.top = const [],
     this.center,
     this.bottom = const [],
@@ -169,11 +163,7 @@ class MessageState extends Equatable {
 
   bool get isEmpty => top.isEmpty && center == null && bottom.isEmpty;
 
-  List<MessageItem> get list => [
-    ...top,
-    ?center,
-    ...bottom,
-  ];
+  List<MessageItem> get list => [...top, ?center, ...bottom];
 
   MessageState copyWith({
     String? conversationId,
@@ -235,7 +225,7 @@ class MessageState extends Equatable {
 }
 
 class MessageController extends ValueNotifier<MessageState> {
-  MessageController({
+  new({
     required this.conversationNotifier,
     required this.limit,
     required this.database,
@@ -265,10 +255,8 @@ class MessageController extends ValueNotifier<MessageState> {
             )
             .distinct()
             .listen(
-              (event) => _init(
-                centerMessageId: event.$2,
-                lastReadMessageId: event.$3,
-              ),
+              (event) =>
+                  _init(centerMessageId: event.$2, lastReadMessageId: event.$3),
             ),
       )
       ..add(
@@ -691,11 +679,7 @@ class MessageController extends ValueNotifier<MessageState> {
       }
     }
 
-    return state.copyWith(
-      top: top,
-      center: center,
-      bottom: bottom,
-    );
+    return state.copyWith(top: top, center: center, bottom: bottom);
   }
 
   void _insertOrReplaceCurrentConversation(List<MessageItem> list) {
@@ -740,9 +724,7 @@ class MessageController extends ValueNotifier<MessageState> {
   }
 
   void loadAroundMessage(String messageId) {
-    traceChatJump(
-      'message loadAround target=${shortMessageId(messageId)}',
-    );
+    traceChatJump('message loadAround target=${shortMessageId(messageId)}');
     _init(
       centerMessageId: messageId,
       lastReadMessageId: state.lastReadMessageId,

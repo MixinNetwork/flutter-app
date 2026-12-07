@@ -47,7 +47,7 @@ import 'widgets/window/window_shortcuts.dart';
 final rootRouteObserver = RouteObserver<ModalRoute>();
 
 class App extends HookConsumerWidget {
-  const App({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,7 +69,7 @@ class App extends HookConsumerWidget {
 }
 
 class _LoginApp extends HookConsumerWidget {
-  const _LoginApp({required this.authState});
+  const new({required this.authState});
 
   final AuthState authState;
 
@@ -105,7 +105,7 @@ class _LoginApp extends HookConsumerWidget {
 }
 
 class _Providers extends HookConsumerWidget {
-  const _Providers({required this.app});
+  const new({required this.app});
 
   final Widget app;
 
@@ -133,18 +133,17 @@ class _Providers extends HookConsumerWidget {
 }
 
 class _App extends HookConsumerWidget {
-  const _App({required this.home});
+  const new({required this.home});
 
   final Widget home;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => BotWindowPopupHost(
-    child: _MainWindow(home: home),
-  );
+  Widget build(BuildContext context, WidgetRef ref) =>
+      BotWindowPopupHost(child: _MainWindow(home: home));
 }
 
 class _MainWindow extends HookConsumerWidget {
-  const _MainWindow({required this.home});
+  const new({required this.home});
 
   final Widget home;
 
@@ -198,9 +197,8 @@ class _MainWindow extends HookConsumerWidget {
           themeMode: ref.watch(settingProvider).themeMode,
           builder: (context, child) {
             try {
-              context.accountServer.language = Localizations.localeOf(
-                context,
-              ).languageCode;
+              context.accountServer.language = Localizations.localeOf(context)
+                  .languageCode;
             } catch (_) {}
             final mediaQueryData = MediaQuery.of(context);
             return BrightnessObserver(
@@ -230,7 +228,7 @@ class _MainWindow extends HookConsumerWidget {
 }
 
 class _WindowsTitleBarDivider extends StatelessWidget {
-  const _WindowsTitleBarDivider({required this.child});
+  const new({required this.child});
 
   final Widget child;
 
@@ -238,19 +236,14 @@ class _WindowsTitleBarDivider extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       if (Platform.isWindows && context.brightness == Brightness.light)
-        Container(
-          height: 1,
-          color: context.theme.divider,
-        ),
-      Expanded(
-        child: child,
-      ),
+        Container(height: 1, color: context.theme.divider),
+      Expanded(child: child),
     ],
   );
 }
 
 class _Home extends HookConsumerWidget {
-  const _Home();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

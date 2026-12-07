@@ -22,7 +22,7 @@ class _FakeAccountServer extends Fake implements AccountServer {
 
 class _FakeConversationNotifier extends Fake
     implements ConversationStateNotifier {
-  _FakeConversationNotifier(this._state);
+  new(this._state);
 
   final _controller = StreamController<ConversationState?>.broadcast();
   ConversationState? _state;

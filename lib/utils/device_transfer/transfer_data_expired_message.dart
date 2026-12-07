@@ -6,22 +6,17 @@ part 'transfer_data_expired_message.g.dart';
 
 @JsonSerializable()
 class TransferDataExpiredMessage {
-  TransferDataExpiredMessage({
-    required this.messageId,
-    required this.expireIn,
-    this.expireAt,
-  });
+  new({required this.messageId, required this.expireIn, this.expireAt});
 
-  factory TransferDataExpiredMessage.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TransferDataExpiredMessageFromJson(json);
 
-  factory TransferDataExpiredMessage.fromDbExpiredMessage(
-    db.ExpiredMessage expiredMessage,
-  ) => TransferDataExpiredMessage(
-    messageId: expiredMessage.messageId,
-    expireIn: expiredMessage.expireIn,
-    expireAt: expiredMessage.expireAt,
-  );
+  factory fromDbExpiredMessage(db.ExpiredMessage expiredMessage) =>
+      TransferDataExpiredMessage(
+        messageId: expiredMessage.messageId,
+        expireIn: expiredMessage.expireIn,
+        expireAt: expiredMessage.expireAt,
+      );
 
   @JsonKey(name: 'message_id')
   final String messageId;

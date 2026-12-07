@@ -11,7 +11,7 @@ import '../utils/extension/extension.dart';
 import '../utils/logger.dart';
 
 class Injector {
-  Injector(this.accountId, this.database, this.client);
+  new(this.accountId, this.database, this.client);
 
   String accountId;
   Database database;
@@ -152,12 +152,12 @@ class Injector {
       return null;
     }
     if (force) {
-      return _fetchUsers(ids);
+      return await _fetchUsers(ids);
     }
 
     final existsUsers = await database.userDao.usersByIn(ids).get();
     if (existsUsers.isEmpty) {
-      return _fetchUsers(ids);
+      return await _fetchUsers(ids);
     }
 
     if (existsUsers.length == ids.length) {

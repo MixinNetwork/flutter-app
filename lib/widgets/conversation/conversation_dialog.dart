@@ -58,7 +58,7 @@ Future<void> showConversationDialog(
 }
 
 class _ConversationDialog extends StatelessWidget {
-  const _ConversationDialog({
+  const new({
     required this.conversationResponse,
     required this.users,
     required this.code,
@@ -98,7 +98,7 @@ class _ConversationDialog extends StatelessWidget {
 }
 
 class _ConversationInfo extends HookConsumerWidget {
-  const _ConversationInfo({
+  const new({
     required this.conversationResponse,
     required this.users,
     required this.code,

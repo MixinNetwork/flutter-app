@@ -29,15 +29,12 @@ Future<ImageEditorSnapshot?> showImageEditor(
   double? cropRatio,
 }) => showDialog<ImageEditorSnapshot?>(
   context: context,
-  builder: (context) => _ImageEditorDialog(
-    path: path,
-    snapshot: snapshot,
-    cropRatio: cropRatio,
-  ),
+  builder: (context) =>
+      _ImageEditorDialog(path: path, snapshot: snapshot, cropRatio: cropRatio),
 );
 
 class _ImageEditorDialog extends HookConsumerWidget {
-  const _ImageEditorDialog({required this.path, this.snapshot, this.cropRatio});
+  const new({required this.path, this.snapshot, this.cropRatio});
 
   final String path;
 
@@ -114,7 +111,7 @@ class _ImageEditorDialog extends HookConsumerWidget {
 }
 
 class _ImageTransform {
-  const _ImageTransform({
+  const new({
     required this.bytes,
     required this.width,
     required this.height,
@@ -147,7 +144,7 @@ Uint8List _encodeTransformedPng(_ImageTransform transform) {
 }
 
 class _ImageEditorNotifier extends ValueNotifier<_ImageEditorState> {
-  _ImageEditorNotifier({
+  new({
     required this.path,
     required this.image,
     ImageEditorSnapshot? snapshot,
@@ -369,7 +366,7 @@ class _ImageEditorNotifier extends ValueNotifier<_ImageEditorState> {
     if (bytes == null) {
       return null;
     }
-    return compute(
+    return await compute(
       _encodeTransformedPng,
       _ImageTransform(
         bytes: bytes,
@@ -433,10 +430,7 @@ class _ImageEditorNotifier extends ValueNotifier<_ImageEditorState> {
 
     final picture = recorder.endRecording();
     final snapshotImage = cropRect != null
-        ? await picture.toImage(
-            cropRect.width.round(),
-            cropRect.height.round(),
-          )
+        ? await picture.toImage(cropRect.width.round(), cropRect.height.round())
         : await picture.toImage(
             imageSize.width.round(),
             imageSize.height.round(),
@@ -491,7 +485,7 @@ class _ImageEditorNotifier extends ValueNotifier<_ImageEditorState> {
 }
 
 class _Preview extends HookConsumerWidget {
-  const _Preview({
+  const new({
     required this.path,
     required this.viewPortSize,
     required this.boundaryKey,
@@ -631,7 +625,7 @@ Rect transformInsideRect(Rect rect, Rect parent, double radius) {
 }
 
 class _CropRectWidget extends HookConsumerWidget {
-  const _CropRectWidget({
+  const new({
     required this.scaledImageSize,
     required this.isFlip,
     required this.rotate,
@@ -645,9 +639,8 @@ class _CropRectWidget extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cropRect = useValueListenable(
-      context.read<_ImageEditorNotifier>(),
-    ).cropRect;
+    final cropRect = useValueListenable(context.read<_ImageEditorNotifier>())
+        .cropRect;
 
     final transformedRect = useMemoized(() {
       if (cropRect.isEmpty || cropRect.isInfinite) {
@@ -726,10 +719,7 @@ class _CropRectWidget extends HookConsumerWidget {
                       currentCropRect.bottomLeft,
                       currentCropRect.topRight,
                     ),
-                    _ => (
-                      currentCropRect.bottomRight,
-                      currentCropRect.topLeft,
-                    ),
+                    _ => (currentCropRect.bottomRight, currentCropRect.topLeft),
                   };
                   cropRect = dragCropCornerWithRatio(
                     moving: moving,
@@ -790,7 +780,7 @@ class _CropRectWidget extends HookConsumerWidget {
 }
 
 class _CropShadowOverlayPainter extends CustomPainter {
-  _CropShadowOverlayPainter({
+  new({
     required this.cropRect,
     required this.overlayColor,
     required this.lineColor,
@@ -902,7 +892,7 @@ class _CropShadowOverlayPainter extends CustomPainter {
 }
 
 class _CustomDrawingWidget extends HookConsumerWidget {
-  const _CustomDrawingWidget({
+  const new({
     required this.viewPortSize,
     required this.image,
     required this.rotate,
@@ -1062,11 +1052,7 @@ Offset _rotate(Offset position, Offset center, double radius) => Offset(
 );
 
 class _DrawerPainter extends CustomPainter {
-  _DrawerPainter({
-    required this.image,
-    required this.lines,
-    required this.scale,
-  });
+  new({required this.image, required this.lines, required this.scale});
 
   final ui.Image image;
 
@@ -1108,7 +1094,7 @@ class _DrawerPainter extends CustomPainter {
 }
 
 class _DrawColorSelector extends HookConsumerWidget {
-  const _DrawColorSelector();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1152,7 +1138,7 @@ const _kPresetColors = [
 const _kDefaultDrawColor = Color(0xFFE84D3D);
 
 class _NormalColorTile extends HookConsumerWidget {
-  const _NormalColorTile({required this.color});
+  const new({required this.color});
 
   final Color color;
 
@@ -1203,7 +1189,7 @@ class _NormalColorTile extends HookConsumerWidget {
 }
 
 class _CustomColorTile extends StatelessWidget {
-  const _CustomColorTile({required this.selected, required this.onTap});
+  const new({required this.selected, required this.onTap});
 
   final bool selected;
 
@@ -1266,7 +1252,7 @@ class _CustomColorTile extends StatelessWidget {
 }
 
 class _CustomColorBar extends HookConsumerWidget {
-  const _CustomColorBar({required this.onColorSelected});
+  const new({required this.onColorSelected});
 
   final void Function(Color color) onColorSelected;
 
@@ -1338,13 +1324,12 @@ class _CustomColorBar extends HookConsumerWidget {
 }
 
 class _ResetButton extends HookConsumerWidget {
-  const _ResetButton();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final canReset = useValueListenable(
-      context.read<_ImageEditorNotifier>(),
-    ).canReset;
+    final canReset = useValueListenable(context.read<_ImageEditorNotifier>())
+        .canReset;
     return SizedBox(
       height: 38,
       child: canReset
@@ -1360,13 +1345,12 @@ class _ResetButton extends HookConsumerWidget {
 }
 
 class _OperationButtons extends HookConsumerWidget {
-  const _OperationButtons();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final drawMode = useValueListenable(
-      context.read<_ImageEditorNotifier>(),
-    ).drawMode;
+    final drawMode = useValueListenable(context.read<_ImageEditorNotifier>())
+        .drawMode;
     return Column(
       children: [
         if (drawMode != DrawMode.none)
@@ -1384,7 +1368,7 @@ class _OperationButtons extends HookConsumerWidget {
 }
 
 class _NormalOperationBar extends HookConsumerWidget {
-  const _NormalOperationBar();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1488,7 +1472,7 @@ class _NormalOperationBar extends HookConsumerWidget {
 }
 
 class _DrawOperationBar extends HookConsumerWidget {
-  const _DrawOperationBar();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

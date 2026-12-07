@@ -7,7 +7,7 @@ import '../../../../utils/logger.dart';
 
 /// From project: https://github.com/fluttercommunity/chewie
 class CupertinoVideoProgressBar extends StatelessWidget {
-  const CupertinoVideoProgressBar(
+  const new(
     this.controller, {
     this.colors,
     this.onDragEnd,
@@ -43,7 +43,7 @@ class CupertinoVideoProgressBar extends StatelessWidget {
 }
 
 class ChewieProgressColors {
-  ChewieProgressColors({
+  new({
     Color playedColor = const Color.fromRGBO(255, 0, 0, 0.7),
     Color bufferedColor = const Color.fromRGBO(30, 30, 200, 0.2),
     Color handleColor = const Color.fromRGBO(200, 200, 200, 1),
@@ -60,7 +60,7 @@ class ChewieProgressColors {
 }
 
 class VideoProgressBar extends StatefulWidget {
-  VideoProgressBar(
+  new(
     this.controller, {
     required this.barHeight,
     required this.handleHeight,
@@ -179,7 +179,7 @@ class _VideoProgressBarState extends State<VideoProgressBar> {
 }
 
 class StaticProgressBar extends StatelessWidget {
-  const StaticProgressBar({
+  const new({
     required this.value,
     required this.colors,
     required this.barHeight,
@@ -215,7 +215,7 @@ class StaticProgressBar extends StatelessWidget {
 }
 
 class _ProgressBarPainter extends CustomPainter {
-  _ProgressBarPainter({
+  new({
     required this.value,
     required this.colors,
     required this.barHeight,

@@ -119,10 +119,7 @@ void main() {
           expect(adapter.meRequests, 1);
           expect(sockets, hasLength(1));
           expect(deviceIds.first, 'test-device');
-          expect(
-            _tokenScope(tokens.first),
-            loginByPhoneNumber ? scpFull : scp,
-          );
+          expect(_tokenScope(tokens.first), loginByPhoneNumber ? scpFull : scp);
           expect(
             blaze.connectedStateStream.value,
             isNot(ConnectedState.connected),
@@ -245,222 +242,213 @@ void main() {
     }, createHttpClient: (_) => _RedirectClient(httpClient, server.port));
   });
 
-  test(
-    'Blaze handshake HTTP 202 confirms upgrade over HTTP and stops reconnecting',
-    () async {
-      final database = Database(
-        MixinDatabase(NativeDatabase.memory()),
-        FtsDatabase(NativeDatabase.memory()),
-      );
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      var handshakeAttempts = 0;
-      final serverSubscription = server.listen((request) async {
-        handshakeAttempts++;
-        request.response
-          ..statusCode = HttpStatus.accepted
-          ..headers.contentType = ContentType.json
-          ..write(
-            '{"error":{"status":202,"code":10006,"description":"Update required."}}',
-          );
-        await request.response.close();
-      });
-
-      final upgradeTriggered = Completer<void>();
-      var upgradeCalls = 0;
-      late Blaze blaze;
-      final upgradeGate = ApiUpgradeGate(
-        onRequired: () {
-          upgradeCalls++;
-          blaze.stopForUpgrade();
-          if (!upgradeTriggered.isCompleted) upgradeTriggered.complete();
-        },
-      );
-
-      final adapter = _OldVersionAdapter();
-      final client = Client(
-        accessToken: 'test',
-        httpLogLevel: null,
-        interceptors: [
-          InterceptorsWrapper(
-            onError: (error, handler) {
-              final mixinError = error is MixinApiError ? error.error : null;
-              if (mixinError is MixinError && mixinError.code == oldVersion) {
-                upgradeGate.require();
-              }
-              handler.next(error);
-            },
-          ),
-        ],
-      );
-      client.dio.httpClientAdapter = adapter;
-      final httpClient = HttpClient();
-
-      addTearDown(() async {
-        blaze.dispose();
-        client.dio.close();
-        await serverSubscription.cancel();
-        await server.close(force: true);
-        httpClient.close(force: true);
-        await database.dispose();
-      });
-
-      await HttpOverrides.runZoned(() async {
-        blaze = Blaze(
-          'user',
-          'session',
-          base64Encode(List.filled(64, 1)),
-          database,
-          client,
-          'test',
-          'test-device',
-          _UnusedAckJob(),
-          _UnusedFloodJob(),
-          loginByPhoneNumber: false,
-          upgradeGate: upgradeGate,
+  test('Blaze handshake HTTP 202 confirms upgrade over HTTP and stops reconnecting', () async {
+    final database = Database(
+      MixinDatabase(NativeDatabase.memory()),
+      FtsDatabase(NativeDatabase.memory()),
+    );
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    var handshakeAttempts = 0;
+    final serverSubscription = server.listen((request) async {
+      handshakeAttempts++;
+      request.response
+        ..statusCode = HttpStatus.accepted
+        ..headers.contentType = ContentType.json
+        ..write(
+          '{"error":{"status":202,"code":10006,"description":"Update required."}}',
         );
-        await blaze.connect();
-        await upgradeTriggered.future.timeout(const Duration(seconds: 5));
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+      await request.response.close();
+    });
 
-        expect(handshakeAttempts, 1);
-        expect(adapter.meRequests, 1);
-        expect(upgradeGate.isRequired, isTrue);
-        expect(upgradeCalls, 1);
-        expect(blaze.connectedStateStream.value, ConnectedState.disconnected);
-      }, createHttpClient: (_) => _RedirectClient(httpClient, server.port));
-    },
-  );
+    final upgradeTriggered = Completer<void>();
+    var upgradeCalls = 0;
+    late Blaze blaze;
+    final upgradeGate = ApiUpgradeGate(
+      onRequired: () {
+        upgradeCalls++;
+        blaze.stopForUpgrade();
+        if (!upgradeTriggered.isCompleted) upgradeTriggered.complete();
+      },
+    );
 
-  test(
-    'Blaze aborts a stalled /me probe socket and retries on the next HTTP 202',
-    () async {
-      final database = Database(
-        MixinDatabase(NativeDatabase.memory()),
-        FtsDatabase(NativeDatabase.memory()),
+    final adapter = _OldVersionAdapter();
+    final client = Client(
+      accessToken: 'test',
+      httpLogLevel: null,
+      interceptors: [
+        InterceptorsWrapper(
+          onError: (error, handler) {
+            final mixinError = error is MixinApiError ? error.error : null;
+            if (mixinError is MixinError && mixinError.code == oldVersion) {
+              upgradeGate.require();
+            }
+            handler.next(error);
+          },
+        ),
+      ],
+    );
+    client.dio.httpClientAdapter = adapter;
+    final httpClient = HttpClient();
+
+    addTearDown(() async {
+      blaze.dispose();
+      client.dio.close();
+      await serverSubscription.cancel();
+      await server.close(force: true);
+      httpClient.close(force: true);
+      await database.dispose();
+    });
+
+    await HttpOverrides.runZoned(() async {
+      blaze = Blaze(
+        'user',
+        'session',
+        base64Encode(List.filled(64, 1)),
+        database,
+        client,
+        'test',
+        'test-device',
+        _UnusedAckJob(),
+        _UnusedFloodJob(),
+        loginByPhoneNumber: false,
+        upgradeGate: upgradeGate,
       );
-      final wsServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      var handshakeAttempts = 0;
-      final wsServerSubscription = wsServer.listen((request) async {
-        handshakeAttempts++;
-        request.response
-          ..statusCode = HttpStatus.accepted
-          ..headers.contentType = ContentType.json
-          ..write(
-            '{"error":{"status":202,"code":10006,"description":"Update required."}}',
-          );
-        await request.response.close();
-      });
+      await blaze.connect();
+      await upgradeTriggered.future.timeout(const Duration(seconds: 5));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
 
-      final apiServer = await ServerSocket.bind(
-        InternetAddress.loopbackIPv4,
-        0,
-      );
-      var meConnections = 0;
-      final firstMeSocketClosed = Completer<void>();
-      final openSockets = <Socket>[];
-      final apiServerSubscription = apiServer.listen((socket) {
-        meConnections++;
-        openSockets.add(socket);
-        final attempt = meConnections;
-        if (attempt == 1) {
-          socket.listen(
-            (_) {},
-            onDone: () {
-              if (!firstMeSocketClosed.isCompleted) {
-                firstMeSocketClosed.complete();
-              }
-            },
-          );
-          return;
-        }
-        const body =
-            '{"error":{"status":202,"code":10006,"description":"Update required."}}';
-        socket.write(
-          'HTTP/1.1 202 Accepted\r\n'
-          'content-type: application/json\r\n'
-          'content-length: ${body.length}\r\n'
-          'connection: close\r\n\r\n'
-          '$body',
+      expect(handshakeAttempts, 1);
+      expect(adapter.meRequests, 1);
+      expect(upgradeGate.isRequired, isTrue);
+      expect(upgradeCalls, 1);
+      expect(blaze.connectedStateStream.value, ConnectedState.disconnected);
+    }, createHttpClient: (_) => _RedirectClient(httpClient, server.port));
+  });
+
+  test('Blaze aborts a stalled /me probe socket and retries on the next HTTP 202', () async {
+    final database = Database(
+      MixinDatabase(NativeDatabase.memory()),
+      FtsDatabase(NativeDatabase.memory()),
+    );
+    final wsServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    var handshakeAttempts = 0;
+    final wsServerSubscription = wsServer.listen((request) async {
+      handshakeAttempts++;
+      request.response
+        ..statusCode = HttpStatus.accepted
+        ..headers.contentType = ContentType.json
+        ..write(
+          '{"error":{"status":202,"code":10006,"description":"Update required."}}',
         );
-        unawaited(socket.flush().then((_) => socket.close()));
-      });
+      await request.response.close();
+    });
 
-      final upgradeTriggered = Completer<void>();
-      var upgradeCalls = 0;
-      late Blaze blaze;
-      final upgradeGate = ApiUpgradeGate(
-        onRequired: () {
-          upgradeCalls++;
-          blaze.stopForUpgrade();
-          if (!upgradeTriggered.isCompleted) upgradeTriggered.complete();
-        },
-      );
-
-      final client = Client(
-        accessToken: 'test',
-        httpLogLevel: null,
-        interceptors: [
-          InterceptorsWrapper(
-            onError: (error, handler) {
-              final mixinError = error is MixinApiError ? error.error : null;
-              if (mixinError is MixinError && mixinError.code == oldVersion) {
-                upgradeGate.require();
-              }
-              handler.next(error);
-            },
-          ),
-        ],
-      );
-      client.dio.options.baseUrl = 'http://127.0.0.1:${apiServer.port}';
-      final apiHttpClient = HttpClient();
-      client.dio.httpClientAdapter = AbortableHttpClientAdapter(
-        IOClient(apiHttpClient),
-      );
-      final wsHttpClient = HttpClient();
-
-      addTearDown(() async {
-        blaze.dispose();
-        client.dio.close(force: true);
-        apiHttpClient.close(force: true);
-        wsHttpClient.close(force: true);
-        for (final socket in openSockets) {
-          socket.destroy();
-        }
-        await wsServerSubscription.cancel();
-        await wsServer.close(force: true);
-        await apiServerSubscription.cancel();
-        await apiServer.close();
-        await database.dispose();
-      });
-
-      await HttpOverrides.runZoned(() async {
-        blaze = Blaze(
-          'user',
-          'session',
-          base64Encode(List.filled(64, 1)),
-          database,
-          client,
-          'test',
-          'test-device',
-          _UnusedAckJob(),
-          _UnusedFloodJob(),
-          loginByPhoneNumber: false,
-          upgradeGate: upgradeGate,
-          handshakeConfirmTimeout: const Duration(milliseconds: 100),
+    final apiServer = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    var meConnections = 0;
+    final firstMeSocketClosed = Completer<void>();
+    final openSockets = <Socket>[];
+    final apiServerSubscription = apiServer.listen((socket) {
+      meConnections++;
+      openSockets.add(socket);
+      final attempt = meConnections;
+      if (attempt == 1) {
+        socket.listen(
+          (_) {},
+          onDone: () {
+            if (!firstMeSocketClosed.isCompleted) {
+              firstMeSocketClosed.complete();
+            }
+          },
         );
-        await blaze.connect();
-        await firstMeSocketClosed.future.timeout(const Duration(seconds: 2));
-        await upgradeTriggered.future.timeout(const Duration(seconds: 8));
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+        return;
+      }
+      const body =
+          '{"error":{"status":202,"code":10006,"description":"Update required."}}';
+      socket.write(
+        'HTTP/1.1 202 Accepted\r\n'
+        'content-type: application/json\r\n'
+        'content-length: ${body.length}\r\n'
+        'connection: close\r\n\r\n'
+        '$body',
+      );
+      unawaited(socket.flush().then((_) => socket.close()));
+    });
 
-        expect(handshakeAttempts, 2);
-        expect(meConnections, 2);
-        expect(upgradeGate.isRequired, isTrue);
-        expect(upgradeCalls, 1);
-        expect(blaze.connectedStateStream.value, ConnectedState.disconnected);
-      }, createHttpClient: (_) => _RedirectClient(wsHttpClient, wsServer.port));
-    },
-  );
+    final upgradeTriggered = Completer<void>();
+    var upgradeCalls = 0;
+    late Blaze blaze;
+    final upgradeGate = ApiUpgradeGate(
+      onRequired: () {
+        upgradeCalls++;
+        blaze.stopForUpgrade();
+        if (!upgradeTriggered.isCompleted) upgradeTriggered.complete();
+      },
+    );
+
+    final client = Client(
+      accessToken: 'test',
+      httpLogLevel: null,
+      interceptors: [
+        InterceptorsWrapper(
+          onError: (error, handler) {
+            final mixinError = error is MixinApiError ? error.error : null;
+            if (mixinError is MixinError && mixinError.code == oldVersion) {
+              upgradeGate.require();
+            }
+            handler.next(error);
+          },
+        ),
+      ],
+    );
+    client.dio.options.baseUrl = 'http://127.0.0.1:${apiServer.port}';
+    final apiHttpClient = HttpClient();
+    client.dio.httpClientAdapter = AbortableHttpClientAdapter(
+      IOClient(apiHttpClient),
+    );
+    final wsHttpClient = HttpClient();
+
+    addTearDown(() async {
+      blaze.dispose();
+      client.dio.close(force: true);
+      apiHttpClient.close(force: true);
+      wsHttpClient.close(force: true);
+      for (final socket in openSockets) {
+        socket.destroy();
+      }
+      await wsServerSubscription.cancel();
+      await wsServer.close(force: true);
+      await apiServerSubscription.cancel();
+      await apiServer.close();
+      await database.dispose();
+    });
+
+    await HttpOverrides.runZoned(() async {
+      blaze = Blaze(
+        'user',
+        'session',
+        base64Encode(List.filled(64, 1)),
+        database,
+        client,
+        'test',
+        'test-device',
+        _UnusedAckJob(),
+        _UnusedFloodJob(),
+        loginByPhoneNumber: false,
+        upgradeGate: upgradeGate,
+        handshakeConfirmTimeout: const Duration(milliseconds: 100),
+      );
+      await blaze.connect();
+      await firstMeSocketClosed.future.timeout(const Duration(seconds: 2));
+      await upgradeTriggered.future.timeout(const Duration(seconds: 8));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
+      expect(handshakeAttempts, 2);
+      expect(meConnections, 2);
+      expect(upgradeGate.isRequired, isTrue);
+      expect(upgradeCalls, 1);
+      expect(blaze.connectedStateStream.value, ConnectedState.disconnected);
+    }, createHttpClient: (_) => _RedirectClient(wsHttpClient, wsServer.port));
+  });
 }
 
 String? _tokenScope(String? authorization) => _tokenClaim(authorization, 'scp');
@@ -472,7 +460,7 @@ String? _tokenClaim(String? authorization, String claim) {
 }
 
 class _RedirectClient implements HttpClient {
-  _RedirectClient(this.delegate, this.port);
+  new(this.delegate, this.port);
   final HttpClient delegate;
   final int port;
 
@@ -494,7 +482,7 @@ class _RedirectClient implements HttpClient {
 }
 
 class _AuthenticationAdapter implements HttpClientAdapter {
-  _AuthenticationAdapter(this.confirmed, {required this.sessionValid});
+  new(this.confirmed, {required this.sessionValid});
   final bool sessionValid;
   final Completer<void> confirmed;
   int meRequests = 0;
@@ -570,7 +558,7 @@ class _AuthenticationAdapter implements HttpClientAdapter {
 // Answers /me as a valid session and every other request, such as the
 // offset refresh after connecting, with an empty list.
 class _ConnectedAdapter implements HttpClientAdapter {
-  _ConnectedAdapter(this.me);
+  new(this.me);
   final _AuthenticationAdapter me;
 
   @override
@@ -582,7 +570,7 @@ class _ConnectedAdapter implements HttpClientAdapter {
     if (options.path == '/me') {
       return me.fetch(options, requestStream, cancelFuture);
     }
-    return Future.value(
+    return Future.syncValue(
       ResponseBody.fromString(
         '{"data":[]}',
         200,

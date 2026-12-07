@@ -26,11 +26,7 @@ import 'chat_send_outcome.dart';
 part 'voice_recorder_state.dart';
 
 class VoiceRecorderBarOverlayComposition extends HookConsumerWidget {
-  const VoiceRecorderBarOverlayComposition({
-    required this.child,
-    required this.layoutWidth,
-    super.key,
-  });
+  const new({required this.child, required this.layoutWidth, super.key});
 
   final Widget child;
 
@@ -90,7 +86,7 @@ class VoiceRecorderBarOverlayComposition extends HookConsumerWidget {
 }
 
 class _RecordingInterceptor extends HookConsumerWidget {
-  const _RecordingInterceptor({required this.child});
+  const new({required this.child});
 
   final Widget child;
 
@@ -199,7 +195,7 @@ void _showDiscardRecordingWarningAlertOverlay(
 }
 
 class VoiceRecorderBottomBar extends HookConsumerWidget {
-  const VoiceRecorderBottomBar({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -340,7 +336,7 @@ class VoiceRecorderBottomBar extends HookConsumerWidget {
 }
 
 class _RecordedResultPreviewLayout extends HookConsumerWidget {
-  const _RecordedResultPreviewLayout({required this.result});
+  const new({required this.result});
 
   final RecordedData result;
 
@@ -403,7 +399,7 @@ class _RecordedResultPreviewLayout extends HookConsumerWidget {
 }
 
 class _TickRefreshContainer extends HookConsumerWidget {
-  const _TickRefreshContainer({required this.builder, required this.active});
+  const new({required this.builder, required this.active});
 
   final WidgetBuilder builder;
   final bool active;
@@ -433,7 +429,7 @@ class _TickRefreshContainer extends HookConsumerWidget {
 }
 
 class _RecordingLayout extends StatelessWidget {
-  const _RecordingLayout({required this.startTime});
+  const new({required this.startTime});
 
   final DateTime startTime;
 
@@ -453,7 +449,7 @@ class _RecordingLayout extends StatelessWidget {
 }
 
 class _RecorderDurationText extends StatelessWidget {
-  const _RecorderDurationText({required this.duration});
+  const new({required this.duration});
 
   final Duration duration;
 

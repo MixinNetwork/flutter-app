@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 class AnimatedVisibility extends StatelessWidget {
-  const AnimatedVisibility({
+  const new({
     required this.child,
     required this.visible,
     super.key,

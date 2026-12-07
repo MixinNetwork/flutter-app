@@ -17,7 +17,7 @@ enum ProxyType { http, socks5 }
 
 @JsonSerializable()
 class ProxyConfig with Equatable {
-  ProxyConfig({
+  new({
     required this.type,
     required this.host,
     required this.port,
@@ -26,8 +26,7 @@ class ProxyConfig with Equatable {
     this.password,
   });
 
-  factory ProxyConfig.fromJson(Map<String, dynamic> json) =>
-      _$ProxyConfigFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$ProxyConfigFromJson(json);
 
   final String id;
   final ProxyType type;
@@ -100,7 +99,7 @@ Future<rhttp.RhttpCompatibleClient> createRHttpClient({
 }
 
 class _CustomHttpClientAdapterWrapper implements HttpClientAdapter {
-  _CustomHttpClientAdapterWrapper(this.proxyConfig);
+  new(this.proxyConfig);
 
   final ProxyConfig? proxyConfig;
 
@@ -126,7 +125,7 @@ class _CustomHttpClientAdapterWrapper implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     final adapter = AbortableHttpClientAdapter(await client);
-    return adapter.fetch(options, requestStream, cancelFuture);
+    return await adapter.fetch(options, requestStream, cancelFuture);
   }
 }
 
@@ -149,7 +148,7 @@ Never _rethrowSendPortSafeError(Object error, StackTrace stackTrace) {
 
 @visibleForTesting
 class AbortableHttpClientAdapter implements HttpClientAdapter {
-  AbortableHttpClientAdapter(this.client);
+  new(this.client);
 
   final http.Client client;
 

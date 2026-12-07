@@ -284,7 +284,7 @@ String _replyKey(List<_Reply> replies) =>
     replies.map((kind) => kind.name).join(',');
 
 class _Scenario {
-  const _Scenario(
+  const new(
     this.prefix, {
     this.action,
     this.missingIdentity = false,
@@ -309,7 +309,7 @@ class _Scenario {
 }
 
 class _Results {
-  _Results(this.directory)
+  new(this.directory)
     : records = File('${directory.path}/violations.jsonl').openWrite();
 
   final Directory directory;
@@ -387,10 +387,10 @@ class _Results {
   }
 }
 
-sealed class _Event {}
+sealed class _Event;
 
 class _Upload extends _Event {
-  _Upload(this.options, this.digest);
+  new(this.options, this.digest);
 
   final RequestOptions options;
   final Digest digest;
@@ -398,20 +398,20 @@ class _Upload extends _Event {
 }
 
 class _Backoff extends _Event {
-  _Backoff(this.delay);
+  new(this.delay);
 
   final Duration delay;
 }
 
 class _CallDone extends _Event {
-  _CallDone(this.operation, this.error);
+  new(this.operation, this.error);
 
   final _Operation operation;
   final Object? error;
 }
 
 class _Adapter implements HttpClientAdapter {
-  _Adapter(this.events);
+  new(this.events);
 
   final StreamController<_Event> events;
   int uploads = 0;

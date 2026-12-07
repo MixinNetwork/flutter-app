@@ -11,7 +11,7 @@ import '../../../widgets/user/user_dialog.dart';
 import '../../provider/conversation_provider.dart';
 
 class SharedAppsPage extends HookConsumerWidget {
-  const SharedAppsPage(this.conversationState, {super.key});
+  const new(this.conversationState, {super.key});
 
   final ConversationState conversationState;
 
@@ -45,7 +45,7 @@ class SharedAppsPage extends HookConsumerWidget {
 }
 
 class _AppTile extends StatelessWidget {
-  const _AppTile({required this.app});
+  const new({required this.app});
 
   final App app;
 
@@ -86,7 +86,7 @@ class _AppTile extends StatelessWidget {
 }
 
 class OverlappedAppIcons extends StatelessWidget {
-  OverlappedAppIcons({required this.apps, super.key}) : assert(apps.isNotEmpty);
+  new({required this.apps, super.key}) : assert(apps.isNotEmpty);
 
   final List<App> apps;
 
@@ -112,7 +112,7 @@ class OverlappedAppIcons extends StatelessWidget {
 }
 
 class _AppIcon extends StatelessWidget {
-  const _AppIcon({required this.app, required this.size});
+  const new({required this.app, required this.size});
 
   final App app;
 

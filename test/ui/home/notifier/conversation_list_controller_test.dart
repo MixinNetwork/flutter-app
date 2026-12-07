@@ -33,63 +33,59 @@ void main() {
         );
   });
 
-  test(
-    'disposing the controller removes the unread badge',
-    () async {
-      final mixinDatabase = MixinDatabase(NativeDatabase.memory());
-      final database = Database(
-        mixinDatabase,
-        FtsDatabase(NativeDatabase.memory()),
-      );
-      final store = ConversationListStore(mixinDatabase);
-      final categories = SlideCategoryStateNotifier();
-      final mentionCache = MentionCache(mixinDatabase.userDao);
-      final controller = ConversationListController(
-        categories,
-        database,
-        mentionCache,
-        store,
-      );
-      addTearDown(() async {
-        mentionCache.dispose();
-        categories.dispose();
-        await store.close();
-        await database.dispose();
-      });
-      await mixinDatabase.batch(
-        (batch) => batch
-          ..insert(
-            mixinDatabase.users,
-            const User(userId: 'friend', identityNumber: '1', fullName: 'F'),
-          )
-          ..insert(
-            mixinDatabase.conversations,
-            Conversation(
-              conversationId: 'friend-chat',
-              ownerId: 'friend',
-              category: ConversationCategory.contact,
-              createdAt: DateTime(2026),
-              status: ConversationStatus.success,
-              unseenMessageCount: 3,
-            ),
+  test('disposing the controller removes the unread badge', () async {
+    final mixinDatabase = MixinDatabase(NativeDatabase.memory());
+    final database = Database(
+      mixinDatabase,
+      FtsDatabase(NativeDatabase.memory()),
+    );
+    final store = ConversationListStore(mixinDatabase);
+    final categories = SlideCategoryStateNotifier();
+    final mentionCache = MentionCache(mixinDatabase.userDao);
+    final controller = ConversationListController(
+      categories,
+      database,
+      mentionCache,
+      store,
+    );
+    addTearDown(() async {
+      mentionCache.dispose();
+      categories.dispose();
+      await store.close();
+      await database.dispose();
+    });
+    await mixinDatabase.batch(
+      (batch) => batch
+        ..insert(
+          mixinDatabase.users,
+          const User(userId: 'friend', identityNumber: '1', fullName: 'F'),
+        )
+        ..insert(
+          mixinDatabase.conversations,
+          Conversation(
+            conversationId: 'friend-chat',
+            ownerId: 'friend',
+            category: ConversationCategory.contact,
+            createdAt: DateTime(2026),
+            status: ConversationStatus.success,
+            unseenMessageCount: 3,
           ),
-      );
+        ),
+    );
 
-      controller.init();
-      final initialized = controller.addListenerCompleter();
-      await store.start();
-      await initialized.future;
-      await pumpEventQueue();
-      expect(badgeCalls.last.method, 'updateBadge');
-      expect(badgeCalls.last.arguments, {'count': 3});
+    controller.init();
+    final initialized = controller.addListenerCompleter();
+    await store.start();
+    await initialized.future;
+    await pumpEventQueue();
+    expect(badgeCalls.last.method, 'updateBadge');
+    expect(badgeCalls.last.arguments, {'count': 3});
 
-      controller.dispose();
-      await pumpEventQueue();
+    controller.dispose();
+    await pumpEventQueue();
 
-      expect(badgeCalls.last.method, 'removeBadge');
-    },
-    skip: Platform.isMacOS ? false : 'the unread badge is macOS only',
-  );
+    expect(badgeCalls.last.method, 'removeBadge');
+  }, skip: Platform.isMacOS ? false : 'the unread badge is macOS only');
 
   test('adapts store snapshots and deltas to the active category', () async {
     final mixinDatabase = MixinDatabase(NativeDatabase.memory());
@@ -201,19 +197,17 @@ void main() {
     final contactsChanged = controller.addListenerCompleter();
     categories.select(SlideCategoryType.contacts);
     await contactsChanged.future;
-    expect(
-      controller.state.items.map((item) => item.conversationId),
-      ['friend-chat'],
-    );
+    expect(controller.state.items.map((item) => item.conversationId), [
+      'friend-chat',
+    ]);
     expect(controller.search('主', filterUnseen: false), isEmpty);
 
     final circleChanged = controller.addListenerCompleter();
     categories.select(SlideCategoryType.circle, 'circle');
     await circleChanged.future;
-    expect(
-      controller.state.items.map((item) => item.conversationId),
-      ['friend-chat'],
-    );
+    expect(controller.state.items.map((item) => item.conversationId), [
+      'friend-chat',
+    ]);
 
     final circleMembershipChanged = controller.addListenerCompleter();
     await mixinDatabase.circleConversationDao.insert(
@@ -224,10 +218,10 @@ void main() {
       ),
     );
     await circleMembershipChanged.future;
-    expect(
-      controller.state.items.map((item) => item.conversationId),
-      ['friend-chat', 'group-chat'],
-    );
+    expect(controller.state.items.map((item) => item.conversationId), [
+      'friend-chat',
+      'group-chat',
+    ]);
 
     final chatsChanged = controller.addListenerCompleter();
     categories.select(SlideCategoryType.chats);
@@ -235,10 +229,12 @@ void main() {
     final changed = controller.addListenerCompleter();
     await mixinDatabase.conversationDao.pin('group-chat');
     await changed.future;
-    expect(
-      controller.state.items.map((item) => item.conversationId),
-      ['group-chat', 'friend-chat', 'stranger-chat', 'quit-group-chat'],
-    );
+    expect(controller.state.items.map((item) => item.conversationId), [
+      'group-chat',
+      'friend-chat',
+      'stranger-chat',
+      'quit-group-chat',
+    ]);
   });
 
   test('a snapshot waits only for the first rows to warm', () async {

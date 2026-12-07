@@ -16,11 +16,7 @@ import '../shared_media_page.dart';
 import 'shared_media_list.dart';
 
 class MediaPage extends HookConsumerWidget {
-  const MediaPage({
-    required this.maxHeight,
-    required this.conversationId,
-    super.key,
-  });
+  const new({required this.maxHeight, required this.conversationId, super.key});
 
   final double maxHeight;
   final String conversationId;
@@ -62,7 +58,7 @@ class MediaPage extends HookConsumerWidget {
 }
 
 class _Item extends StatelessWidget {
-  const _Item({required this.message});
+  const new({required this.message});
 
   final MessageItem message;
 
@@ -86,14 +82,14 @@ class _Item extends StatelessWidget {
 }
 
 class _ItemVideo extends HookConsumerWidget {
-  const _ItemVideo();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final durationText = useMessageConverter(
-      converter: (state) => Duration(
-        milliseconds: int.tryParse(state.mediaDuration ?? '') ?? 0,
-      ).asMinutesSeconds,
+      converter: (state) =>
+          Duration(milliseconds: int.tryParse(state.mediaDuration ?? '') ?? 0)
+              .asMinutesSeconds,
     );
     return MessageVideo(
       overlay: Stack(

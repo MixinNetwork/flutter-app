@@ -15,7 +15,7 @@ import '../message_bubble.dart';
 import '../message_style.dart';
 
 class RecallMessage extends HookConsumerWidget {
-  const RecallMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

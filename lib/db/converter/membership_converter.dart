@@ -9,7 +9,7 @@ import 'package:mixin_logger/mixin_logger.dart';
 final _decoded = <String, Membership?>{};
 
 class MembershipConverter extends TypeConverter<Membership?, String?> {
-  const MembershipConverter();
+  const new();
 
   @override
   Membership? fromSql(String? fromDb) {

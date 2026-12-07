@@ -34,7 +34,7 @@ Future<bool> forwardWebPage(
   final conversation = selected.first;
   final accountServer = context.accountServer;
 
-  return runWithToast(() async {
+  return await runWithToast(() async {
     var cardApp = app;
     if (appCardData?.appId case final appId?) {
       cardApp = await accountServer.getAppAndCheckUser(

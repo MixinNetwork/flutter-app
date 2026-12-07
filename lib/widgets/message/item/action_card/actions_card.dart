@@ -17,8 +17,7 @@ import 'action_card_data.dart';
 import 'network_cover_preview.dart';
 
 class ActionsCardMessage extends StatelessWidget {
-  ActionsCardMessage({required this.data, super.key})
-    : assert(data.isActionsCard);
+  new({required this.data, super.key}) : assert(data.isActionsCard);
 
   final AppCardData data;
 
@@ -67,7 +66,7 @@ class ActionsCardMessage extends StatelessWidget {
 }
 
 class _Bubble extends HookWidget {
-  const _Bubble({required this.child});
+  const new({required this.child});
 
   final Widget child;
 
@@ -104,7 +103,7 @@ class _Bubble extends HookWidget {
 }
 
 class ActionsCardBody extends StatelessWidget {
-  const ActionsCardBody({
+  const new({
     required this.description,
     required this.data,
     this.previewCover = false,
@@ -155,7 +154,7 @@ class ActionsCardBody extends StatelessWidget {
 }
 
 class _PreviewableCover extends StatelessWidget {
-  const _PreviewableCover({
+  const new({
     required this.enabled,
     required this.url,
     required this.child,
@@ -171,18 +170,15 @@ class _PreviewableCover extends StatelessWidget {
   Widget build(BuildContext context) => enabled
       ? InteractiveDecoratedBox(
           cursor: SystemMouseCursors.click,
-          onTap: () => NetworkCoverPreview.push(
-            context,
-            url: url,
-            thumbnail: thumbnail,
-          ),
+          onTap: () =>
+              NetworkCoverPreview.push(context, url: url, thumbnail: thumbnail),
           child: child,
         )
       : child;
 }
 
 class _CoverWidget extends StatelessWidget {
-  const _CoverWidget({required this.cover, required this.preview});
+  const new({required this.cover, required this.preview});
 
   final Cover cover;
   final bool preview;
@@ -208,7 +204,7 @@ class _CoverWidget extends StatelessWidget {
 }
 
 class _Actions extends StatelessWidget {
-  const _Actions({required this.actions});
+  const new({required this.actions});
 
   final List<ActionData> actions;
 

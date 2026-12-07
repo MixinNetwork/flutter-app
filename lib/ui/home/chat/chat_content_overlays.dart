@@ -26,7 +26,7 @@ import 'chat_jump_buttons.dart';
 import 'message_jump.dart';
 
 class ChatContentOverlays extends StatelessWidget {
-  const ChatContentOverlays({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => const Stack(
@@ -47,7 +47,7 @@ class ChatContentOverlays extends StatelessWidget {
 }
 
 class _BottomBanner extends HookConsumerWidget {
-  const _BottomBanner();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -126,7 +126,7 @@ class _BottomBanner extends HookConsumerWidget {
 }
 
 class _PinMessagesBanner extends HookConsumerWidget {
-  const _PinMessagesBanner();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

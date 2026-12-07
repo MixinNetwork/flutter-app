@@ -13,7 +13,7 @@ import '../message_layout.dart';
 import '../message_style.dart';
 
 class WaitingMessage extends HookConsumerWidget {
-  const WaitingMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

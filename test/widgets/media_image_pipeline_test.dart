@@ -49,10 +49,10 @@ void main() {
     });
 
     test('the size after the EXIF rotation covers the box', () async {
-      expect(
-        await decode(const Size(300, 600), 1920, 884, orientation: 6),
-        (640, 1391),
-      );
+      expect(await decode(const Size(300, 600), 1920, 884, orientation: 6), (
+        640,
+        1391,
+      ));
     });
 
     test('the same box size has the same cache key', () async {
@@ -62,10 +62,7 @@ void main() {
         box: box,
         devicePixelRatio: 2,
       ).obtainKey(ImageConfiguration.empty);
-      expect(
-        await key(const Size(300, 600)),
-        await key(const Size(310, 605)),
-      );
+      expect(await key(const Size(300, 600)), await key(const Size(310, 605)));
       expect(
         await key(const Size(300, 600)),
         isNot(await key(const Size(340, 600))),
@@ -128,9 +125,8 @@ void main() {
     expect(calls, 1);
 
     expect(
-      (await _resolveImage(
-        CachedNetworkImage(url, imageCache: cache),
-      )).synchronouslyLoaded,
+      (await _resolveImage(CachedNetworkImage(url, imageCache: cache)))
+          .synchronouslyLoaded,
       isTrue,
     );
     expect(calls, 1);
@@ -211,9 +207,7 @@ void main() {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
-        child: MediaImagePipeline(
-          image: FileImage(File.fromUri(Uri())),
-        ),
+        child: MediaImagePipeline(image: FileImage(File.fromUri(Uri()))),
       ),
     );
 
@@ -352,7 +346,7 @@ Future<_ResolvedImage> _resolveImage(ImageProvider image) {
 }
 
 class _ResolvedImage {
-  const _ResolvedImage({
+  const new({
     required this.width,
     required this.height,
     required this.synchronouslyLoaded,
@@ -376,7 +370,7 @@ class _PendingImage extends ImageProvider<_PendingImage> {
 }
 
 class _MountCounter extends StatefulWidget {
-  const _MountCounter({required this.onMount});
+  const new({required this.onMount});
 
   final VoidCallback onMount;
 

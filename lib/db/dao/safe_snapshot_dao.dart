@@ -32,19 +32,19 @@ extension _SafeSnapshotConverter on sdk.SafeSnapshot {
 @DriftAccessor(include: {'../moor/dao/safe_snapshot.drift'})
 class SafeSnapshotDao extends DatabaseAccessor<MixinDatabase>
     with _$SafeSnapshotDaoMixin {
-  SafeSnapshotDao(super.db);
+  new(super.db);
 
   Future<int> insert(SafeSnapshot snapshot, {bool updateIfConflict = true}) =>
-      into(
-        db.safeSnapshots,
-      ).simpleInsert(snapshot, updateIfConflict: updateIfConflict).then((
-        value,
-      ) async {
-        if (value > 0) {
-          DataBaseEventBus.instance.updateSafeSnapshot([snapshot.snapshotId]);
-        }
-        return value;
-      });
+      into(db.safeSnapshots)
+          .simpleInsert(snapshot, updateIfConflict: updateIfConflict)
+          .then((value) async {
+            if (value > 0) {
+              DataBaseEventBus.instance.updateSafeSnapshot([
+                snapshot.snapshotId,
+              ]);
+            }
+            return value;
+          });
 
   Future<List<SafeSnapshot>> snapshotItem(String assetId) => (select(
     db.safeSnapshots,
@@ -54,14 +54,14 @@ class SafeSnapshotDao extends DatabaseAccessor<MixinDatabase>
       select(safeSnapshots)..where((tbl) => tbl.snapshotId.equals(snapshotId));
 
   Future<int> insertSdkSnapshot(sdk.SafeSnapshot data) =>
-      into(
-        safeSnapshots,
-      ).insertOnConflictUpdate(data.asDbSafeSnapshotObject).then((value) {
-        if (value > 0) {
-          DataBaseEventBus.instance.updateSafeSnapshot([data.snapshotId]);
-        }
-        return value;
-      });
+      into(safeSnapshots)
+          .insertOnConflictUpdate(data.asDbSafeSnapshotObject)
+          .then((value) {
+            if (value > 0) {
+              DataBaseEventBus.instance.updateSafeSnapshot([data.snapshotId]);
+            }
+            return value;
+          });
 
   Future<List<SafeSnapshot>> getSnapshots({
     required int limit,

@@ -10,7 +10,7 @@ import '../mixin_database.dart';
 part 'participant_dao.g.dart';
 
 class MiniParticipantItem with Equatable {
-  MiniParticipantItem({required this.conversationId, required this.userId});
+  new({required this.conversationId, required this.userId});
 
   final String conversationId;
   final String userId;
@@ -22,7 +22,7 @@ class MiniParticipantItem with Equatable {
 @DriftAccessor(include: {'../moor/dao/participant.drift'})
 class ParticipantDao extends DatabaseAccessor<MixinDatabase>
     with _$ParticipantDaoMixin {
-  ParticipantDao(super.db);
+  new(super.db);
 
   Future<int> insert(Participant participant, {bool updateIfConflict = true}) =>
       into(db.participants)
@@ -48,7 +48,7 @@ class ParticipantDao extends DatabaseAccessor<MixinDatabase>
         return value;
       });
 
-  Future<List<Participant>> getParticipants(String conversationId) async {
+  Future<List<Participant>> getParticipants(String conversationId) {
     final query = select(db.participants)
       ..where((tbl) => tbl.conversationId.equals(conversationId));
     return query.get();
@@ -88,14 +88,12 @@ ORDER BY conversation_id ASC, avatar_rank ASC
       final conversationId = row.read<String>('conversation_id');
       result
           .putIfAbsent(conversationId, () => <User>[])
-          .add(
-            await db.users.mapFromRow(row),
-          );
+          .add(await db.users.mapFromRow(row));
     }
     return result;
   }
 
-  Future<String?> findJoinedConversationId(String userId) async =>
+  Future<String?> findJoinedConversationId(String userId) =>
       _joinedConversationId(userId).getSingleOrNull();
 
   Future<void> insertAll(List<Participant> add) =>
@@ -139,7 +137,7 @@ ORDER BY conversation_id ASC, avatar_rank ASC
             return value;
           });
 
-  Future replaceAll(String conversationId, List<Participant> list) async =>
+  Future replaceAll(String conversationId, List<Participant> list) =>
       transaction(() async {
         await _deleteByConversationId(conversationId);
         await insertAll(list);
@@ -160,7 +158,7 @@ ORDER BY conversation_id ASC, avatar_rank ASC
     )..where((tbl) => tbl.conversationId.equals(conversationId))).go();
   }
 
-  Future deleteByCIdAndPId(String conversationId, String participantId) async =>
+  Future deleteByCIdAndPId(String conversationId, String participantId) =>
       (delete(db.participants)..where(
             (tbl) =>
                 tbl.conversationId.equals(conversationId) &
@@ -189,7 +187,7 @@ ORDER BY conversation_id ASC, avatar_rank ASC
   Future<List<Participant>> getAllParticipants({
     required int limit,
     required int offset,
-  }) async {
+  }) {
     final query = select(db.participants)
       ..orderBy([(t) => OrderingTerm.asc(t.rowId)])
       ..limit(limit, offset: offset);

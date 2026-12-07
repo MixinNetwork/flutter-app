@@ -19,7 +19,7 @@ import '../../widgets/pin_field.dart';
 import '../../widgets/toast.dart';
 
 class SecurityPage extends StatelessWidget {
-  const SecurityPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -35,7 +35,7 @@ class SecurityPage extends StatelessWidget {
 }
 
 class _Passcode extends HookConsumerWidget {
-  const _Passcode();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -122,9 +122,7 @@ class _Passcode extends HookConsumerWidget {
                                 value: e.value,
                                 child: DefaultTextStyle.merge(
                                   child: e.child ?? const SizedBox(),
-                                  style: TextStyle(
-                                    color: context.theme.text,
-                                  ),
+                                  style: TextStyle(color: context.theme.text),
                                 ),
                               ),
                             )
@@ -173,7 +171,7 @@ class _Passcode extends HookConsumerWidget {
 }
 
 class _InputPasscode extends HookConsumerWidget {
-  const _InputPasscode();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

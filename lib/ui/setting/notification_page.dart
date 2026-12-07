@@ -16,7 +16,7 @@ import '../../widgets/cell.dart';
 import '../provider/setting_provider.dart';
 
 class NotificationPage extends HookConsumerWidget {
-  const NotificationPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

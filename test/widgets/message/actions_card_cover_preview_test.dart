@@ -23,7 +23,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _TestDatabaseOpener extends DatabaseOpener {
-  _TestDatabaseOpener(Database database) {
+  new(Database database) {
     state = AsyncValue.data(database);
   }
 }

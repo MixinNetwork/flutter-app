@@ -47,13 +47,13 @@ class DashOffset {
   /// of the segment being dashed.
   ///
   /// `percentage` will be clamped between 0.0 and 1.0.
-  DashOffset.percentage(double percentage)
+  new percentage(double percentage)
     : _rawVal = percentage.clamp(0.0, 1.0),
       _dashOffsetType = _DashOffsetType.percentage;
 
   /// Create a DashOffset that will be measured in terms of absolute pixels
   /// along the length of a [Path] segment.
-  const DashOffset.absolute(double start)
+  const new absolute(double start)
     : _rawVal = start,
       _dashOffsetType = _DashOffsetType.absolute;
 
@@ -74,7 +74,7 @@ class DashOffset {
 /// Note that this does not quite conform to an [Iterable<T>], because it does
 /// not have a moveNext.
 class CircularIntervalList<T> {
-  CircularIntervalList(this._vals);
+  new(this._vals);
 
   final List<T> _vals;
   int _idx = 0;
@@ -92,7 +92,7 @@ class CircularIntervalList<T> {
 }
 
 class DashPathBorder extends Border {
-  const DashPathBorder({
+  const new({
     required this.dashArray,
     super.top,
     super.left,
@@ -100,7 +100,7 @@ class DashPathBorder extends Border {
     super.bottom,
   });
 
-  factory DashPathBorder.all({
+  factory all({
     required CircularIntervalList<double> dashArray,
     BorderSide borderSide = const BorderSide(),
   }) => DashPathBorder(

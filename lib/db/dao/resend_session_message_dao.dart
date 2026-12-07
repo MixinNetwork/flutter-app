@@ -7,11 +7,11 @@ part 'resend_session_message_dao.g.dart';
 @DriftAccessor()
 class ResendSessionMessageDao extends DatabaseAccessor<MixinDatabase>
     with _$ResendSessionMessageDaoMixin {
-  ResendSessionMessageDao(super.db);
+  new(super.db);
 
-  Future<int> insert(ResendSessionMessage resendSessionMessage) => into(
-    db.resendSessionMessages,
-  ).insertOnConflictUpdate(resendSessionMessage);
+  Future<int> insert(ResendSessionMessage resendSessionMessage) =>
+      into(db.resendSessionMessages)
+          .insertOnConflictUpdate(resendSessionMessage);
 
   Future<int> deleteResendSessionMessageById(String messageId) => (delete(
     db.resendSessionMessages,
@@ -21,7 +21,7 @@ class ResendSessionMessageDao extends DatabaseAccessor<MixinDatabase>
     String userId,
     String sessionId,
     String messageId,
-  ) async =>
+  ) =>
       (select(db.resendSessionMessages)..where(
             (tbl) =>
                 tbl.userId.equals(userId) &

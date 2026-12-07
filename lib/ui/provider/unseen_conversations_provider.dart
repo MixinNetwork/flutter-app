@@ -40,7 +40,7 @@ extension _ConversationItemSort on List<ConversationItem> {
 
 class UnseenConversationsStateNotifier
     extends DistinctStateNotifier<List<ConversationItem>?> {
-  UnseenConversationsStateNotifier(super.state);
+  new(super.state);
 
   set _state(List<ConversationItem>? state) => super.state = state;
 }

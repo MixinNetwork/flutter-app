@@ -5,14 +5,9 @@ part 'blaze_signal_key_message.g.dart';
 
 @JsonSerializable()
 class BlazeSignalKeyMessage {
-  BlazeSignalKeyMessage(
-    this.messageId,
-    this.recipientId,
-    this.data,
-    this.sessionId,
-  );
+  new(this.messageId, this.recipientId, this.data, this.sessionId);
 
-  factory BlazeSignalKeyMessage.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$BlazeSignalKeyMessageFromJson(json);
 
   @JsonKey(name: 'message_id')

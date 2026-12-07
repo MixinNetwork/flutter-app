@@ -30,7 +30,7 @@ enum _ActionType {
 }
 
 class SearchBar extends HookConsumerWidget {
-  const SearchBar({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -92,9 +92,7 @@ class SearchBar extends HookConsumerWidget {
             ActionButton(
               name: Resources.assetsImagesFilterUnseenSvg,
               onTap: () => ref
-                  .read(
-                    conversationUnseenFilterEnabledProvider.notifier,
-                  )
+                  .read(conversationUnseenFilterEnabledProvider.notifier)
                   .toggle(),
               color: filterUnseen ? context.theme.accent : context.theme.icon,
             ),
@@ -154,11 +152,11 @@ class SearchBar extends HookConsumerWidget {
 }
 
 class _SearchIntent extends Intent {
-  const _SearchIntent();
+  const new();
 }
 
 class _SearchUserDialog extends HookConsumerWidget {
-  const _SearchUserDialog();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

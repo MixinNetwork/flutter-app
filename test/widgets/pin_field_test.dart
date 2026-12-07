@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 
 class _PinHost extends HookWidget {
-  const _PinHost({
+  const new({
     required this.textController,
     required this.focusNode,
     required this.onCompleted,

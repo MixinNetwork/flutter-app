@@ -121,7 +121,7 @@ Future<bool> showSendDialog(
 
   if (user != null) {
     if (!await confirmed() || !context.mounted) return false;
-    return _sendMessageToUserId(context, user, _category, result);
+    return await _sendMessageToUserId(context, user, _category, result);
   }
   if (conversationId == null &&
       _category == _Category.text &&
@@ -198,7 +198,7 @@ Future<bool> _sendMessageToUserId(
 }
 
 class _SendPage extends HookConsumerWidget {
-  const _SendPage(
+  const new(
     this.category,
     this.conversationId,
     this.data,
@@ -351,7 +351,7 @@ Future<void> _sendMessage(
   String? recipientId,
 }) async {
   if (category == _Category.text) {
-    return context.accountServer.sendTextMessage(
+    return await context.accountServer.sendTextMessage(
       data as String,
       encryptCategory,
       conversationId: conversationId,
@@ -359,7 +359,7 @@ Future<void> _sendMessage(
     );
   }
   if (category == _Category.post) {
-    return context.accountServer.sendPostMessage(
+    return await context.accountServer.sendPostMessage(
       data as String,
       encryptCategory,
       conversationId: conversationId,
@@ -367,7 +367,7 @@ Future<void> _sendMessage(
     );
   }
   if (category == _Category.sticker) {
-    return context.accountServer.sendStickerMessage(
+    return await context.accountServer.sendStickerMessage(
       data as String,
       null,
       encryptCategory,
@@ -376,7 +376,7 @@ Future<void> _sendMessage(
     );
   }
   if (category == _Category.contact) {
-    return context.accountServer.sendContactMessage(
+    return await context.accountServer.sendContactMessage(
       data as String,
       null,
       encryptCategory,
@@ -385,7 +385,7 @@ Future<void> _sendMessage(
     );
   }
   if (category == _Category.app_card) {
-    return context.accountServer.sendAppCardMessage(
+    return await context.accountServer.sendAppCardMessage(
       data: data as AppCardData,
       conversationId: conversationId,
       recipientId: recipientId,
@@ -413,7 +413,7 @@ final _bubbleClipper = BubbleClipper(
 );
 
 class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({
+  const new({
     required this.child,
     this.padding = const EdgeInsets.all(8),
     this.clip = false,
@@ -446,7 +446,7 @@ class _MessageBubble extends StatelessWidget {
 }
 
 class _Text extends StatelessWidget {
-  const _Text(this.text);
+  const new(this.text);
 
   final String text;
 
@@ -463,7 +463,7 @@ class _Text extends StatelessWidget {
 }
 
 class _Image extends HookConsumerWidget {
-  const _Image(this.image);
+  const new(this.image);
 
   final SendImageData image;
 
@@ -475,7 +475,7 @@ class _Image extends HookConsumerWidget {
 }
 
 class _Sticker extends HookConsumerWidget {
-  const _Sticker(this.stickerId);
+  const new(this.stickerId);
 
   final String stickerId;
 
@@ -492,11 +492,9 @@ class _Sticker extends HookConsumerWidget {
         final s = await context.accountServer.client.accountApi.getStickerById(
           stickerId,
         );
-        await context.database.stickerDao.insert(
-          s.data.asStickersCompanion,
-        );
+        await context.database.stickerDao.insert(s.data.asStickersCompanion);
 
-        return context.database.stickerDao.sticker(stickerId).getSingle();
+        return await context.database.stickerDao.sticker(stickerId).getSingle();
       },
       null,
       keys: [stickerId],
@@ -516,7 +514,7 @@ class _Sticker extends HookConsumerWidget {
 }
 
 class _Recipient extends HookConsumerWidget {
-  const _Recipient(this.userId);
+  const new(this.userId);
 
   final String userId;
 
@@ -555,7 +553,7 @@ class _Recipient extends HookConsumerWidget {
 }
 
 class _Contact extends HookConsumerWidget {
-  const _Contact(this.userId);
+  const new(this.userId);
 
   final String userId;
 
@@ -587,7 +585,7 @@ class _Contact extends HookConsumerWidget {
 }
 
 class _Post extends StatelessWidget {
-  const _Post(this.content);
+  const new(this.content);
 
   final String content;
 
@@ -607,7 +605,7 @@ class _Post extends StatelessWidget {
 }
 
 class _AppCard extends StatelessWidget {
-  const _AppCard(this.data);
+  const new(this.data);
 
   final AppCardData data;
 

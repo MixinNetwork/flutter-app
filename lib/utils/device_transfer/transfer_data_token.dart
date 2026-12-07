@@ -6,7 +6,7 @@ part 'transfer_data_token.g.dart';
 
 @JsonSerializable()
 class TransferDataToken {
-  TransferDataToken({
+  new({
     required this.assetId,
     required this.asset,
     required this.symbol,
@@ -24,7 +24,7 @@ class TransferDataToken {
     this.collectionHash,
   });
 
-  factory TransferDataToken.fromDbToken(db.Token token) => TransferDataToken(
+  factory fromDbToken(db.Token token) => TransferDataToken(
     assetId: token.assetId,
     asset: token.kernelAssetId,
     symbol: token.symbol,
@@ -42,7 +42,7 @@ class TransferDataToken {
     collectionHash: token.collectionHash,
   );
 
-  factory TransferDataToken.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TransferDataTokenFromJson(json);
 
   @JsonKey(name: 'asset_id')

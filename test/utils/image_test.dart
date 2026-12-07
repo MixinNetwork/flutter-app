@@ -136,28 +136,25 @@ void main() {
     }
   });
 
-  test(
-    'normalizeGifFileIfNeeded detects GIF bytes when mime type is missing',
-    () async {
-      final file = File(
-        '${Directory.systemTemp.path}/mixin-gif-no-ext-${DateTime.now().microsecondsSinceEpoch}',
-      );
-      await file.writeAsBytes(_gifWithFrameDurations(10, 50));
+  test('normalizeGifFileIfNeeded detects GIF bytes when mime type is missing', () async {
+    final file = File(
+      '${Directory.systemTemp.path}/mixin-gif-no-ext-${DateTime.now().microsecondsSinceEpoch}',
+    );
+    await file.writeAsBytes(_gifWithFrameDurations(10, 50));
 
-      try {
-        await normalizeGifFileIfNeeded(file, null);
+    try {
+      await normalizeGifFileIfNeeded(file, null);
 
-        final decoded = img.decodeGif(await file.readAsBytes());
+      final decoded = img.decodeGif(await file.readAsBytes());
 
-        expect(decoded, isNotNull);
-        expect(decoded!.frames.map((frame) => frame.frameDuration), [100, 50]);
-      } finally {
-        if (file.existsSync()) {
-          file.deleteSync();
-        }
+      expect(decoded, isNotNull);
+      expect(decoded!.frames.map((frame) => frame.frameDuration), [100, 50]);
+    } finally {
+      if (file.existsSync()) {
+        file.deleteSync();
       }
-    },
-  );
+    }
+  });
 
   test('compressImage removes JPEG GPS EXIF and keeps orientation', () {
     final source = img.Image(width: 16, height: 8);
@@ -230,9 +227,7 @@ void main() {
         _pngChunk(
           'tEXt',
           Uint8List.fromList(
-            ascii.encode(
-              'Raw profile type exif\x00GPS=37,45N',
-            ),
+            ascii.encode('Raw profile type exif\x00GPS=37,45N'),
           ),
         ),
         _pngChunk('tEXt', Uint8List.fromList(ascii.encode('Title\x00camera'))),
@@ -247,9 +242,7 @@ void main() {
         isEmpty,
       );
       final exif = img.ExifData.fromInputBuffer(
-        img.InputBuffer(
-          chunks.singleWhere((c) => c.$1 == 'eXIf').$2,
-        ),
+        img.InputBuffer(chunks.singleWhere((c) => c.$1 == 'eXIf').$2),
       );
       expect(exif.imageIfd.orientation, 6);
       expect(exif.imageIfd.data.keys, [0x0112]);
@@ -469,10 +462,7 @@ void main() {
         }
         final xmp = ascii.encode('<x:xmpmeta>extended GPS</x:xmpmeta>');
         final input = _insertJpegSegmentsAfterSoi(base, [
-          _jpegSegment(0xe1, [
-            ...ascii.encode('Exif\x00\x00'),
-            ...tiff,
-          ]),
+          _jpegSegment(0xe1, [...ascii.encode('Exif\x00\x00'), ...tiff]),
           _jpegSegment(0xe1, [
             ...ascii.encode('Exif\x00\x00'),
             ..._tiff(
@@ -850,71 +840,58 @@ void main() {
       },
     );
 
-    test(
-      'single-frame animated WebP keeps EXIF orientation and the frame',
-      () {
-        final source = _imageWithGpsAndOrientation();
-        source.addFrame(img.Image(width: source.width, height: source.height));
-        var sawFrame = false;
-        final input = _appendWebPChunk(
-          _webpWithChunks(
-            _parseWebPChunks(img.encodeWebP(source)).where((chunk) {
-              if (chunk.$1 != 'ANMF') return true;
-              if (sawFrame) return false;
-              return sawFrame = true;
-            }),
-          ),
-          _webpChunk(
-            'XMP ',
-            Uint8List.fromList(ascii.encode('<x>location</x>')),
-          ),
-          setVp8xFlags: 0x04,
-        );
-        final originalInput = Uint8List.fromList(input);
-        final info = img.WebPDecoder().startDecode(input)!;
-        expect(info.hasAnimation, isTrue);
-        expect(info.numFrames, 1);
-        expect(
-          img.WebPDecoder()
-              .startDecode(img.encodeWebP(img.decodeWebP(input)!))!
-              .hasAnimation,
-          isFalse,
-        );
+    test('single-frame animated WebP keeps EXIF orientation and the frame', () {
+      final source = _imageWithGpsAndOrientation();
+      source.addFrame(img.Image(width: source.width, height: source.height));
+      var sawFrame = false;
+      final input = _appendWebPChunk(
+        _webpWithChunks(
+          _parseWebPChunks(img.encodeWebP(source)).where((chunk) {
+            if (chunk.$1 != 'ANMF') return true;
+            if (sawFrame) return false;
+            return sawFrame = true;
+          }),
+        ),
+        _webpChunk('XMP ', Uint8List.fromList(ascii.encode('<x>location</x>'))),
+        setVp8xFlags: 0x04,
+      );
+      final originalInput = Uint8List.fromList(input);
+      final info = img.WebPDecoder().startDecode(input)!;
+      expect(info.hasAnimation, isTrue);
+      expect(info.numFrames, 1);
+      expect(
+        img.WebPDecoder()
+            .startDecode(img.encodeWebP(img.decodeWebP(input)!))!
+            .hasAnimation,
+        isFalse,
+      );
 
-        final output = stripImageMetadata(input);
-        final chunks = _parseWebPChunks(output);
-        final decoded = img.decodeWebP(output)!;
+      final output = stripImageMetadata(input);
+      final chunks = _parseWebPChunks(output);
+      final decoded = img.decodeWebP(output)!;
 
-        expect(decoded.exif.imageIfd.orientation, 6);
-        expect(decoded.exif.imageIfd.data.keys, [0x0112]);
-        expect(decoded.exif.gpsIfd.data, isEmpty);
-        expect(input, originalInput);
-        expect(chunks.map((chunk) => chunk.$1), [
-          'VP8X',
-          'ANIM',
-          'ANMF',
-          'EXIF',
-        ]);
-        expect(chunks.first.$2[0], 0x0a);
-        expect(
-          ByteData.sublistView(output).getUint32(4, Endian.little),
-          output.length - 8,
-        );
-        final originalAnimation = _parseWebPChunks(input)
-            .where((c) => c.$1 == 'ANIM' || c.$1 == 'ANMF');
-        expect(
-          chunks
-              .where((c) => c.$1 == 'ANIM' || c.$1 == 'ANMF')
-              .map((c) => c.$2),
-          originalAnimation.map((c) => c.$2),
-        );
-        expect(img.WebPDecoder().startDecode(output)!.numFrames, 1);
-        expect(
-          img.decodeWebP(output)!.getBytes(),
-          img.decodeWebP(input)!.getBytes(),
-        );
-      },
-    );
+      expect(decoded.exif.imageIfd.orientation, 6);
+      expect(decoded.exif.imageIfd.data.keys, [0x0112]);
+      expect(decoded.exif.gpsIfd.data, isEmpty);
+      expect(input, originalInput);
+      expect(chunks.map((chunk) => chunk.$1), ['VP8X', 'ANIM', 'ANMF', 'EXIF']);
+      expect(chunks.first.$2[0], 0x0a);
+      expect(
+        ByteData.sublistView(output).getUint32(4, Endian.little),
+        output.length - 8,
+      );
+      final originalAnimation = _parseWebPChunks(input)
+          .where((c) => c.$1 == 'ANIM' || c.$1 == 'ANMF');
+      expect(
+        chunks.where((c) => c.$1 == 'ANIM' || c.$1 == 'ANMF').map((c) => c.$2),
+        originalAnimation.map((c) => c.$2),
+      );
+      expect(img.WebPDecoder().startDecode(output)!.numFrames, 1);
+      expect(
+        img.decodeWebP(output)!.getBytes(),
+        img.decodeWebP(input)!.getBytes(),
+      );
+    });
 
     test('APNG drops XMP and GPS without changing animation chunks', () {
       final source = img.Image(width: 4, height: 2, frameDuration: 12)
@@ -975,72 +952,69 @@ void main() {
       );
       expect(decoded.frames.map((f) => f.frameDuration), [333, 333]);
     });
-    test(
-      'JPEG with XMP GPS and IPTC removes XMP/IPTC, keeps orientation and scan data',
-      () {
-        final base = img.encodeJpg(_imageWithGpsAndOrientation());
-        final xmpPayload = Uint8List.fromList([
-          ...ascii.encode('http://ns.adobe.com/xap/1.0/\x00'),
-          ...utf8.encode(
-            '<x:xmpmeta><rdf:RDF exif:GPSLatitude="37,45N"/></rdf:RDF></x:xmpmeta>',
-          ),
-        ]);
-        final extXmpPayload = Uint8List.fromList([
-          ...ascii.encode('http://ns.adobe.com/xmp/extension/\x00'),
-          ...utf8.encode('0123456789ABCDEF0123456789ABCDEFgps-ext'),
-        ]);
-        final iptcPayload = Uint8List.fromList([
-          ...ascii.encode('Photoshop 3.0\x008BIM'),
-          ...[0x04, 0x04, 0, 0, 0, 0, 0, 4, 0x49, 0x50, 0x54, 0x43],
-        ]);
-        final adobePayload = Uint8List.fromList([
-          ...ascii.encode('Adobe'),
-          0x00,
-          0x64,
-          0x00,
-          0x00,
-          0x00,
-          0x00,
-          0x01,
-        ]);
-        final input = _insertJpegSegmentsAfterSoi(base, [
-          _jpegSegment(0xe1, xmpPayload),
-          _jpegSegment(0xe1, extXmpPayload),
-          _jpegSegment(0xed, iptcPayload),
-          _jpegSegment(0xec, ascii.encode('Ducky')),
-          _jpegSegment(0xfe, ascii.encode('camera comment')),
-          _jpegSegment(0xee, adobePayload),
-        ]);
+    test('JPEG with XMP GPS and IPTC removes XMP/IPTC, keeps orientation and scan data', () {
+      final base = img.encodeJpg(_imageWithGpsAndOrientation());
+      final xmpPayload = Uint8List.fromList([
+        ...ascii.encode('http://ns.adobe.com/xap/1.0/\x00'),
+        ...utf8.encode(
+          '<x:xmpmeta><rdf:RDF exif:GPSLatitude="37,45N"/></rdf:RDF></x:xmpmeta>',
+        ),
+      ]);
+      final extXmpPayload = Uint8List.fromList([
+        ...ascii.encode('http://ns.adobe.com/xmp/extension/\x00'),
+        ...utf8.encode('0123456789ABCDEF0123456789ABCDEFgps-ext'),
+      ]);
+      final iptcPayload = Uint8List.fromList([
+        ...ascii.encode('Photoshop 3.0\x008BIM'),
+        ...[0x04, 0x04, 0, 0, 0, 0, 0, 4, 0x49, 0x50, 0x54, 0x43],
+      ]);
+      final adobePayload = Uint8List.fromList([
+        ...ascii.encode('Adobe'),
+        0x00,
+        0x64,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        0x01,
+      ]);
+      final input = _insertJpegSegmentsAfterSoi(base, [
+        _jpegSegment(0xe1, xmpPayload),
+        _jpegSegment(0xe1, extXmpPayload),
+        _jpegSegment(0xed, iptcPayload),
+        _jpegSegment(0xec, ascii.encode('Ducky')),
+        _jpegSegment(0xfe, ascii.encode('camera comment')),
+        _jpegSegment(0xee, adobePayload),
+      ]);
 
-        final output = stripImageMetadata(input);
+      final output = stripImageMetadata(input);
 
-        final markers = _parseJpegSegments(output);
-        expect(
-          markers.where((s) => s.$1 == 0xe1 && !_startsWithAscii(s.$2, 'Exif')),
-          isEmpty,
-        );
-        expect(markers.where((s) => s.$1 == 0xed), isEmpty);
-        expect(markers.where((s) => s.$1 == 0xec), isEmpty);
-        expect(markers.where((s) => s.$1 == 0xfe), isEmpty);
-        expect(
-          markers.where((s) => s.$1 == 0xe0 && _startsWithAscii(s.$2, 'JFIF')),
-          hasLength(1),
-        );
-        expect(
-          markers.where((s) => s.$1 == 0xee && _startsWithAscii(s.$2, 'Adobe')),
-          hasLength(1),
-        );
-        final exif = img.decodeJpgExif(output)!;
-        expect(exif.imageIfd.sub.containsKey('gps'), isFalse);
-        expect(exif.imageIfd.orientation, 6);
-        expect(exif.imageIfd.data.keys, [0x0112]);
-        expect(_jpegScanData(output), _jpegScanData(input));
-        expect(
-          img.decodeJpg(output)!.getBytes(),
-          img.decodeJpg(input)!.getBytes(),
-        );
-      },
-    );
+      final markers = _parseJpegSegments(output);
+      expect(
+        markers.where((s) => s.$1 == 0xe1 && !_startsWithAscii(s.$2, 'Exif')),
+        isEmpty,
+      );
+      expect(markers.where((s) => s.$1 == 0xed), isEmpty);
+      expect(markers.where((s) => s.$1 == 0xec), isEmpty);
+      expect(markers.where((s) => s.$1 == 0xfe), isEmpty);
+      expect(
+        markers.where((s) => s.$1 == 0xe0 && _startsWithAscii(s.$2, 'JFIF')),
+        hasLength(1),
+      );
+      expect(
+        markers.where((s) => s.$1 == 0xee && _startsWithAscii(s.$2, 'Adobe')),
+        hasLength(1),
+      );
+      final exif = img.decodeJpgExif(output)!;
+      expect(exif.imageIfd.sub.containsKey('gps'), isFalse);
+      expect(exif.imageIfd.orientation, 6);
+      expect(exif.imageIfd.data.keys, [0x0112]);
+      expect(_jpegScanData(output), _jpegScanData(input));
+      expect(
+        img.decodeJpg(output)!.getBytes(),
+        img.decodeJpg(input)!.getBytes(),
+      );
+    });
 
     test('JPEG with ICC keeps ICC_PROFILE byte-for-byte', () {
       final base = img.encodeJpg(img.Image(width: 8, height: 4));
@@ -1077,50 +1051,44 @@ void main() {
       expect(_jpegScanData(output), _jpegScanData(input));
     });
 
-    test(
-      'JPEG with corrupt Exif does not throw, drops Exif, keeps pixels identical',
-      () {
-        final base = img.encodeJpg(img.Image(width: 8, height: 4));
-        // Corrupt TIFF: IFD0 orientation tag (0x0112) with SHORT count=0
-        // triggers a RangeError inside ExifData orientation access.
-        final corruptCountZeroExif = Uint8List.fromList([
-          ...ascii.encode('Exif\x00\x00'),
-          0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08, // TIFF header
-          0x00, 0x01, // 1 IFD0 entry
-          0x01, 0x12, // Orientation tag
-          0x00, 0x03, // SHORT
-          0x00, 0x00, 0x00, 0x00, // count = 0
-          0x00, 0x00, 0x00, 0x00, // value
-          0x00, 0x00, 0x00, 0x00, // next IFD
+    test('JPEG with corrupt Exif does not throw, drops Exif, keeps pixels identical', () {
+      final base = img.encodeJpg(img.Image(width: 8, height: 4));
+      // Corrupt TIFF: IFD0 orientation tag (0x0112) with SHORT count=0
+      // triggers a RangeError inside ExifData orientation access.
+      final corruptCountZeroExif = Uint8List.fromList([
+        ...ascii.encode('Exif\x00\x00'),
+        0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08, // TIFF header
+        0x00, 0x01, // 1 IFD0 entry
+        0x01, 0x12, // Orientation tag
+        0x00, 0x03, // SHORT
+        0x00, 0x00, 0x00, 0x00, // count = 0
+        0x00, 0x00, 0x00, 0x00, // value
+        0x00, 0x00, 0x00, 0x00, // next IFD
+      ]);
+      final garbageExif = Uint8List.fromList([
+        ...ascii.encode('Exif\x00\x00'),
+        0xde,
+        0xad,
+        0xbe,
+        0xef,
+      ]);
+
+      for (final payload in [corruptCountZeroExif, garbageExif]) {
+        final input = _insertJpegSegmentsAfterSoi(base, [
+          _jpegSegment(0xe1, payload),
         ]);
-        final garbageExif = Uint8List.fromList([
-          ...ascii.encode('Exif\x00\x00'),
-          0xde,
-          0xad,
-          0xbe,
-          0xef,
-        ]);
 
-        for (final payload in [corruptCountZeroExif, garbageExif]) {
-          final input = _insertJpegSegmentsAfterSoi(base, [
-            _jpegSegment(0xe1, payload),
-          ]);
+        final output = stripImageMetadata(input);
 
-          final output = stripImageMetadata(input);
-
-          expect(img.decodeJpgExif(output), isNull);
-          expect(
-            _parseJpegSegments(output).where((s) => s.$1 == 0xe1),
-            isEmpty,
-          );
-          expect(_jpegScanData(output), _jpegScanData(input));
-          expect(
-            img.decodeJpg(output)!.getBytes(),
-            img.decodeJpg(base)!.getBytes(),
-          );
-        }
-      },
-    );
+        expect(img.decodeJpgExif(output), isNull);
+        expect(_parseJpegSegments(output).where((s) => s.$1 == 0xe1), isEmpty);
+        expect(_jpegScanData(output), _jpegScanData(input));
+        expect(
+          img.decodeJpg(output)!.getBytes(),
+          img.decodeJpg(base)!.getBytes(),
+        );
+      }
+    });
 
     test(
       'WebP with XMP removes XMP, updates VP8X flags, decodes identically',
@@ -1171,197 +1139,185 @@ void main() {
       },
     );
 
-    test(
-      'PNG with XMP iTXt and raw profile chunks removes metadata and keeps iCCP',
-      () {
-        final base = Uint8List.fromList(
-          img.encodePng(img.Image(width: 4, height: 4)),
-        );
-        final iccpData = Uint8List.fromList([
-          ...ascii.encode('sRGB\x00'),
+    test('PNG with XMP iTXt and raw profile chunks removes metadata and keeps iCCP', () {
+      final base = Uint8List.fromList(
+        img.encodePng(img.Image(width: 4, height: 4)),
+      );
+      final iccpData = Uint8List.fromList([
+        ...ascii.encode('sRGB\x00'),
+        0,
+        1,
+        2,
+        3,
+        4,
+      ]);
+      final xmpItxt = _pngChunk(
+        'iTXt',
+        Uint8List.fromList([
+          ...ascii.encode('XML:com.adobe.xmp\x00'),
           0,
-          1,
-          2,
-          3,
-          4,
-        ]);
-        final xmpItxt = _pngChunk(
-          'iTXt',
+          0,
+          0,
+          0,
+          ...utf8.encode('<x:xmpmeta exif:GPSLatitude="37,45N"/>'),
+        ]),
+      );
+      final rawExifText = _pngChunk(
+        'tEXt',
+        Uint8List.fromList(ascii.encode('Raw profile type exif\x00\nexif\n')),
+      );
+      final rawIptcZtxt = _pngChunk(
+        'zTXt',
+        Uint8List.fromList([
+          ...ascii.encode('Raw profile type iptc\x00'),
+          0,
+          0x78,
+          0x9c,
+          0x03,
+          0x00,
+        ]),
+      );
+      final rawXmpItxt = _pngChunk(
+        'iTXt',
+        Uint8List.fromList([
+          ...ascii.encode('Raw profile type xmp\x00'),
+          0,
+          0,
+          0,
+          0,
+          ...ascii.encode('xmp'),
+        ]),
+      );
+      final benignText = _pngChunk(
+        'tEXt',
+        Uint8List.fromList(ascii.encode('Title\x00keep-me')),
+      );
+      final iccpChunk = _pngChunk('iCCP', iccpData);
+      final corruptExif = _pngChunk(
+        'eXIf',
+        Uint8List.fromList([0xde, 0xad, 0xbe, 0xef, 0x00, 0x00, 0x00, 0x00]),
+      );
+
+      final input = _insertPngChunksAfterIhdr(base, [
+        iccpChunk,
+        xmpItxt,
+        rawExifText,
+        rawIptcZtxt,
+        rawXmpItxt,
+        corruptExif,
+        benignText,
+      ]);
+
+      final output = stripImageMetadata(input);
+
+      final chunks = _parsePngChunks(output);
+      expect(chunks.where((c) => c.$1 == 'iTXt'), isEmpty);
+      expect(chunks.where((c) => c.$1 == 'zTXt'), isEmpty);
+      expect(chunks.where((c) => c.$1 == 'eXIf'), isEmpty);
+      expect(chunks.where((c) => c.$1 == 'tEXt'), isEmpty);
+      final iccpChunks = chunks.where((c) => c.$1 == 'iCCP').toList();
+      expect(iccpChunks, hasLength(1));
+      expect(iccpChunks.single.$2, iccpData);
+      expect(
+        img.decodePng(output)!.getBytes(),
+        img.decodePng(input)!.getBytes(),
+      );
+    });
+
+    test('malformed containers return original bytes only when no metadata chunk was found', () {
+      // Malformed PNG without metadata (truncated before IEND) -> original bytes.
+      final cleanPng = Uint8List.fromList(
+        img.encodePng(img.Image(width: 4, height: 4)),
+      );
+      final malformedCleanPng = Uint8List.sublistView(
+        cleanPng,
+        0,
+        cleanPng.length - 6,
+      );
+      expect(stripImageMetadata(malformedCleanPng), malformedCleanPng);
+
+      // Malformed PNG WITH XMP metadata (truncated trailing chunk after IDAT) -> fallback, no XMP, no throw.
+      final xmpItxt = _pngChunk(
+        'iTXt',
+        Uint8List.fromList([
+          ...ascii.encode('XML:com.adobe.xmp\x00'),
+          0,
+          0,
+          0,
+          0,
+          ...utf8.encode('<x:xmpmeta>secret-gps</x:xmpmeta>'),
+        ]),
+      );
+      final pngWithXmp = _insertPngChunksAfterIhdr(cleanPng, [xmpItxt]);
+      final malformedXmpPng = Uint8List.sublistView(
+        pngWithXmp,
+        0,
+        pngWithXmp.length - 6,
+      );
+      final fallbackPng = stripImageMetadata(malformedXmpPng);
+      expect(
+        utf8.decode(fallbackPng, allowMalformed: true),
+        isNot(contains('secret-gps')),
+      );
+      expect(img.decodePng(fallbackPng), isNotNull);
+
+      // Malformed JPEG without metadata (missing EOI) -> original bytes.
+      final cleanJpeg = img.encodeJpg(img.Image(width: 8, height: 4));
+      final malformedCleanJpeg = Uint8List.sublistView(
+        cleanJpeg,
+        0,
+        cleanJpeg.length - 2,
+      );
+      expect(stripImageMetadata(malformedCleanJpeg), malformedCleanJpeg);
+
+      // Malformed JPEG WITH XMP (missing EOI) -> fallback, no XMP, no throw.
+      final jpegWithXmp = _insertJpegSegmentsAfterSoi(cleanJpeg, [
+        _jpegSegment(
+          0xe1,
           Uint8List.fromList([
-            ...ascii.encode('XML:com.adobe.xmp\x00'),
-            0,
-            0,
-            0,
-            0,
-            ...utf8.encode('<x:xmpmeta exif:GPSLatitude="37,45N"/>'),
+            ...ascii.encode('http://ns.adobe.com/xap/1.0/\x00'),
+            ...utf8.encode('<x:xmpmeta>secret-jpeg</x:xmpmeta>'),
           ]),
-        );
-        final rawExifText = _pngChunk(
-          'tEXt',
-          Uint8List.fromList(
-            ascii.encode('Raw profile type exif\x00\nexif\n'),
-          ),
-        );
-        final rawIptcZtxt = _pngChunk(
-          'zTXt',
-          Uint8List.fromList([
-            ...ascii.encode('Raw profile type iptc\x00'),
-            0,
-            0x78,
-            0x9c,
-            0x03,
-            0x00,
-          ]),
-        );
-        final rawXmpItxt = _pngChunk(
-          'iTXt',
-          Uint8List.fromList([
-            ...ascii.encode('Raw profile type xmp\x00'),
-            0,
-            0,
-            0,
-            0,
-            ...ascii.encode('xmp'),
-          ]),
-        );
-        final benignText = _pngChunk(
-          'tEXt',
-          Uint8List.fromList(ascii.encode('Title\x00keep-me')),
-        );
-        final iccpChunk = _pngChunk('iCCP', iccpData);
-        final corruptExif = _pngChunk(
-          'eXIf',
-          Uint8List.fromList([0xde, 0xad, 0xbe, 0xef, 0x00, 0x00, 0x00, 0x00]),
-        );
+        ),
+      ]);
+      final malformedXmpJpeg = Uint8List.sublistView(
+        jpegWithXmp,
+        0,
+        jpegWithXmp.length - 2,
+      );
+      final fallbackJpeg = stripImageMetadata(malformedXmpJpeg);
+      expect(
+        utf8.decode(fallbackJpeg, allowMalformed: true),
+        isNot(contains('secret-jpeg')),
+      );
+      expect(img.decodeJpg(fallbackJpeg), isNotNull);
 
-        final input = _insertPngChunksAfterIhdr(base, [
-          iccpChunk,
-          xmpItxt,
-          rawExifText,
-          rawIptcZtxt,
-          rawXmpItxt,
-          corruptExif,
-          benignText,
-        ]);
+      // Malformed WebP without metadata (RIFF size too large) -> original bytes.
+      final cleanWebP = img.encodeWebP(img.Image(width: 4, height: 4));
+      final malformedCleanWebP = Uint8List.fromList(cleanWebP);
+      ByteData.sublistView(malformedCleanWebP)
+          .setUint32(4, cleanWebP.length + 100, Endian.little);
+      expect(stripImageMetadata(malformedCleanWebP), malformedCleanWebP);
 
-        final output = stripImageMetadata(input);
-
-        final chunks = _parsePngChunks(output);
-        expect(chunks.where((c) => c.$1 == 'iTXt'), isEmpty);
-        expect(chunks.where((c) => c.$1 == 'zTXt'), isEmpty);
-        expect(chunks.where((c) => c.$1 == 'eXIf'), isEmpty);
-        expect(chunks.where((c) => c.$1 == 'tEXt'), isEmpty);
-        final iccpChunks = chunks.where((c) => c.$1 == 'iCCP').toList();
-        expect(iccpChunks, hasLength(1));
-        expect(iccpChunks.single.$2, iccpData);
-        expect(
-          img.decodePng(output)!.getBytes(),
-          img.decodePng(input)!.getBytes(),
-        );
-      },
-    );
-
-    test(
-      'malformed containers return original bytes only when no metadata chunk was found',
-      () {
-        // Malformed PNG without metadata (truncated before IEND) -> original bytes.
-        final cleanPng = Uint8List.fromList(
-          img.encodePng(img.Image(width: 4, height: 4)),
-        );
-        final malformedCleanPng = Uint8List.sublistView(
-          cleanPng,
-          0,
-          cleanPng.length - 6,
-        );
-        expect(stripImageMetadata(malformedCleanPng), malformedCleanPng);
-
-        // Malformed PNG WITH XMP metadata (truncated trailing chunk after IDAT) -> fallback, no XMP, no throw.
-        final xmpItxt = _pngChunk(
-          'iTXt',
-          Uint8List.fromList([
-            ...ascii.encode('XML:com.adobe.xmp\x00'),
-            0,
-            0,
-            0,
-            0,
-            ...utf8.encode('<x:xmpmeta>secret-gps</x:xmpmeta>'),
-          ]),
-        );
-        final pngWithXmp = _insertPngChunksAfterIhdr(cleanPng, [xmpItxt]);
-        final malformedXmpPng = Uint8List.sublistView(
-          pngWithXmp,
-          0,
-          pngWithXmp.length - 6,
-        );
-        final fallbackPng = stripImageMetadata(malformedXmpPng);
-        expect(
-          utf8.decode(fallbackPng, allowMalformed: true),
-          isNot(contains('secret-gps')),
-        );
-        expect(img.decodePng(fallbackPng), isNotNull);
-
-        // Malformed JPEG without metadata (missing EOI) -> original bytes.
-        final cleanJpeg = img.encodeJpg(img.Image(width: 8, height: 4));
-        final malformedCleanJpeg = Uint8List.sublistView(
-          cleanJpeg,
-          0,
-          cleanJpeg.length - 2,
-        );
-        expect(stripImageMetadata(malformedCleanJpeg), malformedCleanJpeg);
-
-        // Malformed JPEG WITH XMP (missing EOI) -> fallback, no XMP, no throw.
-        final jpegWithXmp = _insertJpegSegmentsAfterSoi(cleanJpeg, [
-          _jpegSegment(
-            0xe1,
-            Uint8List.fromList([
-              ...ascii.encode('http://ns.adobe.com/xap/1.0/\x00'),
-              ...utf8.encode('<x:xmpmeta>secret-jpeg</x:xmpmeta>'),
-            ]),
-          ),
-        ]);
-        final malformedXmpJpeg = Uint8List.sublistView(
-          jpegWithXmp,
-          0,
-          jpegWithXmp.length - 2,
-        );
-        final fallbackJpeg = stripImageMetadata(malformedXmpJpeg);
-        expect(
-          utf8.decode(fallbackJpeg, allowMalformed: true),
-          isNot(contains('secret-jpeg')),
-        );
-        expect(img.decodeJpg(fallbackJpeg), isNotNull);
-
-        // Malformed WebP without metadata (RIFF size too large) -> original bytes.
-        final cleanWebP = img.encodeWebP(img.Image(width: 4, height: 4));
-        final malformedCleanWebP = Uint8List.fromList(cleanWebP);
-        ByteData.sublistView(
-          malformedCleanWebP,
-        ).setUint32(4, cleanWebP.length + 100, Endian.little);
-        expect(stripImageMetadata(malformedCleanWebP), malformedCleanWebP);
-
-        // Malformed WebP WITH XMP (RIFF size too large) -> fallback, no XMP, no throw.
-        final webPWithXmp = _appendWebPChunk(
-          img.encodeWebP(_imageWithGpsAndOrientation()),
-          _webpChunk(
-            'XMP ',
-            Uint8List.fromList(
-              utf8.encode('<x:xmpmeta>secret-webp</x:xmpmeta>'),
-            ),
-          ),
-          setVp8xFlags: 0x04,
-        );
-        final malformedXmpWebP = Uint8List.fromList(webPWithXmp);
-        ByteData.sublistView(
-          malformedXmpWebP,
-        ).setUint32(4, webPWithXmp.length + 100, Endian.little);
-        final fallbackWebP = stripImageMetadata(malformedXmpWebP);
-        expect(
-          utf8.decode(fallbackWebP, allowMalformed: true),
-          isNot(contains('secret-webp')),
-        );
-        expect(img.decodeWebP(fallbackWebP), isNotNull);
-      },
-    );
+      // Malformed WebP WITH XMP (RIFF size too large) -> fallback, no XMP, no throw.
+      final webPWithXmp = _appendWebPChunk(
+        img.encodeWebP(_imageWithGpsAndOrientation()),
+        _webpChunk(
+          'XMP ',
+          Uint8List.fromList(utf8.encode('<x:xmpmeta>secret-webp</x:xmpmeta>')),
+        ),
+        setVp8xFlags: 0x04,
+      );
+      final malformedXmpWebP = Uint8List.fromList(webPWithXmp);
+      ByteData.sublistView(malformedXmpWebP)
+          .setUint32(4, webPWithXmp.length + 100, Endian.little);
+      final fallbackWebP = stripImageMetadata(malformedXmpWebP);
+      expect(
+        utf8.decode(fallbackWebP, allowMalformed: true),
+        isNot(contains('secret-webp')),
+      );
+      expect(img.decodeWebP(fallbackWebP), isNotNull);
+    });
   });
 }
 

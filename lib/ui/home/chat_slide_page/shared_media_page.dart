@@ -16,7 +16,7 @@ import 'share_media/media_page.dart';
 import 'share_media/post_page.dart';
 
 class SharedMediaPage extends HookConsumerWidget {
-  const SharedMediaPage(this.conversationState, {super.key});
+  const new(this.conversationState, {super.key});
 
   final ConversationState conversationState;
 
@@ -95,11 +95,7 @@ class SharedMediaPage extends HookConsumerWidget {
 }
 
 class ShareMediaItemMenuWrapper extends StatelessWidget {
-  const ShareMediaItemMenuWrapper({
-    required this.child,
-    required this.messageId,
-    super.key,
-  });
+  const new({required this.child, required this.messageId, super.key});
 
   final Widget child;
   final String messageId;
@@ -114,10 +110,7 @@ class ShareMediaItemMenuWrapper extends StatelessWidget {
           title: context.l10n.locateToChat,
           callback: () {
             unawaited(
-              context.jumpToMessageInChat(
-                messageId,
-                closeSideAfterJump: true,
-              ),
+              context.jumpToMessageInChat(messageId, closeSideAfterJump: true),
             );
           },
         ),

@@ -51,10 +51,7 @@ void main() {
       ..._endOfTable,
     ]);
 
-    expect(
-      parseSmbiosSystemUuid(raw),
-      '33221100-5544-7766-8899-AABBCCDDEEFF',
-    );
+    expect(parseSmbiosSystemUuid(raw), '33221100-5544-7766-8899-AABBCCDDEEFF');
   });
 
   test('returns null without a system information structure', () {
@@ -112,40 +109,32 @@ void main() {
     expect(parseSmbiosSystemModel(Uint8List(4)), isNull);
   });
 
-  test(
-    'reads the same model as WMI',
-    () async {
-      const command =
-          r'$s = Get-CimInstance -ClassName Win32_ComputerSystem; '
-          r'"$($s.Manufacturer.Trim()) $($s.Model.Trim())".Trim()';
-      final result = await Process.run('powershell.exe', [
-        '-NoProfile',
-        '-NonInteractive',
-        '-Command',
-        command,
-      ]);
-      final wmiModel = result.stdout.toString().trim();
+  test('reads the same model as WMI', () async {
+    const command =
+        r'$s = Get-CimInstance -ClassName Win32_ComputerSystem; '
+        r'"$($s.Manufacturer.Trim()) $($s.Model.Trim())".Trim()';
+    final result = await Process.run('powershell.exe', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      command,
+    ]);
+    final wmiModel = result.stdout.toString().trim();
 
-      expect(wmiModel, isNotEmpty);
-      expect(readWindowsSmbiosSystemModel(), wmiModel);
-    },
-    skip: !Platform.isWindows,
-  );
+    expect(wmiModel, isNotEmpty);
+    expect(readWindowsSmbiosSystemModel(), wmiModel);
+  }, skip: !Platform.isWindows);
 
-  test(
-    'reads the same UUID as WMI',
-    () async {
-      final result = await Process.run('powershell.exe', [
-        '-NoProfile',
-        '-NonInteractive',
-        '-Command',
-        '(Get-CimInstance -ClassName Win32_ComputerSystemProduct).UUID',
-      ]);
-      final wmiUuid = result.stdout.toString().trim();
+  test('reads the same UUID as WMI', () async {
+    final result = await Process.run('powershell.exe', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      '(Get-CimInstance -ClassName Win32_ComputerSystemProduct).UUID',
+    ]);
+    final wmiUuid = result.stdout.toString().trim();
 
-      expect(wmiUuid, isNotEmpty);
-      expect(readWindowsSmbiosSystemUuid(), wmiUuid);
-    },
-    skip: !Platform.isWindows,
-  );
+    expect(wmiUuid, isNotEmpty);
+    expect(readWindowsSmbiosSystemUuid(), wmiUuid);
+  }, skip: !Platform.isWindows);
 }

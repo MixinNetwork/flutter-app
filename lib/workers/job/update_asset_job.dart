@@ -8,7 +8,7 @@ import '../../db/mixin_database.dart';
 import '../job_queue.dart';
 
 class UpdateAssetJob extends JobQueue<Job, List<Job>> {
-  UpdateAssetJob({required super.database, required this.client});
+  new({required super.database, required this.client});
 
   final Client client;
 
@@ -43,9 +43,8 @@ class UpdateAssetJob extends JobQueue<Job, List<Job>> {
     final assetIds = await Future.wait<String?>(
       jobs.map((job) async {
         try {
-          final asset = (await client.assetApi.getAssetById(
-            job.blazeMessage!,
-          )).data;
+          final asset = (await client.assetApi.getAssetById(job.blazeMessage!))
+              .data;
 
           final chain = (await client.assetApi.getChain(asset.chainId)).data;
 

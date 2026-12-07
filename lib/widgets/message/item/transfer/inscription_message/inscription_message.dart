@@ -23,7 +23,7 @@ import 'inscription_content.dart';
 import 'inscription_dialog.dart';
 
 class InscriptionMessage extends HookWidget {
-  const InscriptionMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +71,7 @@ class InscriptionMessage extends HookWidget {
 }
 
 class _InscriptionLayout extends StatelessWidget {
-  const _InscriptionLayout({required this.inscription});
+  const new({required this.inscription});
 
   final Inscription? inscription;
 
@@ -150,7 +150,7 @@ enum InscriptionContentMode {
   final int maxLines;
   final double fontSize;
   // ignore: sort_constructors_first
-  const InscriptionContentMode(this.maxLines, this.fontSize);
+  new(this.maxLines, this.fontSize);
 }
 
 const String cacheInscriptionTextFolderName = 'cache_inscription_text';

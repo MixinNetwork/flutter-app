@@ -161,7 +161,7 @@ void main() {
 }
 
 class _CapturingSignalProtocol extends SignalProtocol {
-  _CapturingSignalProtocol() : super('sender');
+  new() : super('sender');
 
   String? encryptedContent;
 

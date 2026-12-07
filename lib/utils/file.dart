@@ -86,7 +86,7 @@ Future<bool> saveFileToSystem(
 
 Future<int> getTotalSizeOfFile(String path) async {
   final file = File(path);
-  if (file.existsSync()) return file.length();
+  if (file.existsSync()) return await file.length();
   final directory = Directory(path);
   if (directory.existsSync()) {
     List<FileSystemEntity> children;
@@ -135,7 +135,7 @@ enum TempFileType {
   // video thumbnail
   thumbnail('thumbnail', '.png');
 
-  const TempFileType(this.prefix, this.suffix);
+  new(this.prefix, this.suffix);
 
   final String prefix;
   final String suffix;

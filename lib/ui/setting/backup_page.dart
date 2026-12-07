@@ -11,7 +11,7 @@ import '../../widgets/app_bar.dart';
 import '../../widgets/cell.dart';
 
 class BackupPage extends HookConsumerWidget {
-  const BackupPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(

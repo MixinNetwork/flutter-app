@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 class UnreadText extends StatelessWidget {
-  const UnreadText({
+  const new({
     required this.data,
     super.key,
     this.backgroundColor,

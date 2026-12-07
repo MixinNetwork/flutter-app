@@ -2,7 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:material_ui/material_ui.dart';
 
 class BlinkState extends Equatable {
-  const BlinkState({this.messageId, this.opacity = 0, this.token = 0});
+  const new({this.messageId, this.opacity = 0, this.token = 0});
 
   final String? messageId;
   final double opacity;
@@ -13,7 +13,7 @@ class BlinkState extends Equatable {
 }
 
 class BlinkNotifier extends ValueNotifier<BlinkState> {
-  BlinkNotifier(TickerProvider tickerProvider)
+  new(TickerProvider tickerProvider)
     : _animationController = AnimationController(
         duration: const Duration(milliseconds: 700),
         vsync: tickerProvider,

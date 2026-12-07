@@ -25,7 +25,7 @@ import '../az_selection.dart';
 import '../dialog.dart';
 
 class PhoneNumberInputLayout extends HookConsumerWidget {
-  const PhoneNumberInputLayout({required this.onNextStep, super.key});
+  const new({required this.onNextStep, super.key});
 
   final void Function(String number) onNextStep;
 
@@ -45,10 +45,7 @@ class PhoneNumberInputLayout extends HookConsumerWidget {
 }
 
 class _PhoneNumberInputScene extends HookConsumerWidget {
-  const _PhoneNumberInputScene({
-    required this.countries,
-    required this.onNextStep,
-  });
+  const new({required this.countries, required this.onNextStep});
 
   final List<Country> countries;
   final void Function(String number) onNextStep;
@@ -180,7 +177,7 @@ class _PhoneNumberInputScene extends HookConsumerWidget {
 }
 
 class _MobileInput extends HookConsumerWidget {
-  const _MobileInput({
+  const new({
     required this.controller,
     required this.country,
     required this.onCountryDiaClick,
@@ -253,7 +250,7 @@ List<Country> _getCountries(dynamic any) =>
     CountryProvider.getCountriesData(countries: null);
 
 class _CountryPickPortal extends HookConsumerWidget {
-  const _CountryPickPortal({
+  const new({
     required this.onSelected,
     required this.countries,
     required this.selected,
@@ -349,7 +346,7 @@ class _CountryPickPortal extends HookConsumerWidget {
 }
 
 class _CharIndexItem extends StatelessWidget {
-  const _CharIndexItem({required this.char});
+  const new({required this.char});
 
   final String char;
 
@@ -369,7 +366,7 @@ class _CharIndexItem extends StatelessWidget {
 }
 
 class _CountryItem extends StatelessWidget {
-  const _CountryItem({
+  const new({
     required this.country,
     required this.onTap,
     required this.isSelected,
@@ -394,9 +391,8 @@ class _CountryItem extends StatelessWidget {
             const SizedBox(width: 20),
             SizedBox(width: 80, child: Text(country.dialCode ?? '')),
             Text(
-              country.nameTranslations?[Localizations.localeOf(
-                    context,
-                  ).languageCode] ??
+              country.nameTranslations?[Localizations.localeOf(context)
+                      .languageCode] ??
                   country.name ??
                   '',
             ),

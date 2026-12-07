@@ -16,7 +16,7 @@ import '../../../utils/uri_utils.dart';
 import '../../../widgets/menu.dart';
 
 class NetworkStatus extends HookConsumerWidget {
-  const NetworkStatus({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,7 +74,7 @@ class NetworkStatus extends HookConsumerWidget {
 }
 
 class _NetworkNotConnect extends StatelessWidget {
-  const _NetworkNotConnect({required this.visible});
+  const new({required this.visible});
 
   final bool visible;
 

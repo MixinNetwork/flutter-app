@@ -33,7 +33,7 @@ const kTypeFile = 3;
 /// ------------------------------------------------------------------------
 ///
 sealed class TransferPacket {
-  TransferPacket();
+  new();
 
   Future<void> write(TransferSocket sink, TransferSecretKey key);
 }
@@ -68,7 +68,7 @@ Future<void> _writeDataToSink({
 }
 
 class TransferDataPacket extends TransferPacket {
-  TransferDataPacket(this.data);
+  new(this.data);
 
   final JsonTransferData data;
 
@@ -92,7 +92,7 @@ class TransferDataPacket extends TransferPacket {
 }
 
 class TransferCommandPacket extends TransferPacket {
-  TransferCommandPacket(this.command);
+  new(this.command);
 
   final TransferDataCommand command;
 
@@ -112,7 +112,7 @@ class TransferCommandPacket extends TransferPacket {
 const _kUUIDBytesCount = 16;
 
 class TransferAttachmentPacket extends TransferPacket {
-  TransferAttachmentPacket({required this.messageId, required this.path});
+  new({required this.messageId, required this.path});
 
   final String messageId;
   final String path;
@@ -196,7 +196,7 @@ class TransferAttachmentPacket extends TransferPacket {
 }
 
 abstract class _TransferPacketBuilder {
-  _TransferPacketBuilder(this.expectedBodyLength, this.hMacKey, this.aesKey)
+  new(this.expectedBodyLength, this.hMacKey, this.aesKey)
     : _hMacCalculator = HMacCalculator(hMacKey);
 
   final int expectedBodyLength;
@@ -230,12 +230,7 @@ abstract class _TransferPacketBuilder {
 }
 
 class _TransferJsonPacketBuilder extends _TransferPacketBuilder {
-  _TransferJsonPacketBuilder(
-    super.expectedBodyLength,
-    super.hMacKey,
-    super.aesKey,
-    this.creator,
-  );
+  new(super.expectedBodyLength, super.hMacKey, super.aesKey, this.creator);
 
   final _body = <int>[];
   final TransferPacket Function(Uint8List jsonBytes) creator;
@@ -274,12 +269,7 @@ class _TransferJsonPacketBuilder extends _TransferPacketBuilder {
 }
 
 class _TransferAttachmentPacketBuilder extends _TransferPacketBuilder {
-  _TransferAttachmentPacketBuilder(
-    super.expectedBodyLength,
-    super.hMacKey,
-    super.aesKey,
-    this.folder,
-  );
+  new(super.expectedBodyLength, super.hMacKey, super.aesKey, this.folder);
 
   final String folder;
 
@@ -356,12 +346,7 @@ class _TransferAttachmentPacketBuilder extends _TransferPacketBuilder {
 }
 
 class TransferProtocolSink implements EventSink<Uint8List> {
-  TransferProtocolSink(
-    this._sink,
-    this.folder,
-    this.secretKey, {
-    this.onHandleBytes,
-  });
+  new(this._sink, this.folder, this.secretKey, {this.onHandleBytes});
 
   final EventSink<TransferPacket> _sink;
   final String folder;

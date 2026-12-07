@@ -29,7 +29,7 @@ Future<void> showAddStickerDialog(
 }
 
 class _AddStickerDialog extends StatelessWidget {
-  const _AddStickerDialog({required this.filepath});
+  const new({required this.filepath});
 
   final String filepath;
 
@@ -137,5 +137,5 @@ Future<Uint8List?> _imageToSticker(
     showToastFailed(context.l10n.stickerAddInvalidSize);
     return null;
   }
-  return file.readAsBytes();
+  return await file.readAsBytes();
 }

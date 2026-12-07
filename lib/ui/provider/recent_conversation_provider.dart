@@ -6,7 +6,7 @@ import '../../utils/rivepod.dart';
 
 class RecentConversationIDsNotifier
     extends DistinctStateNotifier<List<String>> {
-  RecentConversationIDsNotifier() : super([]);
+  new() : super([]);
 
   void add(String conversationId) {
     final newList = ([...state]

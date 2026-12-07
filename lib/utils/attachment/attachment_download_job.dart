@@ -3,7 +3,7 @@ part of 'attachment_util.dart';
 const _completeMessage = 'complete';
 
 class _AttachmentDownloadJobOption {
-  _AttachmentDownloadJobOption({
+  new({
     required this.path,
     required this.url,
     required this.keys,
@@ -21,12 +21,7 @@ class _AttachmentDownloadJobOption {
 }
 
 class _AttachmentDownloadJob extends _AttachmentJobBase {
-  _AttachmentDownloadJob({
-    required this.path,
-    required this.url,
-    this.keys,
-    this.digest,
-  });
+  new({required this.path, required this.url, this.keys, this.digest});
 
   final String path;
   final String url;
@@ -73,7 +68,7 @@ class _AttachmentDownloadJob extends _AttachmentJobBase {
       ),
     );
 
-    return completer.future;
+    return await completer.future;
   }
 
   @override
@@ -270,7 +265,10 @@ extension _AttachmentDownloadExtension on Dio {
 
     // Dio already times out when no chunk arrives within receiveTimeout.
     // ignore: invalid_use_of_internal_member
-    return DioMixin.listenCancelForAsyncTask(cancelToken, completer.future);
+    return await DioMixin.listenCancelForAsyncTask(
+      cancelToken,
+      completer.future,
+    );
   }
 }
 

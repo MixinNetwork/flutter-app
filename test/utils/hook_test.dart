@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _StreamProbe extends HookWidget {
-  const _StreamProbe({required this.query, required this.stream});
+  const new({required this.query, required this.stream});
 
   final String query;
   final Stream<String> stream;
@@ -24,7 +24,7 @@ class _StreamProbe extends HookWidget {
 }
 
 class _FutureProbe extends HookWidget {
-  const _FutureProbe({required this.query, required this.future});
+  const new({required this.query, required this.future});
 
   final String query;
   final Future<String> future;
@@ -42,7 +42,7 @@ class _FutureProbe extends HookWidget {
 }
 
 class _Converted extends HookWidget {
-  const _Converted({required this.notifier, required this.suffix});
+  const new({required this.notifier, required this.suffix});
 
   final ValueNotifier<String> notifier;
   final String suffix;

@@ -6,7 +6,7 @@ import '../identity_extension.dart';
 import '../signal_database.dart';
 
 class MixinIdentityKeyStore extends IdentityKeyStore {
-  MixinIdentityKeyStore(SignalDatabase db, this._accountId) {
+  new(SignalDatabase db, this._accountId) {
     identityDao = IdentityDao(db);
   }
 
@@ -14,18 +14,17 @@ class MixinIdentityKeyStore extends IdentityKeyStore {
   late final String? _accountId;
 
   @override
-  Future<IdentityKey?> getIdentity(SignalProtocolAddress address) async =>
-      identityDao
-          .getIdentityByAddress(address.toString())
-          .then((value) => value?.getIdentityKey());
+  Future<IdentityKey?> getIdentity(SignalProtocolAddress address) => identityDao
+      .getIdentityByAddress(address.toString())
+      .then((value) => value?.getIdentityKey());
 
   @override
-  Future<IdentityKeyPair> getIdentityKeyPair() async => identityDao
+  Future<IdentityKeyPair> getIdentityKeyPair() => identityDao
       .getIdentityByAddress('-1')
       .then((value) => value!.getIdentityKeyPair());
 
   @override
-  Future<int> getLocalRegistrationId() async => identityDao
+  Future<int> getLocalRegistrationId() => identityDao
       .getIdentityByAddress('-1')
       .then((value) => value!.registrationId!);
 

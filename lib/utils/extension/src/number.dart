@@ -4,9 +4,9 @@ extension CurrencyExtension on BuildContext {
   String currencyFormat(dynamic value) =>
       currentCurrencyNumberFormat.format(num.tryParse('$value'));
 
-  String currencyFormatWithoutSymbol(dynamic value) => currencyFormat(
-    value,
-  ).replaceAll(currentCurrencyNumberFormat.currencySymbol, '');
+  String currencyFormatWithoutSymbol(dynamic value) =>
+      currencyFormat(value)
+          .replaceAll(currentCurrencyNumberFormat.currencySymbol, '');
 
   String get currencyFormatCoin => NumberFormat().format(num.tryParse('$this'));
 

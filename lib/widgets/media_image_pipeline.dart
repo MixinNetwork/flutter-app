@@ -52,11 +52,7 @@ ImageProvider coverDecodeImage(
 // when flutter/flutter#61987 lands.
 @immutable
 class CoverResizeImage extends ImageProvider<CoverResizeImageKey> {
-  const CoverResizeImage(
-    this.imageProvider, {
-    required this.width,
-    required this.height,
-  });
+  const new(this.imageProvider, {required this.width, required this.height});
 
   final ImageProvider imageProvider;
   final int width;
@@ -114,7 +110,7 @@ class CoverResizeImage extends ImageProvider<CoverResizeImageKey> {
 
 @immutable
 class CoverResizeImageKey {
-  const CoverResizeImageKey(this.providerCacheKey, this.width, this.height);
+  const new(this.providerCacheKey, this.width, this.height);
 
   final Object providerCacheKey;
   final int width;
@@ -134,7 +130,7 @@ class CoverResizeImageKey {
 final _checkedImageFiles = <String>{};
 
 class MediaImagePipeline extends StatelessWidget {
-  const MediaImagePipeline({
+  const new({
     required this.image,
     super.key,
     this.proxyConfig,
@@ -194,7 +190,7 @@ class MediaImagePipeline extends StatelessWidget {
 
 @immutable
 class CachedNetworkImage extends ImageProvider<CachedNetworkImage> {
-  const CachedNetworkImage(
+  const new(
     this.url, {
     this.scale = 1.0,
     this.proxyConfig,
@@ -236,11 +232,7 @@ class CachedNetworkImage extends ImageProvider<CachedNetworkImage> {
       // ponytail: expired entries revalidate before decode; add a streaming
       // completer only if live stale-while-revalidate updates are required.
       final bytes = await _cache
-          .getBytes(
-            key.url,
-            proxyConfig: key.proxyConfig,
-            limitBytes: true,
-          )
+          .getBytes(key.url, proxyConfig: key.proxyConfig, limitBytes: true)
           .last;
       return await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
     } catch (_) {
@@ -264,7 +256,7 @@ class CachedNetworkImage extends ImageProvider<CachedNetworkImage> {
 }
 
 class NormalizedGifImageGate extends StatefulWidget {
-  const NormalizedGifImageGate({
+  const new({
     required this.image,
     required this.placeholder,
     required this.childBuilder,

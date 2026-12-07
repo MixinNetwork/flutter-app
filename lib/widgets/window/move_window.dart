@@ -8,7 +8,7 @@ import '../../utils/logger.dart';
 import '../../utils/system/main_window.dart';
 
 class MoveWindowBarrier extends StatelessWidget {
-  const MoveWindowBarrier({required this.child, super.key, this.enable = true});
+  const new({required this.child, super.key, this.enable = true});
 
   final Widget child;
 
@@ -28,7 +28,7 @@ class MoveWindowBarrier extends StatelessWidget {
 /// Widget to detect mouse drag, and start move window.
 /// Use [MoveWindowBarrier] to intercept window move action.
 class MoveWindow extends StatelessWidget {
-  const MoveWindow({
+  const new({
     super.key,
     this.child,
     this.behavior,
@@ -83,7 +83,7 @@ class MoveWindow extends StatelessWidget {
 
 /// Global default window move action detector.
 class GlobalMoveWindow extends StatelessWidget {
-  const GlobalMoveWindow({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 

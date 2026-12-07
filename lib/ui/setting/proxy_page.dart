@@ -22,7 +22,7 @@ import '../../widgets/high_light_text.dart';
 import '../../widgets/text_field_hint.dart';
 
 class ProxyPage extends StatelessWidget {
-  const ProxyPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -38,7 +38,7 @@ class ProxyPage extends StatelessWidget {
 }
 
 class _ProxySettingWidget extends HookConsumerWidget {
-  const _ProxySettingWidget();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -102,7 +102,7 @@ class _ProxySettingWidget extends HookConsumerWidget {
 }
 
 class _ProxyItemList extends HookConsumerWidget {
-  const _ProxyItemList();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -132,7 +132,7 @@ class _ProxyItemList extends HookConsumerWidget {
 }
 
 class _ProxyItemWidget extends StatelessWidget {
-  const _ProxyItemWidget({required this.proxy, required this.selected});
+  const new({required this.proxy, required this.selected});
 
   final ProxyConfig proxy;
 
@@ -180,7 +180,7 @@ class _ProxyItemWidget extends StatelessWidget {
 }
 
 class _ProxyAddDialog extends HookConsumerWidget {
-  const _ProxyAddDialog();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -276,7 +276,7 @@ class _ProxyAddDialog extends HookConsumerWidget {
 }
 
 class _ProxyTypeWidget extends StatelessWidget {
-  const _ProxyTypeWidget({required this.proxyType});
+  const new({required this.proxyType});
 
   final ValueNotifier<ProxyType> proxyType;
 
@@ -307,7 +307,7 @@ class _ProxyTypeWidget extends StatelessWidget {
 }
 
 class _ProxyInputWidget extends StatelessWidget {
-  const _ProxyInputWidget({
+  const new({
     required this.firstController,
     required this.secondController,
     required this.firstHintText,

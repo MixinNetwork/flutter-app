@@ -9,7 +9,7 @@ import '../../utils/extension/extension.dart';
 import '../mixin_image.dart';
 
 class BadgesWidget extends StatelessWidget {
-  const BadgesWidget({
+  const new({
     required this.verified,
     required this.isBot,
     required this.membership,

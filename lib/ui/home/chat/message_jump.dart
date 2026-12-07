@@ -9,7 +9,7 @@ import 'chat_jump_trace.dart';
 import 'chat_scroll_coordinator.dart';
 
 class ChatTimelineLocation {
-  ChatTimelineLocation({
+  new({
     required this._blinkNotifier,
     required this._scrollCoordinator,
     required this._messageController,
@@ -69,11 +69,7 @@ class ChatTimelineLocation {
       onComplete: () => _blinkNotifier.blinkByMessageId(messageId),
     );
     _messageController.loadAroundMessage(messageId);
-    _closeSideIfNeeded(
-      closeSideAfterJump,
-      chatSideRouteMode,
-      chatSideNotifier,
-    );
+    _closeSideIfNeeded(closeSideAfterJump, chatSideRouteMode, chatSideNotifier);
   }
 
   Future<void> jumpToLatest({
@@ -100,11 +96,7 @@ class ChatTimelineLocation {
       direction: ChatScrollRestoreDirection.towardNewer,
     );
     _messageController.loadLatestWindow();
-    _closeSideIfNeeded(
-      closeSideAfterJump,
-      chatSideRouteMode,
-      chatSideNotifier,
-    );
+    _closeSideIfNeeded(closeSideAfterJump, chatSideRouteMode, chatSideNotifier);
   }
 
   String? _currentWindowSourceMessageId(MessageState state) {

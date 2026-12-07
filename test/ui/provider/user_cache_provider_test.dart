@@ -14,7 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 class _TestDatabaseOpener extends DatabaseOpener {
-  _TestDatabaseOpener(Database database) {
+  new(Database database) {
     state = AsyncValue.data(database);
   }
 }
@@ -44,16 +44,15 @@ void main() {
     expect(container.read(userCacheProvider('sender'))?.avatarUrl, isNull);
 
     final updated = Completer<String>();
-    final subscription = container.listen<User?>(
-      userCacheProvider('sender'),
-      (_, user) {
-        final avatarUrl = user?.avatarUrl;
-        if (avatarUrl != null && !updated.isCompleted) {
-          updated.complete(avatarUrl);
-        }
-      },
-      fireImmediately: true,
-    );
+    final subscription = container.listen<User?>(userCacheProvider('sender'), (
+      _,
+      user,
+    ) {
+      final avatarUrl = user?.avatarUrl;
+      if (avatarUrl != null && !updated.isCompleted) {
+        updated.complete(avatarUrl);
+      }
+    }, fireImmediately: true);
     addTearDown(subscription.close);
 
     await database.userDao.insert(
@@ -118,16 +117,12 @@ void main() {
         );
 
     final fresh = Completer<String>();
-    container.listen<User?>(
-      userCacheProvider('sender'),
-      (_, user) {
-        final avatarUrl = user?.avatarUrl;
-        if (avatarUrl != null && !fresh.isCompleted) {
-          fresh.complete(avatarUrl);
-        }
-      },
-      fireImmediately: true,
-    );
+    container.listen<User?>(userCacheProvider('sender'), (_, user) {
+      final avatarUrl = user?.avatarUrl;
+      if (avatarUrl != null && !fresh.isCompleted) {
+        fresh.complete(avatarUrl);
+      }
+    }, fireImmediately: true);
 
     await expectLater(
       fresh.future.timeout(const Duration(seconds: 1)),

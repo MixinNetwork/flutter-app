@@ -18,7 +18,7 @@ import '../../../widgets/toast.dart';
 import '../../provider/conversation_provider.dart';
 
 class CircleManagerPage extends HookConsumerWidget {
-  const CircleManagerPage(this.conversationState, {super.key});
+  const new(this.conversationState, {super.key});
 
   final ConversationState conversationState;
 
@@ -121,7 +121,7 @@ class CircleManagerPage extends HookConsumerWidget {
 }
 
 class _CircleManagerItem extends HookConsumerWidget {
-  const _CircleManagerItem({
+  const new({
     required this.name,
     required this.count,
     required this.circleId,

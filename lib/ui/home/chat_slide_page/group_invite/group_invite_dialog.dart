@@ -29,7 +29,7 @@ Future<void> showGroupInviteByLinkDialog(
 }
 
 class _GroupInviteByLinkDialog extends HookConsumerWidget {
-  const _GroupInviteByLinkDialog({required this.conversationId});
+  const new({required this.conversationId});
 
   final String conversationId;
 
@@ -87,7 +87,7 @@ class _GroupInviteByLinkDialog extends HookConsumerWidget {
 }
 
 class _GroupInviteBody extends StatelessWidget {
-  const _GroupInviteBody({required this.conversation});
+  const new({required this.conversation});
 
   final Conversation conversation;
 
@@ -147,7 +147,7 @@ class _GroupInviteBody extends StatelessWidget {
 }
 
 class _ActionButtons extends StatelessWidget {
-  const _ActionButtons({required this.conversation});
+  const new({required this.conversation});
 
   final Conversation conversation;
 
@@ -201,7 +201,7 @@ class _ActionButtons extends StatelessWidget {
 }
 
 class _IconButton extends StatelessWidget {
-  const _IconButton({
+  const new({
     required this.label,
     required this.iconAssetName,
     required this.onTap,

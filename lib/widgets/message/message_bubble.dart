@@ -29,7 +29,7 @@ extension BubbleColor on BuildContext {
 }
 
 class MessageBubble extends HookConsumerWidget {
-  const MessageBubble({
+  const new({
     required this.child,
     super.key,
     this.showBubble = true,
@@ -195,7 +195,7 @@ class MessageBubble extends HookConsumerWidget {
 }
 
 class MessageBubbleHighlight extends StatefulWidget {
-  const MessageBubbleHighlight({
+  const new({
     required this.messageId,
     required this.enabled,
     required this.clipper,
@@ -309,7 +309,7 @@ double messageHighlightOpacityForTesting(
 }) => _highlightOpacity(context, currentUser: currentUser, media: media);
 
 class _MessageBubbleHighlightPainter extends CustomPainter with Equatable {
-  _MessageBubbleHighlightPainter({
+  new({
     required this.clipper,
     required this.color,
     required this.maxOpacity,
@@ -341,11 +341,7 @@ class _MessageBubbleHighlightPainter extends CustomPainter with Equatable {
 }
 
 class MessageBubbleNipPadding extends StatelessWidget {
-  const MessageBubbleNipPadding({
-    required this.currentUser,
-    required this.child,
-    super.key,
-  });
+  const new({required this.currentUser, required this.child, super.key});
 
   final bool currentUser;
   final Widget child;
@@ -362,7 +358,7 @@ class MessageBubbleNipPadding extends StatelessWidget {
 
 /// A bubble shape: a rounded rectangle and a nip.
 abstract class BubbleShapeClipper extends CustomClipper<Path> {
-  const BubbleShapeClipper();
+  const new();
 
   /// The edges of a bubble of [size] that keep their shape when the bubble
   /// grows: the corners and the nip. The rest is straight.
@@ -370,7 +366,7 @@ abstract class BubbleShapeClipper extends CustomClipper<Path> {
 }
 
 class BubbleClipper extends BubbleShapeClipper with Equatable {
-  BubbleClipper({
+  new({
     required this.currentUser,
     required this.showNip,
     this.nipPadding = true,
@@ -527,14 +523,7 @@ class BubbleClipper extends BubbleShapeClipper with Equatable {
         size.width * 0.13,
         size.height,
       )
-      ..cubicTo(
-        size.width * 0.09,
-        size.height,
-        0,
-        size.height,
-        0,
-        size.height,
-      )
+      ..cubicTo(size.width * 0.09, size.height, 0, size.height, 0, size.height)
       ..cubicTo(0, size.height, 0, size.height, 0, size.height);
 
     return path.shift(
@@ -655,7 +644,7 @@ void _paintShadow(
 }
 
 class BubblePainter extends CustomPainter with Equatable {
-  BubblePainter({
+  new({
     required this.clipper,
     required Color color,
     this.elevation = 0.6,

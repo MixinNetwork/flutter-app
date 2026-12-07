@@ -22,7 +22,7 @@ import '../../provider/conversation_provider.dart';
 import '../notifier/chat_side_notifier.dart';
 
 class PinMessagesPage extends HookConsumerWidget {
-  const PinMessagesPage(this.conversationState, {super.key});
+  const new(this.conversationState, {super.key});
 
   final ConversationState conversationState;
 
@@ -116,9 +116,7 @@ class PinMessagesPage extends HookConsumerWidget {
                   context: context,
                   child: Builder(
                     builder: (context) => AlertDialogLayout(
-                      title: Text(
-                        context.l10n.unpinAllMessagesConfirmation,
-                      ),
+                      title: Text(context.l10n.unpinAllMessagesConfirmation),
                       content: const SizedBox(),
                       actions: [
                         MixinButton(

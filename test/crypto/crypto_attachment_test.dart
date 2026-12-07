@@ -25,14 +25,14 @@ void main() {
       final plain = Uint8List.fromList(List.generate(size, (i) => i % 251));
       List<int>? digest;
       final encrypted = <int>[];
-      await Stream<List<int>>.value(
-        plain,
-      ).encrypt(keys, iv, (d) => digest = d).forEach(encrypted.addAll);
+      await Stream<List<int>>.value(plain)
+          .encrypt(keys, iv, (d) => digest = d)
+          .forEach(encrypted.addAll);
 
       final decrypted = <int>[];
-      await Stream<List<int>>.value(
-        Uint8List.fromList(encrypted),
-      ).decrypt(keys, digest!, encrypted.length).forEach(decrypted.addAll);
+      await Stream<List<int>>.value(Uint8List.fromList(encrypted))
+          .decrypt(keys, digest!, encrypted.length)
+          .forEach(decrypted.addAll);
 
       expect(decrypted, plain);
     });

@@ -14,7 +14,7 @@ import 'logger.dart';
 import 'system/main_window.dart';
 
 class Notification {
-  Notification({
+  new({
     required this.conversationId,
     required this.messageId,
     required this.notification,
@@ -139,11 +139,12 @@ class _LocalNotificationManager extends _NotificationManager {
   }
 
   @override
-  Future<bool?> requestPermission() async => flutterLocalNotificationsPlugin
-      .resolvePlatformSpecificImplementation<
-        MacOSFlutterLocalNotificationsPlugin
-      >()
-      ?.requestPermissions(alert: true, badge: true, sound: true);
+  Future<bool?> requestPermission() async =>
+      await flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            MacOSFlutterLocalNotificationsPlugin
+          >()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
 
   Future<dynamic> _onSelectNotification(NotificationResponse details) async {
     final payload = details.payload;
@@ -339,4 +340,4 @@ Future<void> dismissAllNotifications() async =>
     await _notificationManager?.dismissAll();
 
 Future<bool?> requestNotificationPermission() async =>
-    _notificationManager?.requestPermission();
+    await _notificationManager?.requestPermission();

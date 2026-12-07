@@ -15,7 +15,7 @@ import '../utils/extension/extension.dart';
 import '../utils/hook.dart';
 
 class MessageStatusIcon extends StatelessWidget {
-  const MessageStatusIcon({required this.status, super.key, this.color});
+  const new({required this.status, super.key, this.color});
 
   final MessageStatus? status;
 
@@ -48,7 +48,7 @@ class MessageStatusIcon extends StatelessWidget {
 }
 
 class _VisibilityAwareAnimatedSendingIcon extends HookConsumerWidget {
-  const _VisibilityAwareAnimatedSendingIcon({required this.color});
+  const new({required this.color});
 
   final Color color;
 
@@ -72,7 +72,7 @@ class _VisibilityAwareAnimatedSendingIcon extends HookConsumerWidget {
 }
 
 class _AnimatedMessageSendingIcon extends HookConsumerWidget {
-  const _AnimatedMessageSendingIcon({required this.color, required this.play});
+  const new({required this.color, required this.play});
 
   final Color color;
   final bool play;
@@ -111,11 +111,7 @@ class _AnimatedMessageSendingIcon extends HookConsumerWidget {
 }
 
 class _MessageSendingIconPainter extends CustomPainter {
-  _MessageSendingIconPainter({
-    required this.color,
-    required this.hour,
-    required this.minute,
-  });
+  new({required this.color, required this.hour, required this.minute});
 
   final Color color;
 

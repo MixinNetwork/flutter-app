@@ -38,7 +38,7 @@ const jpegMimeType = 'image/jpeg';
 const gifMimeType = 'image/gif';
 
 class SendMessageHelper {
-  SendMessageHelper(
+  new(
     this._database,
     this._attachmentUtil,
     this._addSendingJob, {
@@ -886,9 +886,8 @@ class SendMessageHelper {
       if (message.content != null) {
         try {
           final map = await jsonDecodeWithIsolate(message.content!);
-          shareable = LiveMessage.fromJson(
-            map as Map<String, dynamic>,
-          ).shareable;
+          shareable = LiveMessage.fromJson(map as Map<String, dynamic>)
+              .shareable;
         } catch (_) {
           // ignore
         }

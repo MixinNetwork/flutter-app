@@ -19,7 +19,7 @@ import '../../provider/conversation_provider.dart';
 import 'conversation_focus.dart';
 
 class AudioPlayerBar extends HookConsumerWidget {
-  const AudioPlayerBar({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -123,7 +123,7 @@ class AudioPlayerBar extends HookConsumerWidget {
 }
 
 class _PlaybackSpeedButton extends HookConsumerWidget {
-  const _PlaybackSpeedButton();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -153,7 +153,7 @@ class _PlaybackSpeedButton extends HookConsumerWidget {
 }
 
 class _Icon extends StatelessWidget {
-  const _Icon({required this.conversation});
+  const new({required this.conversation});
 
   final ConversationItem? conversation;
 
@@ -168,10 +168,7 @@ class _Icon extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: conversation == null
               ? const SizedBox.square(dimension: 32)
-              : ConversationAvatarWidget(
-                  conversation: conversation,
-                  size: 32,
-                ),
+              : ConversationAvatarWidget(conversation: conversation, size: 32),
         ),
         Align(
           alignment: Alignment.bottomRight,
@@ -189,7 +186,7 @@ class _Icon extends StatelessWidget {
 }
 
 class _ProgressBar extends HookConsumerWidget {
-  const _ProgressBar({required this.message});
+  const new({required this.message});
 
   final MessageItem? message;
 

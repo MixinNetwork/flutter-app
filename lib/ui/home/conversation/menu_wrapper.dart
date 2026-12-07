@@ -15,7 +15,7 @@ import '../../provider/conversation_provider.dart';
 import '../../provider/slide_category_provider.dart';
 
 class ConversationMenuWrapper extends HookConsumerWidget {
-  const ConversationMenuWrapper({
+  const new({
     required this.child,
     super.key,
     this.conversation,

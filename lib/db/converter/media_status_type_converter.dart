@@ -5,7 +5,7 @@ import 'package:recase/recase.dart';
 import '../../enum/media_status.dart';
 
 class MediaStatusTypeConverter extends TypeConverter<MediaStatus?, String?> {
-  const MediaStatusTypeConverter();
+  const new();
 
   @override
   MediaStatus? fromSql(String? fromDb) =>

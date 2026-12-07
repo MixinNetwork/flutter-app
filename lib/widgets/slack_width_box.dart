@@ -10,7 +10,7 @@ import 'package:flutter/widgets.dart';
 /// animation, the page keeps one layout width for the whole animation, and the
 /// panel only reveals or covers its edge.
 class SlackWidthBox extends SingleChildRenderObjectWidget {
-  const SlackWidthBox({required this.slack, super.key, super.child});
+  const new({required this.slack, super.key, super.child});
 
   final double slack;
 
@@ -26,7 +26,7 @@ class SlackWidthBox extends SingleChildRenderObjectWidget {
 }
 
 class RenderSlackWidthBox extends RenderProxyBox {
-  RenderSlackWidthBox({required this._slack});
+  new({required this._slack});
 
   double get slack => _slack;
   double _slack;
@@ -52,9 +52,7 @@ class RenderSlackWidthBox extends RenderProxyBox {
       constraints.copyWith(minWidth: width, maxWidth: width),
       parentUsesSize: true,
     );
-    size = constraints.constrain(
-      Size(constraints.maxWidth, child.size.height),
-    );
+    size = constraints.constrain(Size(constraints.maxWidth, child.size.height));
   }
 
   @override

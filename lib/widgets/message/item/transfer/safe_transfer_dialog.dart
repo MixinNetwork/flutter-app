@@ -59,7 +59,7 @@ final _userProvider = StreamProvider.family.autoDispose<User?, String>((
 });
 
 class _SafeTransferDialog extends HookConsumerWidget {
-  const _SafeTransferDialog({required this.snapshotId});
+  const new({required this.snapshotId});
 
   final String snapshotId;
 
@@ -171,9 +171,7 @@ final _fiatRateProvider = StreamProvider.autoDispose<double?>((ref) {
   if (fiatCurrency == null) {
     return const Stream.empty();
   }
-  return (db.select(db.fiats)..where(
-        (tbl) => tbl.code.equals(fiatCurrency),
-      ))
+  return (db.select(db.fiats)..where((tbl) => tbl.code.equals(fiatCurrency)))
       .map((e) => e.rate)
       .watchSingle();
 });
@@ -196,7 +194,7 @@ final _tickerProvider = FutureProvider.family
     });
 
 class _ValuesDescription extends HookConsumerWidget {
-  const _ValuesDescription({
+  const new({
     required this.token,
     required this.fiatRate,
     required this.snapshot,
@@ -267,7 +265,7 @@ class _ValuesDescription extends HookConsumerWidget {
 }
 
 class _SafeTransactionDetailInfo extends ConsumerWidget {
-  const _SafeTransactionDetailInfo({
+  const new({
     required this.snapshot,
     required this.type,
     required this.token,

@@ -5,11 +5,7 @@ import 'package:mixin_logger/mixin_logger.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 class DatabaseProfiler extends Database {
-  DatabaseProfiler(
-    this.database, {
-    this.logStatements = true,
-    this.explain = false,
-  });
+  new(this.database, {this.logStatements = true, this.explain = false});
 
   final Database database;
   final bool logStatements;
@@ -232,7 +228,7 @@ parameter count: ${parameters?.length}
 }
 
 class _PreparedStatementWrapper implements PreparedStatement {
-  _PreparedStatementWrapper(this.stmt, this.logWrapper);
+  new(this.stmt, this.logWrapper);
 
   final PreparedStatement stmt;
   final T Function<T>(T Function() run, String sql, List<Object?>? parameters)

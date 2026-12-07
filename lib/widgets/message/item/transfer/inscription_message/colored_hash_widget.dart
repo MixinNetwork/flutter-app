@@ -5,7 +5,7 @@ import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import '../../../../../utils/extension/extension.dart';
 
 class ColoredHashWidget extends HookWidget {
-  const ColoredHashWidget({
+  const new({
     required this.inscriptionHex,
     this.blockSize = const Size(5, 16),
     this.space = 3,

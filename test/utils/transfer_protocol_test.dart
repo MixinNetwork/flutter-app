@@ -292,7 +292,7 @@ void main() {
 }
 
 class MockTransferSocket extends TransferSocket {
-  MockTransferSocket(super.secretKey) : super.create();
+  new(super.secretKey) : super.create();
 
   final sink = _BytesStreamSink();
 

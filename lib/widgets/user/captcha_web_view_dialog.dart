@@ -25,7 +25,7 @@ Future<List<dynamic>?> showCaptchaWebViewDialog(BuildContext context) =>
     );
 
 class CaptchaWebViewDialog extends HookConsumerWidget {
-  const CaptchaWebViewDialog({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

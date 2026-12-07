@@ -35,10 +35,8 @@ void main() {
     }
     expect(card([]).canShareActions, isTrue);
     expect(
-      card([
-        'mixin://apps/example',
-        'mixin://send?user=example',
-      ]).canShareActions,
+      card(['mixin://apps/example', 'mixin://send?user=example'])
+          .canShareActions,
       isFalse,
     );
   });

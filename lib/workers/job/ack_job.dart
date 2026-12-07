@@ -7,7 +7,7 @@ import '../../db/mixin_database.dart';
 import '../job_queue.dart';
 
 class AckJob extends JobQueue<List<Job>, List<Job>> {
-  AckJob({required super.database, required this.client});
+  new({required super.database, required this.client});
 
   final Client client;
 

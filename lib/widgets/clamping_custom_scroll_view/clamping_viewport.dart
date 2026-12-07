@@ -16,7 +16,7 @@ typedef ScrollOffsetCorrectionCallback = double? Function();
 /// computed to allow scroll extents outside 0 to 1.  See [Viewport]
 /// for more information.
 class ClampingViewport extends Viewport {
-  ClampingViewport({
+  new({
     required super.offset,
     super.key,
     super.axisDirection,
@@ -53,10 +53,7 @@ class ClampingViewport extends Viewport {
       );
 
   @override
-  void updateRenderObject(
-    BuildContext context,
-    RenderViewport renderObject,
-  ) {
+  void updateRenderObject(BuildContext context, RenderViewport renderObject) {
     super.updateRenderObject(context, renderObject);
     if (renderObject is ClampingRenderViewport) {
       renderObject
@@ -76,7 +73,7 @@ class ClampingViewport extends Viewport {
 // comment.
 class ClampingRenderViewport extends RenderViewport {
   /// Creates a viewport for [RenderSliver] objects.
-  ClampingRenderViewport({
+  new({
     required super.crossAxisDirection,
     required super.offset,
     super.axisDirection,

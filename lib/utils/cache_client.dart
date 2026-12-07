@@ -11,7 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'proxy.dart';
 
 class CacheClient extends BaseClient {
-  CacheClient(this.proxyConfig, this.folderName);
+  new(this.proxyConfig, this.folderName);
 
   final ProxyConfig? proxyConfig;
 
@@ -42,7 +42,7 @@ class CacheClient extends BaseClient {
   @override
   Future<StreamedResponse> send(BaseRequest request) async {
     final client = await createRHttpClient(proxyConfig: proxyConfig);
-    return client.send(request);
+    return await client.send(request);
   }
 
   Future<Directory> _getCacheDir() async {

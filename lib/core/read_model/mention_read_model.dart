@@ -7,10 +7,8 @@ import '../../db/mixin_database.dart';
 const kMentionReadModelThrottleDuration = Duration(seconds: 3);
 
 class MentionReadModel {
-  MentionReadModel({
-    required this._userDao,
-    DataBaseEventBus? eventBus,
-  }) : _eventBus = eventBus ?? DataBaseEventBus.instance;
+  new({required this._userDao, DataBaseEventBus? eventBus})
+    : _eventBus = eventBus ?? DataBaseEventBus.instance;
 
   final UserDao _userDao;
   final DataBaseEventBus _eventBus;

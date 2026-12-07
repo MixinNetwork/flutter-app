@@ -7,7 +7,7 @@ part 'hyperlink_dao.g.dart';
 @DriftAccessor()
 class HyperlinkDao extends DatabaseAccessor<MixinDatabase>
     with _$HyperlinkDaoMixin {
-  HyperlinkDao(super.db);
+  new(super.db);
 
   Future<int> insert(Hyperlink hyperlink) =>
       into(db.hyperlinks).insertOnConflictUpdate(hyperlink);

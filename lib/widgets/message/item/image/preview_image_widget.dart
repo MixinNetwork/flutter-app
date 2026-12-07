@@ -95,7 +95,7 @@ class TransformImageController extends ChangeNotifier {
 }
 
 class ImagPreviewWidget extends StatefulWidget {
-  const ImagPreviewWidget({
+  const new({
     required this.image,
     super.key,
     this.scale = 1,
@@ -619,7 +619,7 @@ double _getFinalTime(double velocity, double drag) {
 /// [imageSize] in [viewport], and never above its own size. A tap outside the
 /// image closes the route.
 class PreviewImageViewport extends StatelessWidget {
-  const PreviewImageViewport({
+  const new({
     required this.imageSize,
     required this.viewport,
     required this.controller,

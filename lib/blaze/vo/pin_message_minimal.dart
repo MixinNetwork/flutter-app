@@ -7,13 +7,13 @@ part 'pin_message_minimal.g.dart';
 
 @JsonSerializable()
 class PinMessageMinimal extends Equatable {
-  const PinMessageMinimal({
+  const new({
     required this.messageId,
     required this.type,
     required this.content,
   });
 
-  factory PinMessageMinimal.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$PinMessageMinimalFromJson(json);
 
   static PinMessageMinimal? fromJsonString(String jsonString) {

@@ -89,7 +89,7 @@ void main() {
 }
 
 class _ReadyAccountServer extends AccountServerOpener {
-  _ReadyAccountServer() {
+  new() {
     state = AsyncValue.data(_FakeAccountServer());
   }
 }

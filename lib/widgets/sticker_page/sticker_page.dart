@@ -30,7 +30,7 @@ import 'sticker_store.dart';
 enum PresetStickerGroup { store, emoji, recent, favorite, gif }
 
 class StickerPage extends StatelessWidget {
-  const StickerPage({
+  const new({
     required this.tabLength,
     required this.tabController,
     required this.presetStickerGroups,
@@ -140,7 +140,7 @@ class StickerPage extends StatelessWidget {
 }
 
 class _StickerAlbumPage extends HookConsumerWidget {
-  const _StickerAlbumPage({
+  const new({
     required this.getStickers,
     this.updateUsedAt = true,
     this.delete,
@@ -192,7 +192,7 @@ class _StickerAlbumPage extends HookConsumerWidget {
 }
 
 class _AddStickerWidget extends StatelessWidget {
-  const _AddStickerWidget();
+  const new();
 
   @override
   Widget build(BuildContext context) => InteractiveDecoratedBox(
@@ -244,7 +244,7 @@ class _StickerStoreEmptyPage extends StatelessWidget {
 }
 
 class _StickerAlbumPageItem extends HookConsumerWidget {
-  const _StickerAlbumPageItem({
+  const new({
     required this.sticker,
     required this.updateUsedAt,
     this.delete,
@@ -325,7 +325,7 @@ class _StickerAlbumPageItem extends HookConsumerWidget {
 }
 
 class _StickerAlbumBar extends HookConsumerWidget {
-  const _StickerAlbumBar({
+  const new({
     required this.tabLength,
     required this.tabController,
     required this.presetStickerGroups,
@@ -408,7 +408,7 @@ class _StickerAlbumBar extends HookConsumerWidget {
 }
 
 class _StickerAlbumBarItem extends StatelessWidget {
-  const _StickerAlbumBarItem({
+  const new({
     required this.index,
     required this.presetStickerGroups,
     required this.stickerAlbums,
@@ -471,7 +471,7 @@ class _StickerAlbumBarItem extends StatelessWidget {
 }
 
 class _StickerGroupIconHoverContainer extends HookConsumerWidget {
-  const _StickerGroupIconHoverContainer({required this.child});
+  const new({required this.child});
 
   final Widget child;
 

@@ -28,7 +28,7 @@ import '../transcript_message.dart';
 import 'preview_image_widget.dart';
 
 class ImagePreviewPage extends HookConsumerWidget {
-  const ImagePreviewPage({
+  const new({
     required this.conversationId,
     required this.messageId,
     required this.isTranscriptPage,
@@ -53,28 +53,23 @@ class ImagePreviewPage extends HookConsumerWidget {
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     requestFocus: true,
-    pageBuilder:
-        (
-          buildContext,
-          animation,
-          secondaryAnimation,
-        ) {
-          final child = ImagePreviewPage(
-            conversationId: conversationId,
-            messageId: messageId,
-            isTranscriptPage: isTranscriptPage,
-            isPinnedPage: isPinnedPage,
-          );
+    pageBuilder: (buildContext, animation, secondaryAnimation) {
+      final child = ImagePreviewPage(
+        conversationId: conversationId,
+        messageId: messageId,
+        isTranscriptPage: isTranscriptPage,
+        isPinnedPage: isPinnedPage,
+      );
 
-          try {
-            return Provider.value(
-              value: context.read<TranscriptMessagesWatcher>(),
-              child: child,
-            );
-          } catch (_) {}
+      try {
+        return Provider.value(
+          value: context.read<TranscriptMessagesWatcher>(),
+          child: child,
+        );
+      } catch (_) {}
 
-          return child;
-        },
+      return child;
+    },
   );
 
   @override
@@ -362,7 +357,7 @@ class ImagePreviewPage extends HookConsumerWidget {
 }
 
 class _Bar extends StatelessWidget {
-  const _Bar({
+  const new({
     required this.message,
     required this.controller,
     required this.isTranscriptPage,
@@ -416,7 +411,7 @@ class _Bar extends StatelessWidget {
 enum _ActionType { share, copy, download }
 
 class _Action extends StatelessWidget {
-  const _Action({
+  const new({
     required this.controller,
     required this.isTranscriptPage,
     required this.message,
@@ -567,7 +562,7 @@ class _Action extends StatelessWidget {
 }
 
 class _Item extends StatelessWidget {
-  const _Item({
+  const new({
     required this.message,
     required this.controller,
     required this.isTranscriptPage,
@@ -613,29 +608,29 @@ class _Item extends StatelessWidget {
 }
 
 class _CopyIntent extends Intent {
-  const _CopyIntent();
+  const new();
 }
 
 class _PreviousImageIntent extends Intent {
-  const _PreviousImageIntent();
+  const new();
 }
 
 class _NextImageIntent extends Intent {
-  const _NextImageIntent();
+  const new();
 }
 
 class _ImageZoomInIntent extends Intent {
-  const _ImageZoomInIntent();
+  const new();
 }
 
 class _ImageZoomOutIntent extends Intent {
-  const _ImageZoomOutIntent();
+  const new();
 }
 
 class _ImageRotateIntent extends Intent {
-  const _ImageRotateIntent();
+  const new();
 }
 
 class _EscapeIntent extends Intent {
-  const _EscapeIntent();
+  const new();
 }

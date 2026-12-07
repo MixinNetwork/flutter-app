@@ -32,7 +32,7 @@ import '../provider/slide_category_provider.dart';
 import 'app_update_item.dart';
 
 class SlidePage extends StatelessWidget {
-  const SlidePage({required this.showCollapse, super.key});
+  const new({required this.showCollapse, super.key});
 
   final bool showCollapse;
 
@@ -138,7 +138,7 @@ class SlidePage extends StatelessWidget {
 }
 
 class _CurrentUser extends HookConsumerWidget {
-  const _CurrentUser();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -191,7 +191,7 @@ class _CurrentUser extends HookConsumerWidget {
 }
 
 class _CircleList extends HookConsumerWidget {
-  const _CircleList();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -291,9 +291,7 @@ class _CircleList extends HookConsumerWidget {
                                 },
                               ),
                               MenuAction(
-                                image: MenuImage.icon(
-                                  IconFonts.manageCircle,
-                                ),
+                                image: MenuImage.icon(IconFonts.manageCircle),
                                 title: context.l10n.editConversations,
                                 callback: () async {
                                   final initSelected =
@@ -330,16 +328,12 @@ class _CircleList extends HookConsumerWidget {
                                     final add = result.where(
                                       (element) => !initSelected
                                           .map((e) => e.conversationId)
-                                          .contains(
-                                            element.conversationId,
-                                          ),
+                                          .contains(element.conversationId),
                                     );
                                     final remove = initSelected.where(
                                       (element) => !result
                                           .map((e) => e.conversationId)
-                                          .contains(
-                                            element.conversationId,
-                                          ),
+                                          .contains(element.conversationId),
                                     );
 
                                     final requests = [
@@ -375,9 +369,7 @@ class _CircleList extends HookConsumerWidget {
                                 callback: () async {
                                   final result = await showConfirmMixinDialog(
                                     context,
-                                    context.l10n.deleteTheCircle(
-                                      circle.name,
-                                    ),
+                                    context.l10n.deleteTheCircle(circle.name),
                                   );
                                   if (result == null) return;
                                   await runFutureWithToast(() async {
@@ -443,7 +435,7 @@ class _CircleList extends HookConsumerWidget {
 }
 
 class _CategoryList extends HookConsumerWidget {
-  const _CategoryList({required this.children});
+  const new({required this.children});
 
   final List<Widget> children;
 
@@ -462,7 +454,7 @@ class _CategoryList extends HookConsumerWidget {
 }
 
 class _Item extends HookConsumerWidget {
-  const _Item({required this.type, required this.title, required this.asset});
+  const new({required this.type, required this.title, required this.asset});
 
   final SlideCategoryType type;
   final String title;
@@ -522,7 +514,7 @@ class _Item extends HookConsumerWidget {
 }
 
 class _Divider extends StatelessWidget {
-  const _Divider();
+  const new();
 
   @override
   Widget build(BuildContext context) => Container(

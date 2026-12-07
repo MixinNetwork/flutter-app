@@ -211,9 +211,9 @@ extension DecryptAttachmentStreamExtension on Stream<List<int>> {
 
       subscription.onData((event) {
         pause();
-        process(
-          event,
-        ).then(controller.add, onError: addError).whenComplete(resume);
+        process(event)
+            .then(controller.add, onError: addError)
+            .whenComplete(resume);
       });
       controller
         ..onCancel = () {
@@ -330,9 +330,9 @@ extension EncryptAttachmentStreamExtension on Stream<List<int>> {
 
       subscription.onData((event) {
         pause();
-        process(
-          event,
-        ).then(controller.add, onError: addError).whenComplete(resume);
+        process(event)
+            .then(controller.add, onError: addError)
+            .whenComplete(resume);
       });
       controller
         ..onCancel = () {

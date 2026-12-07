@@ -64,7 +64,7 @@ void _jumpToPosition(ScrollController scrollController, int length, int index) {
 }
 
 class _SearchState {
-  const _SearchState({
+  const new({
     required this.users,
     required this.conversations,
     required this.items,
@@ -134,7 +134,7 @@ _SearchState _useSearchState({
 }
 
 class _NavigationState {
-  const _NavigationState({
+  const new({
     required this.selectedIndex,
     required this.next,
     required this.prev,
@@ -197,7 +197,7 @@ _NavigationState _useNavigationState({
 }
 
 class CommandPaletteAction extends Action<ToggleCommandPaletteIntent> {
-  CommandPaletteAction(this.context);
+  new(this.context);
 
   final BuildContext context;
   static bool _commandPaletteShowing = false;
@@ -218,7 +218,7 @@ class CommandPaletteAction extends Action<ToggleCommandPaletteIntent> {
 }
 
 class CommandPalettePage extends HookConsumerWidget {
-  const CommandPalettePage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -336,10 +336,7 @@ class CommandPalettePage extends HookConsumerWidget {
                     controller: scrollController,
                     slivers: [
                       SliverList(
-                        delegate: SliverChildBuilderDelegate((
-                          context,
-                          index,
-                        ) {
+                        delegate: SliverChildBuilderDelegate((context, index) {
                           final item = searchState.items[index];
                           return Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 20),

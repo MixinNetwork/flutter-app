@@ -5,7 +5,7 @@ import 'buttons.dart';
 import 'window/move_window.dart';
 
 class MixinAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const MixinAppBar({
+  const new({
     super.key,
     this.title,
     this.actions = const [],

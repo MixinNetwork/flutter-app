@@ -29,7 +29,7 @@ typedef SharedMediaItemBuilder = Widget Function(
 );
 
 class SharedMediaList extends HookConsumerWidget {
-  const SharedMediaList({
+  const new({
     required this.conversationId,
     required this.pageSize,
     required this.categories,
@@ -128,9 +128,8 @@ class SharedMediaList extends HookConsumerWidget {
             color: context.theme.primary,
             padding: const EdgeInsets.all(10),
             child: Text(
-              cachedDateFormat(
-                DateFormat.YEAR_ABBR_MONTH_DAY,
-              ).format(first.createdAt.toLocal()),
+              cachedDateFormat(DateFormat.YEAR_ABBR_MONTH_DAY)
+                  .format(first.createdAt.toLocal()),
               style: TextStyle(
                 fontSize: 14,
                 color: context.theme.secondaryText,

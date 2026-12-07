@@ -12,9 +12,9 @@ import '../../utils/local_state_storage.dart';
 import '../../utils/rivepod.dart';
 
 class AuthState extends Equatable {
-  const AuthState({required this.account, required this.privateKey});
+  const new({required this.account, required this.privateKey});
 
-  factory AuthState.fromMap(Map<String, dynamic> map) {
+  factory fromMap(Map<String, dynamic> map) {
     final account = map['account'] as Map<String, dynamic>;
     // migration from old version
     if (account['has_safe'] == null) {
@@ -47,9 +47,9 @@ class AuthState extends Equatable {
 }
 
 class MultiAuthState extends Equatable {
-  const MultiAuthState({this._auths = const {}});
+  const new({this._auths = const {}});
 
-  factory MultiAuthState.fromMap(Map<String, dynamic> map) {
+  factory fromMap(Map<String, dynamic> map) {
     final list = map['auths'] as Iterable<dynamic>?;
     return MultiAuthState(
       auths:
@@ -60,7 +60,7 @@ class MultiAuthState extends Equatable {
     );
   }
 
-  factory MultiAuthState.fromJson(String source) =>
+  factory fromJson(String source) =>
       MultiAuthState.fromMap(json.decode(source) as Map<String, dynamic>);
 
   final Set<AuthState> _auths;
@@ -78,7 +78,7 @@ class MultiAuthState extends Equatable {
 }
 
 class MultiAuthStateNotifier extends DistinctStateNotifier<MultiAuthState> {
-  MultiAuthStateNotifier(super.state);
+  new(super.state);
 
   AuthState? get current => state.current;
 
@@ -139,10 +139,7 @@ final multiAuthStateNotifierProvider =
 
       final oldJson = LocalStateStorage.read(_multiAuthStorageKey);
       if (oldJson != null) {
-        final multiAuthState = fromStoredJson(
-          oldJson,
-          MultiAuthState.fromMap,
-        );
+        final multiAuthState = fromStoredJson(oldJson, MultiAuthState.fromMap);
         if (multiAuthState == null) {
           return MultiAuthStateNotifier(const MultiAuthState());
         }

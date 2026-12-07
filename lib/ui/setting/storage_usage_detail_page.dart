@@ -16,11 +16,7 @@ import '../../widgets/radio.dart';
 import '../../widgets/toast.dart';
 
 class StorageUsageDetailPage extends HookConsumerWidget {
-  const StorageUsageDetailPage({
-    required this.name,
-    required this.conversationId,
-    super.key,
-  });
+  const new({required this.name, required this.conversationId, super.key});
 
   final String name;
   final String conversationId;
@@ -28,9 +24,8 @@ class StorageUsageDetailPage extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final watchEvent = useMemoizedStream(
-      () => File(
-        context.accountServer.getMediaFilePath(),
-      ).watch(recursive: true),
+      () =>
+          File(context.accountServer.getMediaFilePath()).watch(recursive: true),
     ).data;
 
     final photosSize = useMemoizedFuture(

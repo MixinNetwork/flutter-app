@@ -67,9 +67,7 @@ Future<void> showUserDialog(
   }
 
   _userId ??= (await context.database.userDao.findMultiUserIdsByIdentityNumbers(
-    [
-      identityNumber!,
-    ],
+    [identityNumber!],
   )).first;
 
   Toast.dismiss();
@@ -80,7 +78,7 @@ Future<void> showUserDialog(
 }
 
 class UserDialog extends StatelessWidget {
-  const UserDialog({
+  const new({
     required this.userId,
     super.key,
     this.refreshUser = true,
@@ -122,11 +120,7 @@ class UserDialog extends StatelessWidget {
 }
 
 class _UserProfileLoader extends HookConsumerWidget {
-  const _UserProfileLoader(
-    this.userId, {
-    this.refreshUser = true,
-    this.showMainWindow,
-  });
+  const new(this.userId, {this.refreshUser = true, this.showMainWindow});
 
   final String userId;
   final bool refreshUser;
@@ -159,7 +153,7 @@ class _UserProfileLoader extends HookConsumerWidget {
 }
 
 class _UserProfileBody extends StatelessWidget {
-  const _UserProfileBody({required this.user, this.showMainWindow});
+  const new({required this.user, this.showMainWindow});
 
   final User user;
   final Future<BuildContext?> Function()? showMainWindow;
@@ -279,7 +273,7 @@ class _UserProfileBody extends StatelessWidget {
 }
 
 class _BioText extends StatelessWidget {
-  const _BioText({required this.biography});
+  const new({required this.biography});
 
   final String biography;
 
@@ -303,7 +297,7 @@ class _BioText extends StatelessWidget {
 }
 
 class _AddToContactsButton extends StatelessWidget {
-  const _AddToContactsButton({required this.user});
+  const new({required this.user});
 
   final User user;
 
@@ -325,7 +319,7 @@ class _AddToContactsButton extends StatelessWidget {
 }
 
 class _UserProfileButtonBar extends StatelessWidget {
-  const _UserProfileButtonBar({required this.user, this.showMainWindow});
+  const new({required this.user, this.showMainWindow});
 
   final User user;
   final Future<BuildContext?> Function()? showMainWindow;

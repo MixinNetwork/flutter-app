@@ -29,10 +29,7 @@ void syncMessageGlobalKeys(
     (messageId, _) => !messageIds.contains(messageId),
   );
   for (final messageId in messageIds) {
-    keysByMessageId.putIfAbsent(
-      messageId,
-      () => createKey(messageId),
-    );
+    keysByMessageId.putIfAbsent(messageId, () => createKey(messageId));
   }
 }
 
@@ -42,7 +39,7 @@ GlobalKey _messageDayTimeKey(String messageId) =>
     GlobalKey(debugLabel: 'message day time $messageId');
 
 class ChatHistoryViewport extends HookConsumerWidget {
-  const ChatHistoryViewport({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -152,43 +149,35 @@ class ChatHistoryViewport extends HookConsumerWidget {
       return widget;
     }
 
-    useEffect(
-      () {
-        traceChatJump(
-          'viewport restore-input '
-          'conv=${shortMessageId(state.conversationId)} '
-          'reset=$resetScrollWindow '
-          'unreadAnchor=${timelineWindow.anchorUnreadSeparator} '
-          'anchor=${formatDouble(timelineWindow.scrollAnchor)} '
-          'lastRead=${shortMessageId(state.lastReadMessageId)} '
-          'center=${shortMessageId(state.center?.messageId)} '
-          'top=${state.top.length} bottom=${state.bottom.length} '
-          'messages=${messages.length} latest=${state.isLatest}',
-        );
-        scrollCoordinator.scheduleRestore(
-          messages: messages,
-          keysByMessageId: messageKeysRef.value,
-          reset: resetScrollWindow,
-          isLatest: state.isLatest,
-          hasCenteredAnchor: timelineWindow.anchorUnreadSeparator,
-          animateLatestReset: timelineWindow.animateLatestReset(
-            previousConversationId: previousConversationIdRef.value,
-            previousRefreshKey: previousRefreshKeyRef.value,
-          ),
-          centerMessageId: timelineWindow.restoreCenterMessageId,
-          traceTargetMessageId: timelineWindow.traceTargetMessageId,
-        );
-        previousConversationIdRef.value = state.conversationId;
-        previousRefreshKeyRef.value = state.refreshKey;
-        return null;
-      },
-      [
-        state.conversationId,
-        state.refreshKey,
-        messageIdsKey,
-        state.isLatest,
-      ],
-    );
+    useEffect(() {
+      traceChatJump(
+        'viewport restore-input '
+        'conv=${shortMessageId(state.conversationId)} '
+        'reset=$resetScrollWindow '
+        'unreadAnchor=${timelineWindow.anchorUnreadSeparator} '
+        'anchor=${formatDouble(timelineWindow.scrollAnchor)} '
+        'lastRead=${shortMessageId(state.lastReadMessageId)} '
+        'center=${shortMessageId(state.center?.messageId)} '
+        'top=${state.top.length} bottom=${state.bottom.length} '
+        'messages=${messages.length} latest=${state.isLatest}',
+      );
+      scrollCoordinator.scheduleRestore(
+        messages: messages,
+        keysByMessageId: messageKeysRef.value,
+        reset: resetScrollWindow,
+        isLatest: state.isLatest,
+        hasCenteredAnchor: timelineWindow.anchorUnreadSeparator,
+        animateLatestReset: timelineWindow.animateLatestReset(
+          previousConversationId: previousConversationIdRef.value,
+          previousRefreshKey: previousRefreshKeyRef.value,
+        ),
+        centerMessageId: timelineWindow.restoreCenterMessageId,
+        traceTargetMessageId: timelineWindow.traceTargetMessageId,
+      );
+      previousConversationIdRef.value = state.conversationId;
+      previousRefreshKeyRef.value = state.refreshKey;
+      return null;
+    }, [state.conversationId, state.refreshKey, messageIdsKey, state.isLatest]);
 
     // The viewport keeps its place across windows: a new parent would move
     // its keyed scroll view and rebuild all of it. The day chip catches up
@@ -278,7 +267,7 @@ const _cacheViewportCount = 2 * ChatScrollCoordinator.loadedJumpViewportCount;
 int chatCostlyRowWaitMicros = 1000;
 
 class _ChatSliverList extends SliverList {
-  const _ChatSliverList({required super.delegate, super.key, this.isCostly});
+  const new({required super.delegate, super.key, this.isCostly});
 
   /// Whether the row at an index costs a frame of its own to build, such as a
   /// post. Only the list above the center, which grows away from the latest
@@ -302,7 +291,7 @@ class _ChatSliverList extends SliverList {
 }
 
 class _RenderChatSliverList extends RenderSliverList {
-  _RenderChatSliverList({required super.childManager});
+  new({required super.childManager});
 
   // A post lays out its markdown, about 5 ms on a slow Linux desktop the first
   // time, and a new window builds its visible rows in one frame. In the first

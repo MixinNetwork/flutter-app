@@ -10,7 +10,7 @@ import '../message.dart';
 import '../message_style.dart';
 
 class StrangerMessage extends StatelessWidget {
-  const StrangerMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +83,7 @@ class StrangerMessage extends StatelessWidget {
 }
 
 class _StrangerButton extends StatelessWidget {
-  const _StrangerButton(this.text, {this.onTap});
+  const new(this.text, {this.onTap});
 
   final String text;
   final VoidCallback? onTap;

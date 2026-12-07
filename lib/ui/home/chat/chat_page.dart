@@ -30,7 +30,7 @@ import 'message_jump.dart';
 import 'selection_bottom_bar.dart';
 
 class ChatPage extends HookConsumerWidget {
-  const ChatPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,22 +41,19 @@ class ChatPage extends HookConsumerWidget {
       ),
     );
 
-    final chatSideNotifier = useMemoized(
-      ChatSideNotifier.new,
-      [conversationId],
-    );
+    final chatSideNotifier = useMemoized(ChatSideNotifier.new, [
+      conversationId,
+    ]);
     useEffect(() => chatSideNotifier.dispose, [chatSideNotifier]);
 
     final searchConversationKeywordNotifier = useMemoized(
-      () => SearchConversationKeywordNotifier(
-        chatSideNotifier: chatSideNotifier,
-      ),
+      () =>
+          SearchConversationKeywordNotifier(chatSideNotifier: chatSideNotifier),
       [conversationId, chatSideNotifier],
     );
-    useEffect(
-      () => searchConversationKeywordNotifier.dispose,
-      [searchConversationKeywordNotifier],
-    );
+    useEffect(() => searchConversationKeywordNotifier.dispose, [
+      searchConversationKeywordNotifier,
+    ]);
 
     useEffect(() {
       if (initialSidePage != null) {
@@ -82,9 +79,7 @@ class ChatPage extends HookConsumerWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<BlinkNotifier>.value(value: blinkNotifier),
-        ChangeNotifierProvider<ChatSideNotifier>.value(
-          value: chatSideNotifier,
-        ),
+        ChangeNotifierProvider<ChatSideNotifier>.value(value: chatSideNotifier),
         ChangeNotifierProvider<SearchConversationKeywordNotifier>.value(
           value: searchConversationKeywordNotifier,
         ),
@@ -93,9 +88,7 @@ class ChatPage extends HookConsumerWidget {
             accountServer: context.accountServer,
             database: context.database,
             conversationNotifier: ref.read(conversationProvider.notifier),
-            mentionCache: context.providerContainer.read(
-              mentionCacheProvider,
-            ),
+            mentionCache: context.providerContainer.read(mentionCacheProvider),
             limit: windowHeight ~/ 20,
           ),
         ),
@@ -144,9 +137,7 @@ class ChatPage extends HookConsumerWidget {
                         onDidRemovePage: (page) {
                           chatSideNotifier.onPopPage();
                         },
-                        leadingPages: [
-                          if (routeMode) chatContainerPage,
-                        ],
+                        leadingPages: [if (routeMode) chatContainerPage],
                         destinations: chatSideNotifier.state.destinations,
                       ),
                     ),
@@ -162,7 +153,7 @@ class ChatPage extends HookConsumerWidget {
 }
 
 class ChatContainer extends HookConsumerWidget {
-  const ChatContainer({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -172,10 +163,7 @@ class ChatContainer extends HookConsumerWidget {
     final inMultiSelectMode = ref.watch(hasSelectedMessageProvider);
     final latestJumpRequest = ref.watch(
       chatNavigationIntentProvider.select(
-        (value) => (
-          value.latestJumpRequestKey,
-          value.latestJumpConversationId,
-        ),
+        (value) => (value.latestJumpRequestKey, value.latestJumpConversationId),
       ),
     );
 
@@ -275,7 +263,7 @@ class ChatContainer extends HookConsumerWidget {
 
 @visibleForTesting
 class ChatBottomBarSwitcher extends HookWidget {
-  const ChatBottomBarSwitcher({
+  const new({
     required this.inMultiSelectMode,
     this.inputContainer = const InputContainer(),
     this.selectionBottomBar = const SelectionBottomBar(),
@@ -324,7 +312,7 @@ class ChatBottomBarSwitcher extends HookWidget {
 
 // A disabled action leaves Escape to the handlers above it.
 class _ClearSelectionAction extends Action<EscapeIntent> {
-  _ClearSelectionAction(this.ref);
+  new(this.ref);
 
   final WidgetRef ref;
 

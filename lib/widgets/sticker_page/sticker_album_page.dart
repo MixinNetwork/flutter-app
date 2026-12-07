@@ -12,12 +12,7 @@ import 'sticker_item.dart';
 import 'sticker_store.dart';
 
 class StickerAlbumPage extends HookConsumerWidget {
-  const StickerAlbumPage({
-    required this.albumId,
-    super.key,
-    this.album,
-    this.stickers,
-  });
+  const new({required this.albumId, super.key, this.album, this.stickers});
 
   final StickerAlbum? album;
   final List<Sticker>? stickers;
@@ -62,7 +57,7 @@ class StickerAlbumPage extends HookConsumerWidget {
 }
 
 class _StickerAlbumHeader extends StatelessWidget {
-  const _StickerAlbumHeader({this.album});
+  const new({this.album});
 
   final StickerAlbum? album;
 
@@ -84,7 +79,7 @@ class _StickerAlbumHeader extends StatelessWidget {
 }
 
 class _StickerAlbumDetail extends HookConsumerWidget {
-  const _StickerAlbumDetail({required this.album, this.stickers});
+  const new({required this.album, this.stickers});
 
   final StickerAlbum album;
   final List<Sticker>? stickers;
@@ -95,7 +90,7 @@ class _StickerAlbumDetail extends HookConsumerWidget {
         useMemoizedFuture(
           () async {
             if (this.stickers != null) return this.stickers;
-            return context.database.stickerDao
+            return await context.database.stickerDao
                 .stickerByAlbumId(album.albumId)
                 .get();
           },
@@ -157,7 +152,7 @@ class _StickerAlbumDetail extends HookConsumerWidget {
 }
 
 class _StickerAlbumDetailBody extends StatelessWidget {
-  const _StickerAlbumDetailBody({required this.stickers});
+  const new({required this.stickers});
 
   final List<Sticker> stickers;
 

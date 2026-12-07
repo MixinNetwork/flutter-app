@@ -5,7 +5,7 @@ part 'location_payload.g.dart';
 
 @JsonSerializable()
 class LocationPayload with Equatable {
-  LocationPayload({
+  new({
     required this.latitude,
     required this.longitude,
     this.name,
@@ -13,7 +13,7 @@ class LocationPayload with Equatable {
     this.venueType,
   });
 
-  factory LocationPayload.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$LocationPayloadFromJson(json);
 
   final double latitude;

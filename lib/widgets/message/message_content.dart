@@ -24,7 +24,7 @@ import 'item/video/video_message.dart';
 import 'item/waiting_message.dart';
 
 class MessageContent extends StatelessWidget {
-  const MessageContent({required this.message, super.key});
+  const new({required this.message, super.key});
 
   final MessageItem message;
 

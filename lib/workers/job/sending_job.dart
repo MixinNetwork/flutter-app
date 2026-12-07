@@ -32,9 +32,7 @@ import '../job_queue.dart';
 import '../sender.dart';
 
 @visibleForTesting
-Map<String, dynamic> transcriptMessageToSendingJson(
-  TranscriptMessage message,
-) {
+Map<String, dynamic> transcriptMessageToSendingJson(TranscriptMessage message) {
   final map = message.toJson(serializer: const UtcValueSerializer())
     ..['media_duration'] = int.tryParse(message.mediaDuration ?? '')
     ..remove('media_status')
@@ -55,7 +53,7 @@ Future<String> attachmentResendPayload(SendingMessage message) async {
     // The content was never replaced by an AttachmentExtra, so it is the payload.
     return message.content!;
   }
-  return jsonBase64EncodeWithIsolate(
+  return await jsonBase64EncodeWithIsolate(
     AttachmentMessage(
       message.mediaKey,
       message.mediaDigest,
@@ -75,7 +73,7 @@ Future<String> attachmentResendPayload(SendingMessage message) async {
 }
 
 class SendingJob extends JobQueue<Job, List<Job>> {
-  SendingJob({
+  new({
     required super.database,
     required this.sender,
     required this.userId,
@@ -189,9 +187,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
     final messageId = RecallMessage.fromJson(
       jsonDecode(job.blazeMessage!) as Map<String, dynamic>,
     ).messageId;
-    final message = await database.messageDao.findMessageByMessageId(
-      messageId,
-    );
+    final message = await database.messageDao.findMessageByMessageId(messageId);
     if (message == null || message.category == MessageCategory.messageRecall) {
       return;
     }
@@ -407,7 +403,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
     if (content?.isEmpty ?? true) return null;
     final ids = mentionNumberRegExp.allMatches(content!).map((e) => e[1]!);
     if (ids.isEmpty) return null;
-    return database.userDao.findMultiUserIdsByIdentityNumbers(ids);
+    return await database.userDao.findMultiUserIdsByIdentityNumbers(ids);
   }
 
   Future<BlazeMessage> encryptNormalMessage(
@@ -420,7 +416,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
       final list = await utf8EncodeWithIsolate(message.content!);
       m = message.copyWith(content: await base64EncodeWithIsolate(list));
     }
-    return signalProtocol.encryptGroupMessage(
+    return await signalProtocol.encryptGroupMessage(
       m,
       await getMentionData(m.messageId),
       silent: silent,
@@ -451,7 +447,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
       silent: silent,
       expireIn: expireIn ?? 0,
     );
-    return sender.deliver(blazeMessage);
+    return await sender.deliver(blazeMessage);
   }
 
   Future<MessageResult> _sendEncryptedMessage(
@@ -478,11 +474,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
     }
 
     final otherSessionKey = await database.participantSessionDao
-        .otherParticipantSessionKey(
-          message.conversationId,
-          userId,
-          sessionId,
-        )
+        .otherParticipantSessionKey(message.conversationId, userId, sessionId)
         .getSingleOrNull();
 
     final plaintext =
@@ -510,7 +502,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
       silent: silent,
       expireIn: expireIn,
     );
-    return sender.deliver(blazeMessage);
+    return await sender.deliver(blazeMessage);
   }
 
   Future<MessageResult?> _sendSignalMessage(
@@ -559,14 +551,18 @@ class SendingJob extends JobQueue<Job, List<Job>> {
       await encryptNormalMessage(message, silent: silent, expireIn: expireIn),
     );
     if (!result.success && result.retry) {
-      return _sendSignalMessage(message, silent: silent, expireIn: expireIn);
+      return await _sendSignalMessage(
+        message,
+        silent: silent,
+        expireIn: expireIn,
+      );
     }
     return result;
   }
 }
 
 class _NoParticipantSessionKeyException implements Exception {
-  _NoParticipantSessionKeyException(this.conversationId, this.userId);
+  new(this.conversationId, this.userId);
 
   final String conversationId;
   final String userId;

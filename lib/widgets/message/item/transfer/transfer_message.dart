@@ -17,7 +17,7 @@ import '../../message_style.dart';
 import 'transfer_page.dart';
 
 class TransferMessage extends HookConsumerWidget {
-  const TransferMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

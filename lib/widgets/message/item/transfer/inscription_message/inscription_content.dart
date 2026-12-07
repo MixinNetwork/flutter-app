@@ -17,11 +17,7 @@ import '../../../../mixin_image.dart';
 import 'inscription_message.dart';
 
 class InscriptionContent extends HookWidget {
-  const InscriptionContent({
-    required this.inscription,
-    required this.mode,
-    super.key,
-  });
+  const new({required this.inscription, required this.mode, super.key});
 
   final Inscription? inscription;
   final InscriptionContentMode mode;
@@ -68,7 +64,7 @@ String inscriptionDisplayContent(String content) => content.replaceAll(
 );
 
 class _TextInscriptionContent extends HookWidget {
-  const _TextInscriptionContent({
+  const new({
     required this.contentUrl,
     required this.iconUrl,
     required this.mode,
@@ -166,7 +162,7 @@ class _TextInscriptionContent extends HookWidget {
 }
 
 class _MinLinesWrapper extends HookWidget {
-  const _MinLinesWrapper({
+  const new({
     required this.text,
     required this.style,
     required this.child,

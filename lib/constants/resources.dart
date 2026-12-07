@@ -4,7 +4,7 @@
 // **************************************************************************
 
 class Resources {
-  const Resources._();
+  const new _();
   static const String assetsCaptchaHtml = 'assets/captcha.html';
 
   static const String assetsFontsIconfontTtf = 'assets/fonts/iconfont.ttf';

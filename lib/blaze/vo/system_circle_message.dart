@@ -6,14 +6,9 @@ part 'system_circle_message.g.dart';
 
 @JsonSerializable()
 class SystemCircleMessage {
-  SystemCircleMessage(
-    this.action,
-    this.circleId,
-    this.userId,
-    this.conversationId,
-  );
+  new(this.action, this.circleId, this.userId, this.conversationId);
 
-  factory SystemCircleMessage.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$SystemCircleMessageFromJson(json);
 
   @JsonKey(name: 'action')

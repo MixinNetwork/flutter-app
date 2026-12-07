@@ -26,7 +26,7 @@ const _kCategorySystem = 'SYSTEM';
 @DriftAccessor(include: {'../moor/dao/sticker.drift'})
 class StickerDao extends DatabaseAccessor<MixinDatabase>
     with _$StickerDaoMixin {
-  StickerDao(super.db);
+  new(super.db);
 
   Future<int> insert(StickersCompanion sticker) =>
       into(db.stickers).insertOnConflictUpdate(sticker).then((value) {
@@ -43,26 +43,24 @@ class StickerDao extends DatabaseAccessor<MixinDatabase>
       into(db.stickers).insert(sticker, mode: InsertMode.insertOrIgnore);
 
   Future<void> insertAll(Iterable<StickersCompanion> stickers) =>
-      batch(
-        (batch) => batch.insertAllOnConflictUpdate(db.stickers, stickers),
-      ).then((value) {
-        DataBaseEventBus.instance.updateSticker(
-          stickers.map(
-            (sticker) => MiniSticker(
-              stickerId: sticker.stickerId.value,
-              albumId: sticker.albumId.value,
-            ),
-          ),
-        );
+      batch((batch) => batch.insertAllOnConflictUpdate(db.stickers, stickers))
+          .then((value) {
+            DataBaseEventBus.instance.updateSticker(
+              stickers.map(
+                (sticker) => MiniSticker(
+                  stickerId: sticker.stickerId.value,
+                  albumId: sticker.albumId.value,
+                ),
+              ),
+            );
 
-        return value;
-      });
+            return value;
+          });
 
   Future<void> deletePersonalSticker(String stickerId) async {
     final albumId =
-        await (select(stickerAlbums)..where(
-              (tbl) => tbl.category.equals(_kCategoryPersonal),
-            ))
+        await (select(stickerAlbums)
+              ..where((tbl) => tbl.category.equals(_kCategoryPersonal)))
             .map((row) => row.albumId)
             .getSingleOrNull();
     if (albumId == null) {
@@ -98,19 +96,16 @@ class StickerDao extends DatabaseAccessor<MixinDatabase>
     String? albumId,
     String stickerId,
     DateTime dateTime,
-  ) =>
-      (update(db.stickers)..where(
-            (tbl) => tbl.stickerId.equals(stickerId),
-          ))
-          .write(StickersCompanion(lastUseAt: Value(dateTime)))
-          .then((value) {
-            DataBaseEventBus.instance.updateSticker([
-              MiniSticker(stickerId: stickerId, albumId: albumId),
-            ]);
-            return value;
-          });
+  ) => (update(db.stickers)..where((tbl) => tbl.stickerId.equals(stickerId)))
+      .write(StickersCompanion(lastUseAt: Value(dateTime)))
+      .then((value) {
+        DataBaseEventBus.instance.updateSticker([
+          MiniSticker(stickerId: stickerId, albumId: albumId),
+        ]);
+        return value;
+      });
 
-  Future<bool> hasSticker(String stickerId) async => db.hasData(
+  Future<bool> hasSticker(String stickerId) => db.hasData(
     db.stickers,
     const [],
     db.stickers.stickerId.equals(stickerId),

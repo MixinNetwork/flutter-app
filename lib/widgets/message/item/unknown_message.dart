@@ -10,7 +10,7 @@ import '../message_layout.dart';
 import '../message_style.dart';
 
 class UnknownMessage extends StatelessWidget {
-  const UnknownMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {

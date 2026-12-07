@@ -10,7 +10,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeUpdater extends AppUpdateNotifier {
-  _FakeUpdater(super.ref, AppUpdateState initial, {this.handlesForced = true})
+  new(super.ref, AppUpdateState initial, {this.handlesForced = true})
     : super.test(package: 'tar-x64', publicKey: const [], dio: Dio.new) {
     state = initial;
   }
@@ -119,9 +119,7 @@ void main() {
 
     testWidgets(
       'uses the active channel and keeps website fallback when none',
-      (
-        tester,
-      ) async {
+      (tester) async {
         await pump(
           tester,
           const AppUpdateState(AppUpdateStatus.none, hasChannel: true),

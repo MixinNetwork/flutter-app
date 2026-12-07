@@ -111,7 +111,7 @@ List<MessageItem> buildMessages(
 /// [before] call.
 class FakeMessageController extends ValueNotifier<MessageState>
     implements MessageController {
-  FakeMessageController(this.pool, {this.pageSize = 30, int initial = 60})
+  new(this.pool, {this.pageSize = 30, int initial = 60})
     : _start = pool.length - initial,
       super(
         MessageState(
@@ -205,7 +205,7 @@ class _FakeAccountServer implements AccountServer {
 }
 
 class _ReadyDatabaseOpener extends DatabaseOpener {
-  _ReadyDatabaseOpener(Database database) {
+  new(Database database) {
     state = AsyncValue.data(database);
   }
 }
@@ -216,14 +216,14 @@ Database createFixtureDatabase() => Database(
 );
 
 class _ReadyAccountServerOpener extends AccountServerOpener {
-  _ReadyAccountServerOpener() {
+  new() {
     state = AsyncValue.data(_FakeAccountServer());
   }
 }
 
 /// The real chat timeline (viewport, rows, scroll coordinator) over [controller].
 class ChatTimelineFixture extends StatelessWidget {
-  const ChatTimelineFixture({
+  const new({
     required this.controller,
     required this.blinkNotifier,
     required this.database,

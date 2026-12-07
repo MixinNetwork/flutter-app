@@ -84,7 +84,7 @@ void main() {
       switch (call.method) {
         case 'storeUpdateCount':
           if (countError != null) throw countError!;
-          if (countReply != null) return countReply!.future;
+          if (countReply != null) return await countReply!.future;
           return count;
         case 'installStoreUpdates':
           await install.future;
@@ -360,28 +360,25 @@ void main() {
     expect(container.read(provider).status, AppUpdateStatus.failed);
   });
 
-  test(
-    'concurrent Store checks share a single in-flight request',
-    () async {
-      count = 0;
-      final (_, notifier) = await start();
-      expect(notifier.state.status, AppUpdateStatus.none);
-      calls.clear();
+  test('concurrent Store checks share a single in-flight request', () async {
+    count = 0;
+    final (_, notifier) = await start();
+    expect(notifier.state.status, AppUpdateStatus.none);
+    calls.clear();
 
-      final pending = Completer<int?>();
-      countReply = pending;
-      final firstCheck = notifier.checkStore();
-      await pumpEventQueue();
+    final pending = Completer<int?>();
+    countReply = pending;
+    final firstCheck = notifier.checkStore();
+    await pumpEventQueue();
 
-      final secondCheck = notifier.checkForUpdate();
-      await pumpEventQueue();
-      expect(calls, ['storeUpdateCount']);
+    final secondCheck = notifier.checkForUpdate();
+    await pumpEventQueue();
+    expect(calls, ['storeUpdateCount']);
 
-      pending.complete(1);
-      await Future.wait([firstCheck, secondCheck]);
-      expect(notifier.state.status, AppUpdateStatus.available);
-    },
-  );
+    pending.complete(1);
+    await Future.wait([firstCheck, secondCheck]);
+    expect(notifier.state.status, AppUpdateStatus.available);
+  });
 
   test(
     'Linux Snap checks Snapcraft API and launches snap:// with web fallback',
@@ -473,48 +470,44 @@ void main() {
       }
     });
 
-    test(
-      'Linux Snap opens snap:// and falls back to web on false or PlatformException',
-      () async {
-        final launched = <String>[];
-        var throwOnSnap = false;
-        var webWorks = true;
-        final provider =
-            StateNotifierProvider<AppUpdateNotifier, AppUpdateState>(
-              (ref) => AppUpdateNotifier.test(
-                ref,
-                snapArch: 'arm64',
-                dio: Dio.new,
-                launchUrl: (url) async {
-                  launched.add(url);
-                  if (url == snapStoreUrl) {
-                    if (throwOnSnap) {
-                      throw PlatformException(code: 'no_handler');
-                    }
-                    return false;
-                  }
-                  return webWorks;
-                },
-              ),
-            );
-        final container = ProviderContainer();
-        addTearDown(container.dispose);
-        final notifier = container.read(provider.notifier);
+    test('Linux Snap opens snap:// and falls back to web on false or PlatformException', () async {
+      final launched = <String>[];
+      var throwOnSnap = false;
+      var webWorks = true;
+      final provider = StateNotifierProvider<AppUpdateNotifier, AppUpdateState>(
+        (ref) => AppUpdateNotifier.test(
+          ref,
+          snapArch: 'arm64',
+          dio: Dio.new,
+          launchUrl: (url) async {
+            launched.add(url);
+            if (url == snapStoreUrl) {
+              if (throwOnSnap) {
+                throw PlatformException(code: 'no_handler');
+              }
+              return false;
+            }
+            return webWorks;
+          },
+        ),
+      );
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final notifier = container.read(provider.notifier);
 
-        expect(await notifier.update(forced: true), isTrue);
-        expect(launched, [snapStoreUrl, snapStoreWebUrl]);
+      expect(await notifier.update(forced: true), isTrue);
+      expect(launched, [snapStoreUrl, snapStoreWebUrl]);
 
-        launched.clear();
-        throwOnSnap = true;
-        expect(await notifier.update(forced: true), isTrue);
-        expect(launched, [snapStoreUrl, snapStoreWebUrl]);
+      launched.clear();
+      throwOnSnap = true;
+      expect(await notifier.update(forced: true), isTrue);
+      expect(launched, [snapStoreUrl, snapStoreWebUrl]);
 
-        launched.clear();
-        webWorks = false;
-        expect(await notifier.update(forced: true), isFalse);
-        expect(launched, [snapStoreUrl, snapStoreWebUrl]);
-      },
-    );
+      launched.clear();
+      webWorks = false;
+      expect(await notifier.update(forced: true), isFalse);
+      expect(launched, [snapStoreUrl, snapStoreWebUrl]);
+    });
 
     test('Windows Store opens Store URI with web fallback when none', () async {
       count = 0;

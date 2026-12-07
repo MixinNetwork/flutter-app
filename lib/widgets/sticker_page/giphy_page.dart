@@ -16,7 +16,7 @@ import '../mixin_image.dart';
 import '../search_text_field.dart';
 
 class GiphyPage extends HookConsumerWidget {
-  const GiphyPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,7 +53,7 @@ class GiphyPage extends HookConsumerWidget {
 }
 
 class _SearchBar extends StatelessWidget {
-  const _SearchBar({required this.controller});
+  const new({required this.controller});
 
   final TextEditingController controller;
 
@@ -71,7 +71,7 @@ class _SearchBar extends StatelessWidget {
 }
 
 class _GiphyGifsLoader extends HookConsumerWidget {
-  const _GiphyGifsLoader({this.query});
+  const new({this.query});
 
   final String? query;
 
@@ -96,7 +96,7 @@ class _GiphyGifsLoader extends HookConsumerWidget {
 const _limit = 51;
 
 class _GifGridView extends HookConsumerWidget {
-  const _GifGridView({required this.loadGifs, super.key});
+  const new({required this.loadGifs, super.key});
 
   final Future<List<GiphyGif>> Function(int limit, int offset) loadGifs;
 
@@ -158,7 +158,7 @@ class _GifGridView extends HookConsumerWidget {
 }
 
 class _GifItem extends HookConsumerWidget {
-  const _GifItem({required this.gif});
+  const new({required this.gif});
 
   final GiphyGif gif;
 

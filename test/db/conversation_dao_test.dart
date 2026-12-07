@@ -65,10 +65,11 @@ void main() {
     final typedPaletteResults = await database.conversationDao
         .fuzzySearchConversationItem('Group')
         .get();
-    expect(
-      typedPaletteResults.map((item) => item.id).toSet(),
-      {'active-group', 'quit-group', 'quit-contact'},
-    );
+    expect(typedPaletteResults.map((item) => item.id).toSet(), {
+      'active-group',
+      'quit-group',
+      'quit-contact',
+    });
 
     final recentPaletteResults = await database.conversationDao
         .fuzzySearchConversationItemByIds([
@@ -77,26 +78,28 @@ void main() {
           'quit-contact',
         ])
         .get();
-    expect(
-      recentPaletteResults.map((item) => item.id).toSet(),
-      {'active-group', 'quit-group', 'quit-contact'},
-    );
+    expect(recentPaletteResults.map((item) => item.id).toSet(), {
+      'active-group',
+      'quit-group',
+      'quit-contact',
+    });
 
     final quitContactResults = await database.conversationDao
         .fuzzySearchConversationItem('Quit Contact')
         .get();
-    expect(
-      quitContactResults.map((item) => item.id).toSet(),
-      {'active-group', 'quit-group', 'quit-contact'},
-    );
+    expect(quitContactResults.map((item) => item.id).toSet(), {
+      'active-group',
+      'quit-group',
+      'quit-contact',
+    });
 
     final regularSearchResults = await database.conversationDao
         .fuzzySearchConversation('Group', 32)
         .get();
-    expect(
-      regularSearchResults.map((item) => item.conversationId).toSet(),
-      {'active-group', 'quit-group'},
-    );
+    expect(regularSearchResults.map((item) => item.conversationId).toSet(), {
+      'active-group',
+      'quit-group',
+    });
 
     final regularQuitContactResults = await database.conversationDao
         .fuzzySearchConversation('Quit Contact', 32)

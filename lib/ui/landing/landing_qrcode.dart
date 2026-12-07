@@ -15,7 +15,7 @@ import 'landing_state.dart';
 import 'notifier/landing_qrcode_notifier.dart';
 
 class LandingQrCodeWidget extends HookConsumerWidget {
-  const LandingQrCodeWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,7 +69,7 @@ class LandingQrCodeWidget extends HookConsumerWidget {
 }
 
 class _QrCode extends HookConsumerWidget {
-  const _QrCode();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -148,7 +148,7 @@ class _QrCode extends HookConsumerWidget {
 }
 
 class _Loading extends StatelessWidget {
-  const _Loading({required this.title, required this.message});
+  const new({required this.title, required this.message});
 
   final String title;
   final String message;
@@ -192,7 +192,7 @@ class _Loading extends StatelessWidget {
 }
 
 class _Retry extends StatelessWidget {
-  const _Retry({required this.onTap, this.errorMessage});
+  const new({required this.onTap, this.errorMessage});
 
   final VoidCallback onTap;
 

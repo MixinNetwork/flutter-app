@@ -12,7 +12,7 @@ import '../../../db/mixin_database.dart' hide Offset;
 import '../../../utils/logger.dart';
 
 class ConversationAvatarCache extends ChangeNotifier {
-  ConversationAvatarCache(this.database) {
+  new(this.database) {
     _participantSubscription = DataBaseEventBus
         .instance
         .updateParticipantIdStream
@@ -77,9 +77,8 @@ class ConversationAvatarCache extends ChangeNotifier {
     final changedUserIds = userIds.toSet();
     final changedGroupIds = _avatars.entries
         .where(
-          (entry) => entry.value.any(
-            (user) => changedUserIds.contains(user.userId),
-          ),
+          (entry) =>
+              entry.value.any((user) => changedUserIds.contains(user.userId)),
         )
         .map((entry) => entry.key);
     unawaited(_refresh(changedGroupIds));

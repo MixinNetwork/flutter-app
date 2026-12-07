@@ -23,7 +23,6 @@ Future<int> generateSignalDatabaseIdentityKeyPair(
   return registrationId;
 }
 
-Future<IdentityKeyPair?> getIdentityKeyPair(SignalDatabase db) async => db
-    .identityDao
+Future<IdentityKeyPair?> getIdentityKeyPair(SignalDatabase db) => db.identityDao
     .getLocalIdentity()
     .then((value) => value?.getIdentityKeyPair());

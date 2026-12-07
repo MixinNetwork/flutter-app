@@ -87,7 +87,7 @@ class DesktopMixinWebView extends MixinWebView {
 }
 
 class _BotWebViewRuntimeInstallDialog extends StatelessWidget {
-  const _BotWebViewRuntimeInstallDialog();
+  const new();
 
   @override
   Widget build(BuildContext context) {

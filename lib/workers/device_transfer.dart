@@ -36,7 +36,7 @@ import '../utils/platform.dart';
 typedef MessageDeliver = void Function(BlazeMessage blazeMessage);
 
 class DeviceTransferStartParams {
-  DeviceTransferStartParams({
+  new({
     required this.identityNumber,
     required this.userId,
     required this.primarySessionId,
@@ -53,20 +53,20 @@ class DeviceTransferStartParams {
   final SendPort sendPort;
 }
 
-class DeviceTransferIsolateMessage {}
+class DeviceTransferIsolateMessage;
 
 class DeviceTransferIsolateDeliverMessage
     implements DeviceTransferIsolateMessage {
-  DeviceTransferIsolateDeliverMessage(this.message);
+  new(this.message);
 
   final BlazeMessage message;
 }
 
-class DeviceTransferIsolateDestroy implements DeviceTransferIsolateMessage {}
+class DeviceTransferIsolateDestroy implements DeviceTransferIsolateMessage;
 
 class DeviceTransferIsolateHandleCommand
     implements DeviceTransferIsolateMessage {
-  DeviceTransferIsolateHandleCommand(this.command);
+  new(this.command);
 
   final TransferDataCommand command;
 
@@ -75,7 +75,7 @@ class DeviceTransferIsolateHandleCommand
 }
 
 class DeviceTransferIsolateController {
-  DeviceTransferIsolateController({
+  new({
     required this.dispose,
     required this.handleRemoteCommand,
     required this.userId,
@@ -200,7 +200,7 @@ Future<void> _deviceTransferIsolateEntryPoint(
 }
 
 class DeviceTransfer {
-  DeviceTransfer({
+  new({
     required this.database,
     required this.userId,
     required this.messageDeliver,
@@ -550,7 +550,7 @@ class DeviceTransfer {
 }
 
 class _RemotePushData {
-  _RemotePushData({
+  new({
     required this.ip,
     required this.port,
     required this.code,
