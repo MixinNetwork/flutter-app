@@ -286,6 +286,25 @@ void main() {
     expect(decoded.getPixel(720, 400).a, 0);
   });
 
+  test('compressImage clamps resized dimensions to at least 1 pixel', () {
+    final rotatedStrip = img.Image(width: 1, height: 5000, numChannels: 4)
+      ..setPixelRgba(0, 0, 250, 40, 20, 255);
+    final rotatedInput = _insertPngChunksAfterIhdr(
+      img.encodePng(rotatedStrip),
+      [_pngChunk('eXIf', _tiff(_imageWithGpsAndOrientation().exif))],
+    );
+    final wideStrip = img.Image(width: 5000, height: 1, numChannels: 4)
+      ..setPixelRgba(0, 0, 250, 40, 20, 255);
+    final wideInput = img.encodePng(wideStrip);
+
+    for (final input in [rotatedInput, wideInput]) {
+      final (output, type, width, height) = compressImage(input)!;
+      expect((type, width, height), (ImageType.png, 1920, 1));
+      final decoded = img.decodePng(output)!;
+      expect((decoded.width, decoded.height), (1920, 1));
+    }
+  });
+
   group('stripImageMetadata metadata stripping', () {
     // Adapted from Kim's JpegDeleteMetadataBehindImageDataTest and
     // JpegDeleteMetadataKeepSetTest (Stefan Oltmann, Apache-2.0).
@@ -792,6 +811,44 @@ void main() {
       expect(decoded.exif.imageIfd.orientation, 6);
       expect(decoded.exif.gpsIfd.data, isEmpty);
     });
+
+    test(
+      'WebP metadata stripping does not require Dart WebPDecoder validation',
+      () {
+        final source = _imageWithGpsAndOrientation();
+        source.addFrame(img.Image(width: source.width, height: source.height));
+        var sawFrame = false;
+        final base = _appendWebPChunk(
+          _webpWithChunks(
+            _parseWebPChunks(img.encodeWebP(source)).where((chunk) {
+              if (chunk.$1 != 'ANMF') return true;
+              if (sawFrame) return false;
+              return sawFrame = true;
+            }),
+          ),
+          _webpChunk('XMP ', Uint8List.fromList(ascii.encode('<x>gps</x>'))),
+          setVp8xFlags: 0x04,
+        );
+        // Set a reserved VP8X byte that libwebp tolerates but package:image rejects.
+        final input = Uint8List.fromList(base)..[21] = 1;
+        expect(img.WebPDecoder().startDecode(input), isNull);
+
+        final output = stripImageMetadata(input);
+
+        final chunks = _parseWebPChunks(output);
+        expect(chunks.map((c) => c.$1), ['VP8X', 'ANIM', 'ANMF', 'EXIF']);
+        expect(chunks.first.$2[0] & 0x0c, 0x08);
+        expect(
+          ByteData.sublistView(output).getUint32(4, Endian.little),
+          output.length - 8,
+        );
+        final exif = img.ExifData.fromInputBuffer(
+          img.InputBuffer(chunks.last.$2),
+        );
+        expect(exif.imageIfd.orientation, 6);
+        expect(exif.gpsIfd.data, isEmpty);
+      },
+    );
 
     test(
       'single-frame animated WebP keeps EXIF orientation and the frame',
