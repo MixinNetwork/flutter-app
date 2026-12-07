@@ -64,18 +64,23 @@ class WorkerApiError {
     required this.code,
     this.authorizationHeader,
     this.serverTime,
-    this.requestTime,
+    this.responseTime,
   });
 
   final int code;
   final String? authorizationHeader;
   final int? serverTime;
-  final DateTime? requestTime;
+  final DateTime? responseTime;
 
   static WorkerApiError? fromDioException(DioException e) {
-    if (e is! MixinApiError) return null;
-    final error = e.error;
-    if (error is! MixinError) return null;
+    final int code;
+    if (e case MixinApiError(:final MixinError error)) {
+      code = error.code;
+    } else if (e.response?.statusCode == authentication) {
+      code = authentication;
+    } else {
+      return null;
+    }
     final authorizationValue = e.requestOptions.headers['Authorization'];
     final authorizationHeader = authorizationValue is String
         ? authorizationValue
@@ -85,12 +90,13 @@ class WorkerApiError {
     final serverTime = int.tryParse(
       e.response?.headers.value('x-server-time') ?? '',
     );
-    final requestTime = e.requestOptions.extra[kRequestTimeStampKey];
     return WorkerApiError(
-      code: error.code,
+      code: code,
       authorizationHeader: authorizationHeader,
       serverTime: serverTime,
-      requestTime: requestTime is DateTime ? requestTime : null,
+      responseTime:
+          e.response?.extra[kResponseTimeStampKey] as DateTime? ??
+          DateTime.now(),
     );
   }
 }
