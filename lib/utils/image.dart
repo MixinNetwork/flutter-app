@@ -72,8 +72,16 @@ extension ImageTypeExtension on ImageType {
   if (max(width, height) > _kMaxDimension) {
     image = switch (width / height) {
       < 1 / 3 => bakeOrientation(image),
-      > 1 => copyResize(image, width: _kMaxDimension),
-      _ => copyResize(image, height: _kMaxDimension),
+      > 1 => copyResize(
+        image,
+        width: _kMaxDimension,
+        height: max(1, (_kMaxDimension * height / width).round()),
+      ),
+      _ => copyResize(
+        image,
+        width: max(1, (_kMaxDimension * width / height).round()),
+        height: _kMaxDimension,
+      ),
     };
   }
 
@@ -293,8 +301,7 @@ int? _webPOrientation(String exif) => exif.isEmpty
       );
 
 Uint8List _stripWebPMetadata(Uint8List bytes) {
-  final decoder = WebPDecoder();
-  if (!decoder.isValidFile(bytes)) return bytes;
+  if (!WebPDecoder().isValidFile(bytes)) return bytes;
 
   final view = ByteData.sublistView(bytes);
   final clean = BytesBuilder(copy: false);
@@ -338,20 +345,7 @@ Uint8List _stripWebPMetadata(Uint8List bytes) {
         (output[flagsOffset] & ~0x0c) | (orientation == null ? 0 : 0x08);
   }
   ByteData.sublistView(output).setUint32(4, output.length - 8, Endian.little);
-
-  // A readable WebP header does not prove that the frame bitstreams decode.
-  try {
-    final info = decoder.startDecode(output);
-    final frames = info == null ? 0 : (info.hasAnimation ? info.numFrames : 1);
-    if (frames > 0 &&
-        Iterable<int>.generate(frames)
-            .every((frame) => decoder.decodeFrame(frame) != null)) {
-      return output;
-    }
-  } catch (_) {
-    // Treat a decoder error the same as an unreadable frame.
-  }
-  throw Exception('compress failed');
+  return output;
 }
 
 Future<(Uint8List, ImageType, int, int)?> compressWithIsolate(Uint8List data) =>

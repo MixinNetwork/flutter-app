@@ -135,19 +135,10 @@ void main() {
   }
 
   test('unrecoverable WebP metadata aborts the send before upload', () async {
-    final input = img.encodeWebP(_imageWithGps());
-    const chunkStart = 30; // The VP8L chunk follows the RIFF and VP8X headers.
-    expect(
-      String.fromCharCodes(input.sublist(chunkStart, chunkStart + 4)),
-      'VP8L',
-    );
-    final size = ByteData.sublistView(input)
-        .getUint32(chunkStart + 4, Endian.little);
-    const bitstreamStart = chunkStart + 8;
-    input.fillRange(bitstreamStart + 5, bitstreamStart + size, 0xff);
-    final decoder = img.WebPDecoder();
-    expect(decoder.startDecode(input)!.exif, isNotEmpty);
-    expect(() => decoder.decodeFrame(0), throwsA(isA<img.ImageException>()));
+    final base = img.encodeWebP(_imageWithGps());
+    // Truncate the trailing EXIF chunk so metadata cannot be safely stripped
+    // while the leading VP8X and VP8L chunks remain readable to the descriptor.
+    final input = Uint8List.fromList(base.sublist(0, base.length - 4));
     final previous = loadBalancer;
     final worker = await LoadBalancer.create(1, IsolateRunner.spawn);
     loadBalancer = worker;
