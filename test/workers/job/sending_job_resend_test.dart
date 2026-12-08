@@ -144,6 +144,61 @@ void main() {
     expect(content, 'hello');
   });
 
+  test('every requesting session gets its own resend', () async {
+    await database.mixinDatabase
+        .into(database.mixinDatabase.messages)
+        .insert(
+          Message(
+            messageId: 'message',
+            conversationId: 'conversation',
+            userId: 'sender',
+            category: MessageCategory.signalText,
+            content: 'hello',
+            status: MessageStatus.read,
+            createdAt: DateTime.utc(2026),
+          ),
+        );
+    final jobs = <Job>[];
+    for (final session in ['session-a', 'session-b']) {
+      await database.resendSessionMessageDao.insert(
+        ResendSessionMessage(
+          messageId: 'message',
+          userId: 'receiver',
+          sessionId: session,
+          status: 1,
+          createdAt: DateTime.utc(2026),
+        ),
+      );
+      jobs.add(
+        await database.jobDao.createSendingJob(
+          'message',
+          'conversation',
+          expireIn: 0,
+          resendUserId: 'receiver',
+          resendSessionId: session,
+        ),
+      );
+    }
+    final signalProtocol = _CapturingSignalProtocol();
+    await SendingJob(
+      database: database,
+      sender: _FakeSender(),
+      userId: 'sender',
+      sessionId: 'session',
+      privateKey: ed.generateKey().privateKey,
+      signalProtocol: signalProtocol,
+      deleteAttachment: (_) {},
+    ).run(jobs);
+
+    expect(signalProtocol.sessionIds, ['session-a', 'session-b']);
+    expect(
+      await database.mixinDatabase
+          .select(database.mixinDatabase.resendSessionMessages)
+          .get(),
+      isEmpty,
+    );
+  });
+
   test('resent attachment keeps content that is already a payload', () async {
     final payload = base64Encode(utf8.encode('{"attachment_id":"attachment"}'));
     final message = SendingMessage(
@@ -164,6 +219,7 @@ class _CapturingSignalProtocol extends SignalProtocol {
   new() : super('sender');
 
   String? encryptedContent;
+  final sessionIds = <String?>[];
 
   @override
   Future<BlazeMessage> encryptSessionMessage(
@@ -176,6 +232,7 @@ class _CapturingSignalProtocol extends SignalProtocol {
     int expireIn = 0,
   }) async {
     encryptedContent = message.content;
+    sessionIds.add(sessionId);
     return BlazeMessage(id: 'blaze', action: kCreateMessage);
   }
 }

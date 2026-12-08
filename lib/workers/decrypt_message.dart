@@ -306,6 +306,14 @@ class DecryptMessage extends Injector {
         await _markMessageStatus(plainJsonMessage.ackMessages!);
       } else if (plainJsonMessage.action == kResendMessages) {
         await _processResendMessage(data, plainJsonMessage);
+      } else if (plainJsonMessage.action == kNoKey) {
+        await SignalDatabase.get.ratchetSenderKeyDao.deleteByGroupIdAndSenderId(
+          data.conversationId,
+          SignalProtocolAddress(
+            data.userId,
+            data.sessionId.getDeviceId(),
+          ).toString(),
+        );
       } else if (plainJsonMessage.action == kResendKey) {
         if (await _signalProtocol.containsUserSession(data.userId)) {
           unawaited(
@@ -434,6 +442,8 @@ class DecryptMessage extends Injector {
           id,
           data.conversationId,
           expireIn: data.expireIn,
+          resendUserId: data.userId,
+          resendSessionId: data.sessionId,
         ),
       );
     }
@@ -1273,7 +1283,9 @@ class DecryptMessage extends Injector {
         data.category == MessageCategory.signalSticker ||
         data.category == MessageCategory.signalContact ||
         data.category == MessageCategory.signalLocation ||
-        data.category == MessageCategory.signalPost) {
+        data.category == MessageCategory.signalPost ||
+        data.category == MessageCategory.signalLive ||
+        data.category == MessageCategory.signalTranscript) {
       final message = Message(
         messageId: data.messageId,
         conversationId: data.conversationId,
@@ -1410,7 +1422,11 @@ class DecryptMessage extends Injector {
     } else if (data.category == MessageCategory.signalTranscript) {
       final plain = _decode(plaintext);
       final list = jsonDecode(plain) as List<dynamic>;
-      final message = await processTranscriptMessage(data, list);
+      final message = await processTranscriptMessage(
+        data,
+        list,
+        transcriptId: messageId,
+      );
       if (message != null) {
         await database.messageDao.updateTranscriptMessage(
           message.content,
@@ -1542,8 +1558,10 @@ class DecryptMessage extends Injector {
 
   Future<Message?>? processTranscriptMessage(
     BlazeMessageData data,
-    List<dynamic> list,
-  ) async {
+    List<dynamic> list, {
+    String? transcriptId,
+  }) async {
+    final messageId = transcriptId ?? data.messageId;
     final transcripts = list
         .map((e) {
           final json = e as Map<String, dynamic>;
@@ -1562,7 +1580,7 @@ class DecryptMessage extends Injector {
 
           return TranscriptMessage.fromJson(json);
         })
-        .where((transcript) => transcript.transcriptId == data.messageId)
+        .where((transcript) => transcript.transcriptId == messageId)
         .nonNulls
         .toList();
 
@@ -1647,7 +1665,7 @@ class DecryptMessage extends Injector {
     });
 
     final message = Message(
-      messageId: data.messageId,
+      messageId: messageId,
       conversationId: data.conversationId,
       userId: data.senderId,
       category: data.category!,
