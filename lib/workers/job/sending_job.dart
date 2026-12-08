@@ -206,12 +206,16 @@ class SendingJob extends JobQueue<Job, List<Job>> {
     String? recipientId;
     var silent = false;
     int? expireIn;
+    String? resendUserId;
+    String? resendSessionId;
     try {
       final json = (jsonDecode(job.blazeMessage!)) as Map<String, dynamic>;
       messageId = json[JobDao.messageIdKey] as String;
       recipientId = json[JobDao.recipientIdKey] as String?;
       silent = json[JobDao.silentKey] as bool;
       expireIn = json[JobDao.expireInKey] as int?;
+      resendUserId = json[JobDao.resendUserIdKey] as String?;
+      resendSessionId = json[JobDao.resendSessionIdKey] as String?;
     } catch (_) {
       messageId = job.blazeMessage!;
     }
@@ -222,6 +226,25 @@ class SendingJob extends JobQueue<Job, List<Job>> {
     if (message == null) {
       await database.jobDao.deleteJobById(job.jobId);
       return;
+    }
+
+    // sendingMessage joins only one resend row; target the session this job
+    // was created for so every requesting session gets its own resend.
+    if (resendUserId != null && resendSessionId != null) {
+      final resend = await database.resendSessionMessageDao.findResendMessage(
+        resendUserId,
+        resendSessionId,
+        messageId,
+      );
+      if (resend?.status != 1) {
+        await database.jobDao.deleteJobById(job.jobId);
+        return;
+      }
+      message = message.copyWith(
+        resendStatus: resend!.status,
+        resendUserId: resendUserId,
+        resendSessionId: resendSessionId,
+      );
     }
 
     if (message.category.isTranscript) {
@@ -533,8 +556,11 @@ class SendingJob extends JobQueue<Job, List<Job>> {
           );
           result = await sender.deliver(encrypted);
           if (result.success || result.errorCode == badData) {
-            await database.resendSessionMessageDao
-                .deleteResendSessionMessageById(message.messageId);
+            await database.resendSessionMessageDao.deleteResendSessionMessage(
+              message.messageId,
+              message.resendUserId!,
+              message.resendSessionId!,
+            );
           }
         }
       }

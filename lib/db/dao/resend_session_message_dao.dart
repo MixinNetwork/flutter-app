@@ -13,9 +13,18 @@ class ResendSessionMessageDao extends DatabaseAccessor<MixinDatabase>
       into(db.resendSessionMessages)
           .insertOnConflictUpdate(resendSessionMessage);
 
-  Future<int> deleteResendSessionMessageById(String messageId) => (delete(
-    db.resendSessionMessages,
-  )..where((tbl) => tbl.messageId.equals(messageId))).go();
+  Future<int> deleteResendSessionMessage(
+    String messageId,
+    String userId,
+    String sessionId,
+  ) =>
+      (delete(db.resendSessionMessages)..where(
+            (tbl) =>
+                tbl.messageId.equals(messageId) &
+                tbl.userId.equals(userId) &
+                tbl.sessionId.equals(sessionId),
+          ))
+          .go();
 
   Future<ResendSessionMessage?> findResendMessage(
     String userId,

@@ -29,6 +29,8 @@ class JobDao extends DatabaseAccessor<MixinDatabase> with _$JobDaoMixin {
   static const recipientIdKey = 'recipient_id';
   static const silentKey = 'silent';
   static const expireInKey = 'expireIn';
+  static const resendUserIdKey = 'resend_user_id';
+  static const resendSessionIdKey = 'resend_session_id';
 
   Future<int> insert(Job job) =>
       into(db.jobs)
@@ -45,6 +47,8 @@ class JobDao extends DatabaseAccessor<MixinDatabase> with _$JobDaoMixin {
     String? recipientId,
     bool silent = false,
     int? expireIn,
+    String? resendUserId,
+    String? resendSessionId,
   }) async {
     Future<int> getConversationExpireIn() async {
       final conversation = await db.conversationDao
@@ -64,6 +68,8 @@ class JobDao extends DatabaseAccessor<MixinDatabase> with _$JobDaoMixin {
         recipientIdKey: recipientId,
         silentKey: silent,
         expireInKey: expireIn ?? (await getConversationExpireIn()),
+        if (resendUserId != null) resendUserIdKey: resendUserId,
+        if (resendSessionId != null) resendSessionIdKey: resendSessionId,
       }),
       conversationId: conversationId,
       createdAt: DateTime.now(),

@@ -484,14 +484,9 @@ class Sender {
     String conversationId,
     String recipientId,
   ) async {
-    final plainText = PlainJsonMessage(
-      kNoKey,
-      null,
-      null,
-      null,
-      null,
-      null,
-    ).toJson().toString();
+    final plainText = jsonEncode(
+      PlainJsonMessage(kNoKey, null, null, null, null, null),
+    );
     final encoded = base64Encode(utf8.encode(plainText));
     final blazeParam = BlazeMessageParam(
       conversationId: conversationId,
