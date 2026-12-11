@@ -257,6 +257,8 @@ bool _shouldOpenDirectly(String mediaName) {
     '.rtf',
     '.csv',
     '.log',
+    '.html',
+    '.htm',
   };
   return allowList.contains(extension);
 }
