@@ -5,13 +5,9 @@ part 'transcript_minimal.g.dart';
 
 @JsonSerializable()
 class TranscriptMinimal extends Equatable {
-  const TranscriptMinimal({
-    required this.name,
-    required this.category,
-    this.content,
-  });
+  const new({required this.name, required this.category, this.content});
 
-  factory TranscriptMinimal.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TranscriptMinimalFromJson(json);
 
   final String name;

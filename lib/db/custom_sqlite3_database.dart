@@ -5,11 +5,7 @@ import 'package:mixin_logger/mixin_logger.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 class DatabaseProfiler extends Database {
-  DatabaseProfiler(
-    this.database, {
-    this.logStatements = true,
-    this.explain = false,
-  });
+  new(this.database, {this.logStatements = true, this.explain = false});
 
   final Database database;
   final bool logStatements;
@@ -20,6 +16,15 @@ class DatabaseProfiler extends Database {
 
   @override
   int get userVersion => database.userVersion;
+
+  @override
+  ({int current, int highwater}) status(
+    StatusParameter option, {
+    bool reset = false,
+  }) => database.status(option, reset: reset);
+
+  @override
+  void releaseMemory() => database.releaseMemory();
 
   @override
   Stream<double> backup(Database toDatabase, {int nPage = 5}) =>
@@ -134,7 +139,13 @@ class DatabaseProfiler extends Database {
     try {
       result = run();
     } catch (error, s) {
-      e('queryExecutor Error: $error\n$s\nsql: $sql, parameters: $parameters');
+      // SqliteException.toString() includes the bound parameters.
+      final message = error is SqliteException
+          ? 'SqliteException(${error.extendedResultCode}): ${error.message}'
+          : error;
+      e(
+        'queryExecutor Error: $message\n$s\nsql: $sql, parameters: ${parameters?.length}',
+      );
       rethrow;
     }
     stopwatch?.stop();
@@ -163,7 +174,7 @@ class DatabaseProfiler extends Database {
       w('''
 sql execution time: ${stopwatch.elapsed.inMilliseconds} MS, Isolate_${Isolate.current.hashCode}(${Isolate.current.debugName})
 sql: $sql
-parameter: $parameters
+parameter count: ${parameters?.length}
 ''');
       if (needPrint && details != null) {
         w('EXPLAIN QUERY PLAN: \n${details.join('\n')}');
@@ -217,7 +228,7 @@ parameter: $parameters
 }
 
 class _PreparedStatementWrapper implements PreparedStatement {
-  _PreparedStatementWrapper(this.stmt, this.logWrapper);
+  new(this.stmt, this.logWrapper);
 
   final PreparedStatement stmt;
   final T Function<T>(T Function() run, String sql, List<Object?>? parameters)
@@ -285,4 +296,8 @@ class _PreparedStatementWrapper implements PreparedStatement {
 
   @override
   Pointer<void> leak() => stmt.leak();
+
+  @override
+  // ignore: experimental_member_use
+  RawPreparedStatement get raw => stmt.raw;
 }

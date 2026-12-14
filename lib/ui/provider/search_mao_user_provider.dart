@@ -7,8 +7,8 @@ import '../../db/mixin_database.dart';
 import 'account_server_provider.dart';
 import 'database_provider.dart';
 
-class MaoUser with EquatableMixin {
-  MaoUser({required this.user, required this.mao});
+class MaoUser with Equatable {
+  new({required this.user, required this.mao});
 
   final User user;
   final String mao;

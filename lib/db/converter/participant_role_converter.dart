@@ -3,7 +3,7 @@ import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 class ParticipantRoleConverter
     extends TypeConverter<ParticipantRole?, String?> {
-  const ParticipantRoleConverter();
+  const new();
 
   @override
   ParticipantRole? fromSql(String? fromDb) =>

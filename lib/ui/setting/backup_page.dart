@@ -1,7 +1,9 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../constants/resources.dart';
 import '../../utils/extension/extension.dart';
@@ -9,7 +11,7 @@ import '../../widgets/app_bar.dart';
 import '../../widgets/cell.dart';
 
 class BackupPage extends HookConsumerWidget {
-  const BackupPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
@@ -22,6 +24,7 @@ class BackupPage extends HookConsumerWidget {
         children: [
           SvgPicture.asset(
             Resources.assetsImagesChatBackupSvg,
+            renderingStrategy: RenderingStrategy.raster,
             width: 88,
             height: 58,
             colorFilter: ColorFilter.mode(

@@ -7,18 +7,17 @@ part 'circle_dao.g.dart';
 
 @DriftAccessor(include: {'../moor/dao/circle.drift'})
 class CircleDao extends DatabaseAccessor<MixinDatabase> with _$CircleDaoMixin {
-  CircleDao(super.db);
+  new(super.db);
 
   Future<void> insertUpdate(Circle circle) async {
     await transaction(() async {
       final c =
-          await (select(db.circles)..where(
-                (tbl) => tbl.circleId.equals(circle.circleId),
-              ))
+          await (select(db.circles)
+                ..where((tbl) => tbl.circleId.equals(circle.circleId)))
               .getSingleOrNull();
-      return null == c
+      return await (null == c
           ? into(db.circles).insert(circle)
-          : into(db.circles).insertOnConflictUpdate(circle);
+          : into(db.circles).insertOnConflictUpdate(circle));
     });
     DataBaseEventBus.instance.updateCircle();
   }

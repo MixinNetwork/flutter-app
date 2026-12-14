@@ -4,11 +4,10 @@ import 'package:json_annotation/json_annotation.dart';
 part 'one_time_pre_key.g.dart';
 
 @JsonSerializable()
-class OneTimePreKey with EquatableMixin {
-  OneTimePreKey(this.keyId, this.pubKey);
+class OneTimePreKey with Equatable {
+  new(this.keyId, this.pubKey);
 
-  factory OneTimePreKey.fromJson(Map<String, dynamic> json) =>
-      _$OneTimePreKeyFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$OneTimePreKeyFromJson(json);
 
   @JsonKey(name: 'key_id')
   final int keyId;

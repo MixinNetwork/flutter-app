@@ -1,9 +1,10 @@
 import 'package:equatable/equatable.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_logger/mixin_logger.dart';
+import 'package:rxdart/rxdart.dart';
 
 import '../../../utils/extension/extension.dart';
 import '../../../utils/hook.dart';
@@ -15,8 +16,8 @@ import '../message.dart';
 import '../message_bubble.dart';
 import '../message_datetime_and_status.dart';
 
-class _StickerData with EquatableMixin {
-  _StickerData({
+class _StickerData with Equatable {
+  new({
     required this.assetUrl,
     required this.assetWidth,
     required this.assetHeight,
@@ -33,7 +34,7 @@ class _StickerData with EquatableMixin {
 }
 
 class StickerMessageWidget extends HookConsumerWidget {
-  const StickerMessageWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -63,33 +64,30 @@ class StickerMessageWidget extends HookConsumerWidget {
     }, [stickerId, messageAssetUrl]);
 
     final stickerData =
-        useMemoizedStream(
-          () async* {
-            if (messageStickerData != null) {
-              yield messageStickerData;
-            }
+        useMemoizedStream(() async* {
+          if (messageStickerData != null) {
+            yield messageStickerData;
+          }
 
-            assert(
-              stickerId != null,
-              'stickerId is null. ${context.message.messageId}',
-            );
-            if (stickerId == null) return;
+          assert(
+            stickerId != null,
+            'stickerId is null. ${context.message.messageId}',
+          );
+          if (stickerId == null) return;
 
-            d('stickerData watch: $stickerId, ${context.message.messageId}');
-            yield* watchStickerById(
-              context.database,
-              stickerId,
-            ).whereNotNull().map(
-              (event) => _StickerData(
-                assetUrl: event.assetUrl,
-                assetWidth: event.assetWidth,
-                assetHeight: event.assetHeight,
-                assetType: event.assetType,
-              ),
-            );
-          },
-          keys: [messageStickerData, stickerId],
-        ).data ??
+          d('stickerData watch: $stickerId, ${context.message.messageId}');
+          yield* watchStickerById(
+            context.database,
+            stickerId,
+          ).whereNotNull().map(
+            (event) => _StickerData(
+              assetUrl: event.assetUrl,
+              assetWidth: event.assetWidth,
+              assetHeight: event.assetHeight,
+              assetType: event.assetType,
+            ),
+          );
+        }, keys: [messageStickerData, stickerId]).data ??
         messageStickerData;
 
     final assetType = stickerData?.assetType;

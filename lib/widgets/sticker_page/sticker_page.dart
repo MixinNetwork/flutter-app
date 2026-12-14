@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_logger/mixin_logger.dart';
 import 'package:super_context_menu/super_context_menu.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../account/account_key_value.dart';
 import '../../constants/icon_fonts.dart';
@@ -28,7 +30,7 @@ import 'sticker_store.dart';
 enum PresetStickerGroup { store, emoji, recent, favorite, gif }
 
 class StickerPage extends StatelessWidget {
-  const StickerPage({
+  const new({
     required this.tabLength,
     required this.tabController,
     required this.presetStickerGroups,
@@ -138,7 +140,7 @@ class StickerPage extends StatelessWidget {
 }
 
 class _StickerAlbumPage extends HookConsumerWidget {
-  const _StickerAlbumPage({
+  const new({
     required this.getStickers,
     this.updateUsedAt = true,
     this.delete,
@@ -190,7 +192,7 @@ class _StickerAlbumPage extends HookConsumerWidget {
 }
 
 class _AddStickerWidget extends StatelessWidget {
-  const _AddStickerWidget();
+  const new();
 
   @override
   Widget build(BuildContext context) => InteractiveDecoratedBox(
@@ -219,6 +221,7 @@ class _AddStickerWidget extends StatelessWidget {
     child: Center(
       child: SvgPicture.asset(
         Resources.assetsImagesAddStickerSvg,
+        renderingStrategy: RenderingStrategy.raster,
         width: 78,
         height: 78,
         colorFilter: ColorFilter.mode(
@@ -241,7 +244,7 @@ class _StickerStoreEmptyPage extends StatelessWidget {
 }
 
 class _StickerAlbumPageItem extends HookConsumerWidget {
-  const _StickerAlbumPageItem({
+  const new({
     required this.sticker,
     required this.updateUsedAt,
     this.delete,
@@ -322,7 +325,7 @@ class _StickerAlbumPageItem extends HookConsumerWidget {
 }
 
 class _StickerAlbumBar extends HookConsumerWidget {
-  const _StickerAlbumBar({
+  const new({
     required this.tabLength,
     required this.tabController,
     required this.presetStickerGroups,
@@ -405,7 +408,7 @@ class _StickerAlbumBar extends HookConsumerWidget {
 }
 
 class _StickerAlbumBarItem extends StatelessWidget {
-  const _StickerAlbumBarItem({
+  const new({
     required this.index,
     required this.presetStickerGroups,
     required this.stickerAlbums,
@@ -441,6 +444,7 @@ class _StickerAlbumBarItem extends StatelessWidget {
                 if (index < presetStickerGroups.length) {
                   return SvgPicture.asset(
                     presetStickerAlbum[presetStickerGroups[index]]!,
+                    renderingStrategy: RenderingStrategy.raster,
                     colorFilter: index != 0
                         ? ColorFilter.mode(
                             context.theme.secondaryText,
@@ -467,7 +471,7 @@ class _StickerAlbumBarItem extends StatelessWidget {
 }
 
 class _StickerGroupIconHoverContainer extends HookConsumerWidget {
-  const _StickerGroupIconHoverContainer({required this.child});
+  const new({required this.child});
 
   final Widget child;
 

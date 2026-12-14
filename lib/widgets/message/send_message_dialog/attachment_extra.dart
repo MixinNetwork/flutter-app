@@ -4,14 +4,14 @@ part 'attachment_extra.g.dart';
 
 @JsonSerializable()
 class AttachmentExtra {
-  AttachmentExtra({
+  new({
     required this.attachmentId,
     this.messageId,
     this.shareable,
     this.createdAt,
   });
 
-  factory AttachmentExtra.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$AttachmentExtraFromJson(json);
 
   @JsonKey(name: 'attachment_id')

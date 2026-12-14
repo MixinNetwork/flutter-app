@@ -3,7 +3,7 @@ import 'package:rxdart/rxdart.dart';
 import '../utils/hive_key_values.dart';
 
 class ShowPinMessageKeyValue extends HiveKeyValue<bool> {
-  ShowPinMessageKeyValue._() : super(_hiveName);
+  new _() : super(_hiveName);
 
   static const _hiveName = 'show_pin_message_box';
 

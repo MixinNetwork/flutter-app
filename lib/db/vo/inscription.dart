@@ -4,8 +4,8 @@ import 'package:json_annotation/json_annotation.dart';
 part 'inscription.g.dart';
 
 @JsonSerializable()
-class Inscription with EquatableMixin {
-  Inscription({
+class Inscription with Equatable {
+  new({
     required this.collectionHash,
     required this.inscriptionHash,
     required this.sequence,
@@ -15,8 +15,7 @@ class Inscription with EquatableMixin {
     this.iconUrl,
   });
 
-  factory Inscription.fromJson(Map<String, dynamic> json) =>
-      _$InscriptionFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$InscriptionFromJson(json);
 
   @JsonKey(name: 'collection_hash')
   final String collectionHash;

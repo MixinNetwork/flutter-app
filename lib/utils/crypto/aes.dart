@@ -16,7 +16,7 @@ import 'web_crypto.dart';
 typedef OnCipherCallback = void Function(Uint8List data);
 
 abstract class AesCipher {
-  factory AesCipher({
+  factory({
     required Uint8List key,
     required Uint8List iv,
     required bool encrypt,
@@ -59,11 +59,8 @@ abstract class AesCipher {
 
 @visibleForTesting
 class AesCipherCommonCryptoImpl implements AesCipher {
-  AesCipherCommonCryptoImpl({
-    required Uint8List key,
-    required Uint8List iv,
-    required bool encrypt,
-  }) : _aesCrypto = cc.AesCryptor(key: key, iv: iv, encrypt: encrypt);
+  new({required Uint8List key, required Uint8List iv, required bool encrypt})
+    : _aesCrypto = cc.AesCryptor(key: key, iv: iv, encrypt: encrypt);
 
   final cc.AesCryptor _aesCrypto;
 
@@ -90,11 +87,8 @@ class AesCipherCommonCryptoImpl implements AesCipher {
 }
 
 class AesCipherPointyCastleImpl implements AesCipher {
-  AesCipherPointyCastleImpl({
-    required Uint8List key,
-    required Uint8List iv,
-    required bool encrypt,
-  }) : _cipher = _createAESCipher(aesKey: key, iv: iv, encrypt: encrypt);
+  new({required Uint8List key, required Uint8List iv, required bool encrypt})
+    : _cipher = _createAESCipher(aesKey: key, iv: iv, encrypt: encrypt);
 
   static PaddedBlockCipherImpl _createAESCipher({
     required Uint8List aesKey,
@@ -160,11 +154,8 @@ class AesCipherPointyCastleImpl implements AesCipher {
 }
 
 class AesCipherWebCryptoImpl implements AesCipher {
-  AesCipherWebCryptoImpl({
-    required Uint8List key,
-    required Uint8List iv,
-    required bool encrypt,
-  }) : _ctx = _createCipher(key: key, iv: iv, encrypt: encrypt);
+  new({required Uint8List key, required Uint8List iv, required bool encrypt})
+    : _ctx = _createCipher(key: key, iv: iv, encrypt: encrypt);
 
   static bool isSupported = Platform.isLinux || Platform.isWindows;
 

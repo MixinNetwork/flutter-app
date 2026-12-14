@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../account/session_key_value.dart';
 import '../../utils/extension/extension.dart';
@@ -19,7 +19,7 @@ Future<String?> showPinVerificationDialog(
 );
 
 class _PinVerificationDialog extends StatelessWidget {
-  const _PinVerificationDialog({required this.title});
+  const new({required this.title});
 
   final String title;
 
@@ -63,7 +63,7 @@ class _PinVerificationDialog extends StatelessWidget {
 const _kPinCodeLength = 6;
 
 class PinInputLayout extends StatefulWidget {
-  const PinInputLayout({required this.doVerify, super.key});
+  const new({required this.doVerify, super.key});
 
   final Future<void> Function(String pinCode) doVerify;
 

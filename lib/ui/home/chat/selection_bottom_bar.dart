@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../../constants/resources.dart';
 import '../../../utils/extension/extension.dart';
@@ -16,7 +18,7 @@ import '../../provider/conversation_provider.dart';
 import '../../provider/message_selection_provider.dart';
 
 class SelectionBottomBar extends HookConsumerWidget {
-  const SelectionBottomBar({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -92,7 +94,7 @@ class SelectionBottomBar extends HookConsumerWidget {
           _Button(
             label: context.l10n.copy,
             iconAssetName: Resources.assetsImagesCopySvg,
-            onTap: () async => runFutureWithToast(
+            onTap: () => runFutureWithToast(
               (() async {
                 final messageSelectionNotifier = ref.read(
                   messageSelectionProvider,
@@ -101,9 +103,7 @@ class SelectionBottomBar extends HookConsumerWidget {
                 final selectedMessageIds =
                     messageSelectionNotifier.selectedMessageIds;
                 final messages = await context.database.messageDao
-                    .messageItemByMessageIds(
-                      selectedMessageIds.toList(),
-                    )
+                    .messageItemByMessageIds(selectedMessageIds.toList())
                     .get();
 
                 final dateFormat = DateFormat.yMd().add_Hms();
@@ -172,7 +172,7 @@ class SelectionBottomBar extends HookConsumerWidget {
 }
 
 class _Button extends StatelessWidget {
-  const _Button({
+  const new({
     required this.label,
     required this.iconAssetName,
     required this.onTap,
@@ -194,6 +194,7 @@ class _Button extends StatelessWidget {
           children: [
             SvgPicture.asset(
               iconAssetName,
+              renderingStrategy: RenderingStrategy.raster,
               width: 24,
               height: 24,
               colorFilter: ColorFilter.mode(

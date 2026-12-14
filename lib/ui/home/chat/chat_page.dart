@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     hide ChangeNotifierProvider, Provider;
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../constants/resources.dart';
@@ -30,7 +30,7 @@ import 'message_jump.dart';
 import 'selection_bottom_bar.dart';
 
 class ChatPage extends HookConsumerWidget {
-  const ChatPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,22 +41,19 @@ class ChatPage extends HookConsumerWidget {
       ),
     );
 
-    final chatSideNotifier = useMemoized(
-      ChatSideNotifier.new,
-      [conversationId],
-    );
+    final chatSideNotifier = useMemoized(ChatSideNotifier.new, [
+      conversationId,
+    ]);
     useEffect(() => chatSideNotifier.dispose, [chatSideNotifier]);
 
     final searchConversationKeywordNotifier = useMemoized(
-      () => SearchConversationKeywordNotifier(
-        chatSideNotifier: chatSideNotifier,
-      ),
+      () =>
+          SearchConversationKeywordNotifier(chatSideNotifier: chatSideNotifier),
       [conversationId, chatSideNotifier],
     );
-    useEffect(
-      () => searchConversationKeywordNotifier.dispose,
-      [searchConversationKeywordNotifier],
-    );
+    useEffect(() => searchConversationKeywordNotifier.dispose, [
+      searchConversationKeywordNotifier,
+    ]);
 
     useEffect(() {
       if (initialSidePage != null) {
@@ -65,11 +62,6 @@ class ChatPage extends HookConsumerWidget {
     }, [initialSidePage, chatSideNotifier]);
 
     useValueListenable(chatSideNotifier);
-
-    ref.listen(hasSelectedMessageProvider, (previous, hasSelectedMessage) {
-      if (!hasSelectedMessage) return;
-      chatSideNotifier.clear();
-    });
 
     final chatContainerPage = MaterialPage(
       key: const ValueKey('chatContainer'),
@@ -87,9 +79,7 @@ class ChatPage extends HookConsumerWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<BlinkNotifier>.value(value: blinkNotifier),
-        ChangeNotifierProvider<ChatSideNotifier>.value(
-          value: chatSideNotifier,
-        ),
+        ChangeNotifierProvider<ChatSideNotifier>.value(value: chatSideNotifier),
         ChangeNotifierProvider<SearchConversationKeywordNotifier>.value(
           value: searchConversationKeywordNotifier,
         ),
@@ -98,9 +88,7 @@ class ChatPage extends HookConsumerWidget {
             accountServer: context.accountServer,
             database: context.database,
             conversationNotifier: ref.read(conversationProvider.notifier),
-            mentionCache: context.providerContainer.read(
-              mentionCacheProvider,
-            ),
+            mentionCache: context.providerContainer.read(mentionCacheProvider),
             limit: windowHeight ~/ 20,
           ),
         ),
@@ -113,7 +101,6 @@ class ChatPage extends HookConsumerWidget {
             blinkNotifier: context.read<BlinkNotifier>(),
             scrollCoordinator: context.read<ChatScrollCoordinator>(),
             messageController: context.read<MessageController>(),
-            chatSideNotifier: context.read<ChatSideNotifier>(),
           ),
         ),
         Provider.value(value: pinMessageState),
@@ -150,9 +137,7 @@ class ChatPage extends HookConsumerWidget {
                         onDidRemovePage: (page) {
                           chatSideNotifier.onPopPage();
                         },
-                        leadingPages: [
-                          if (routeMode) chatContainerPage,
-                        ],
+                        leadingPages: [if (routeMode) chatContainerPage],
                         destinations: chatSideNotifier.state.destinations,
                       ),
                     ),
@@ -168,7 +153,7 @@ class ChatPage extends HookConsumerWidget {
 }
 
 class ChatContainer extends HookConsumerWidget {
-  const ChatContainer({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -176,36 +161,40 @@ class ChatContainer extends HookConsumerWidget {
         MediaQuery.sizeOf(context).height ~/ 20;
 
     final inMultiSelectMode = ref.watch(hasSelectedMessageProvider);
-    final latestJumpRequestKey = ref.watch(
+    final latestJumpRequest = ref.watch(
       chatNavigationIntentProvider.select(
-        (value) => value.latestJumpRequestKey,
+        (value) => (value.latestJumpRequestKey, value.latestJumpConversationId),
       ),
     );
 
     useEffect(() {
-      if (latestJumpRequestKey == null) return null;
+      if (latestJumpRequest.$1 == null) return null;
+      final conversationId = ref.read(conversationProvider)?.conversationId;
+      if (conversationId == null) return null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!context.mounted) return;
+        if (!ref
+            .read(chatNavigationIntentProvider.notifier)
+            .takeLatestJump(latestJumpRequest.$1!, conversationId)) {
+          return;
+        }
+        if (ref.read(conversationProvider)?.conversationId != conversationId) {
+          return;
+        }
         unawaited(context.jumpToLatestInChat());
       });
       return null;
-    }, [latestJumpRequestKey]);
+    }, [latestJumpRequest]);
 
     return RepaintBoundary(
       child: FocusableActionDetector(
         autofocus: true,
-        shortcuts: {
-          if (inMultiSelectMode)
-            const SingleActivator(LogicalKeyboardKey.escape):
-                const EscapeIntent(),
+        // The shortcut stays when selection mode changes: an empty map drops
+        // the Shortcuts widget, and that structure change rebuilt every row.
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.escape): EscapeIntent(),
         },
-        actions: {
-          EscapeIntent: CallbackAction<EscapeIntent>(
-            onInvoke: (intent) {
-              ref.read(messageSelectionProvider).clearSelection();
-            },
-          ),
-        },
+        actions: {EscapeIntent: _ClearSelectionAction(ref)},
         child: Column(
           children: [
             Container(
@@ -273,8 +262,8 @@ class ChatContainer extends HookConsumerWidget {
 }
 
 @visibleForTesting
-class ChatBottomBarSwitcher extends StatelessWidget {
-  const ChatBottomBarSwitcher({
+class ChatBottomBarSwitcher extends HookWidget {
+  const new({
     required this.inMultiSelectMode,
     this.inputContainer = const InputContainer(),
     this.selectionBottomBar = const SelectionBottomBar(),
@@ -285,14 +274,52 @@ class ChatBottomBarSwitcher extends StatelessWidget {
   final Widget inputContainer;
   final Widget selectionBottomBar;
 
+  static const _duration = Duration(milliseconds: 300);
+
   @override
-  Widget build(BuildContext context) => AnimatedCrossFade(
-    alignment: Alignment.bottomCenter,
-    firstChild: inputContainer,
-    secondChild: selectionBottomBar,
-    crossFadeState: inMultiSelectMode
-        ? CrossFadeState.showSecond
-        : CrossFadeState.showFirst,
-    duration: const Duration(milliseconds: 300),
-  );
+  Widget build(BuildContext context) {
+    // The bar animates its height only while it switches between the input and
+    // the selection bar. A line that the input adds or removes changes the
+    // height at once, so the clip does not cover the input's padding while
+    // the height catches up.
+    final switching = useRef(false);
+    final previous = usePrevious(inMultiSelectMode);
+    if (previous != null && previous != inMultiSelectMode) {
+      switching.value = true;
+    }
+    final rebuild = useState(0);
+    useEffect(() {
+      if (!switching.value) return null;
+      final timer = Timer(_duration, () {
+        switching.value = false;
+        rebuild.value++;
+      });
+      return timer.cancel;
+    }, [inMultiSelectMode]);
+
+    return AnimatedCrossFade(
+      alignment: Alignment.bottomCenter,
+      firstChild: inputContainer,
+      secondChild: selectionBottomBar,
+      crossFadeState: inMultiSelectMode
+          ? CrossFadeState.showSecond
+          : CrossFadeState.showFirst,
+      sizeCurve: switching.value ? Curves.linear : const Threshold(0),
+      duration: _duration,
+    );
+  }
+}
+
+// A disabled action leaves Escape to the handlers above it.
+class _ClearSelectionAction extends Action<EscapeIntent> {
+  new(this.ref);
+
+  final WidgetRef ref;
+
+  @override
+  bool isEnabled(EscapeIntent intent) => ref.read(hasSelectedMessageProvider);
+
+  @override
+  void invoke(EscapeIntent intent) =>
+      ref.read(messageSelectionProvider).clearSelection();
 }

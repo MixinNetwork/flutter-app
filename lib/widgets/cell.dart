@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../constants/resources.dart';
 import '../ui/home/desktop_shell_layout.dart';
@@ -8,7 +10,7 @@ import '../utils/extension/extension.dart';
 import 'interactive_decorated_box.dart';
 
 class CellGroup extends StatelessWidget {
-  const CellGroup({
+  const new({
     required this.child,
     super.key,
     this.borderRadius = const BorderRadius.all(Radius.circular(8)),
@@ -39,7 +41,7 @@ class CellGroup extends StatelessWidget {
 }
 
 class _CellItemStyle extends InheritedWidget {
-  const _CellItemStyle({required super.child, required this.backgroundColor});
+  const new({required super.child, required this.backgroundColor});
 
   final Color backgroundColor;
 
@@ -55,7 +57,7 @@ class _CellItemStyle extends InheritedWidget {
 }
 
 class CellItem extends HookConsumerWidget {
-  const CellItem({
+  const new({
     required this.title,
     super.key,
     this.leading,
@@ -127,11 +129,12 @@ class CellItem extends HookConsumerWidget {
 }
 
 class Arrow extends StatelessWidget {
-  const Arrow({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => SvgPicture.asset(
     Resources.assetsImagesIcArrowRightSvg,
+    renderingStrategy: RenderingStrategy.raster,
     colorFilter: ColorFilter.mode(context.theme.secondaryText, BlendMode.srcIn),
     width: 30,
     height: 30,

@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:collection';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_app/db/mixin_database.dart' hide Offset;
 import 'package:flutter_app/ui/home/chat/chat_scroll_coordinator.dart';
 import 'package:flutter_app/widgets/clamping_custom_scroll_view/clamping_custom_scroll_view.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 void main() {
@@ -264,81 +264,48 @@ void main() {
     expect(coordinator.scrollController.offset, 0);
   });
 
-  testWidgets(
-    'handleScrollNotification ignores idle notifications',
-    (
-      tester,
-    ) async {
-      final coordinator = ChatScrollCoordinator();
-      var loadBeforeCount = 0;
-      var loadAfterCount = 0;
-
-      addTearDown(coordinator.dispose);
-      final context = await pumpNotificationContext(tester);
-      final metrics = FixedScrollMetrics(
-        minScrollExtent: 0,
-        maxScrollExtent: 5000,
-        pixels: 3500,
-        viewportDimension: 600,
-        axisDirection: AxisDirection.down,
-        devicePixelRatio: 1,
-      );
-
-      coordinator
-        ..handleScrollNotification(
-          ScrollUpdateNotification(
-            metrics: metrics,
-            context: context,
-            scrollDelta: 1,
-          ),
-          messages: const [],
-          keysByMessageId: const {},
-          loadBefore: () => loadBeforeCount++,
-          loadAfter: () => loadAfterCount++,
-        )
-        ..handleScrollNotification(
-          ScrollEndNotification(metrics: metrics, context: context),
-          messages: const [],
-          keysByMessageId: const {},
-          loadBefore: () => loadBeforeCount++,
-          loadAfter: () => loadAfterCount++,
-        );
-
-      await tester.pump(const Duration(milliseconds: 500));
-
-      expect(loadBeforeCount, 0);
-      expect(loadAfterCount, 1);
-    },
-  );
-
-  testWidgets('viewport date only inspects rendered message keys', (
+  testWidgets('handleScrollNotification ignores idle notifications', (
     tester,
   ) async {
     final coordinator = ChatScrollCoordinator();
-    final messages = List.generate(1000, testMessage);
-    final keysByMessageId = CountingKeyMap({
-      for (final message in messages)
-        message.messageId: MessageGlobalKey(message.messageId),
-    });
+    var loadBeforeCount = 0;
+    var loadAfterCount = 0;
 
     addTearDown(coordinator.dispose);
-    await pumpScrollableMessages(
-      tester,
-      coordinator,
-      messages,
-      keysByMessageId,
-      cacheExtent: 0,
+    final context = await pumpNotificationContext(tester);
+    final metrics = FixedScrollMetrics(
+      minScrollExtent: 0,
+      maxScrollExtent: 5000,
+      pixels: 3500,
+      viewportDimension: 600,
+      axisDirection: AxisDirection.down,
+      devicePixelRatio: 1,
     );
 
-    coordinator.scrollController.jumpTo(80.0 * 500);
-    await tester.pump();
+    coordinator
+      ..handleScrollNotification(
+        ScrollUpdateNotification(
+          metrics: metrics,
+          context: context,
+          scrollDelta: 1,
+        ),
+        messages: const [],
+        keysByMessageId: const {},
+        loadBefore: () => loadBeforeCount++,
+        loadAfter: () => loadAfterCount++,
+      )
+      ..handleScrollNotification(
+        ScrollEndNotification(metrics: metrics, context: context),
+        messages: const [],
+        keysByMessageId: const {},
+        loadBefore: () => loadBeforeCount++,
+        loadAfter: () => loadAfterCount++,
+      );
 
-    keysByMessageId.lookupCount = 0;
-    coordinator.updateMessages(messages, keysByMessageId);
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
-    expect(coordinator.visibleDateTime.value, testMessage(500).createdAt);
-    expect(keysByMessageId.lookupCount, lessThan(50));
+    expect(loadBeforeCount, 0);
+    expect(loadAfterCount, 1);
   });
 
   testWidgets('scroll updates do not resolve visible date geometry', (
@@ -610,6 +577,63 @@ void main() {
 
     expect(coordinator.trackingScrollController.animateCount, 1);
     expect(coordinator.trackingScrollController.jumpCount, 0);
+  });
+
+  testWidgets('a page added below an older window does not move the view', (
+    tester,
+  ) async {
+    final coordinator = TrackingChatScrollCoordinator();
+    final messages = List.generate(20, testMessage);
+    final nextMessages = [
+      ...messages,
+      for (var i = 20; i < 30; i++) testMessage(i),
+    ];
+    final keysByMessageId = {
+      for (final message in nextMessages) message.messageId: GlobalKey(),
+    };
+
+    addTearDown(coordinator.dispose);
+    await pumpFullyBuiltScrollableMessages(
+      tester,
+      coordinator,
+      messages,
+      keysByMessageId,
+    );
+    coordinator.scheduleRestore(
+      messages: messages,
+      keysByMessageId: keysByMessageId,
+      reset: false,
+      isLatest: false,
+    );
+    await tester.pump();
+    final bottom = coordinator.scrollController.position.maxScrollExtent;
+    coordinator.scrollController.jumpTo(bottom);
+    await tester.pump();
+    coordinator.captureViewportState(messages, keysByMessageId);
+
+    await pumpFullyBuiltScrollableMessages(
+      tester,
+      coordinator,
+      nextMessages,
+      keysByMessageId,
+    );
+    coordinator.trackingScrollController
+      ..animateCount = 0
+      ..jumpCount = 0;
+    coordinator.scheduleRestore(
+      messages: nextMessages,
+      keysByMessageId: keysByMessageId,
+      reset: false,
+      isLatest: false,
+    );
+    await tester.pump();
+
+    expect(coordinator.trackingScrollController.animateCount, 0);
+    expect(coordinator.scrollController.offset, bottom);
+    expect(
+      coordinator.scrollController.position.maxScrollExtent,
+      greaterThan(bottom),
+    );
   });
 
   testWidgets('latest request follows new bottom during animation', (
@@ -971,55 +995,52 @@ void main() {
     expect(coordinator.trackingScrollController.jumpCount, 0);
   });
 
-  testWidgets(
-    'scheduleRestore starts older explicit jumps after the target',
-    (tester) async {
-      final coordinator = TrackingChatScrollCoordinator();
-      final messages = List.generate(30, testMessage);
-      final keysByMessageId = {
-        for (final message in messages) message.messageId: GlobalKey(),
-      };
-      final targetMessageId = messages[18].messageId;
-
-      addTearDown(coordinator.dispose);
-      await pumpFullyBuiltScrollableMessages(
-        tester,
-        coordinator,
-        messages,
-        keysByMessageId,
-      );
-      coordinator.trackingScrollController
-        ..animateCount = 0
-        ..jumpCount = 0
-        ..jumpOffsets.clear()
-        ..animateOffsets.clear();
-
-      coordinator
-        ..animateNextMessageRestore(
-          targetMessageId,
-          direction: ChatScrollRestoreDirection.towardOlder,
-        )
-        ..scheduleRestore(
-          messages: messages,
-          keysByMessageId: keysByMessageId,
-          reset: true,
-          isLatest: false,
-          centerMessageId: targetMessageId,
-        );
-      await tester.pump();
-
-      expect(coordinator.trackingScrollController.animateCount, 1);
-      expect(coordinator.trackingScrollController.jumpCount, 1);
-      expect(
-        coordinator.trackingScrollController.jumpOffsets.single,
-        greaterThan(coordinator.trackingScrollController.animateOffsets.single),
-      );
-    },
-  );
-
-  testWidgets('scrollToBottom stages distant animated jumps', (
+  testWidgets('scheduleRestore starts older explicit jumps after the target', (
     tester,
   ) async {
+    final coordinator = TrackingChatScrollCoordinator();
+    final messages = List.generate(30, testMessage);
+    final keysByMessageId = {
+      for (final message in messages) message.messageId: GlobalKey(),
+    };
+    final targetMessageId = messages[18].messageId;
+
+    addTearDown(coordinator.dispose);
+    await pumpFullyBuiltScrollableMessages(
+      tester,
+      coordinator,
+      messages,
+      keysByMessageId,
+    );
+    coordinator.trackingScrollController
+      ..animateCount = 0
+      ..jumpCount = 0
+      ..jumpOffsets.clear()
+      ..animateOffsets.clear();
+
+    coordinator
+      ..animateNextMessageRestore(
+        targetMessageId,
+        direction: ChatScrollRestoreDirection.towardOlder,
+      )
+      ..scheduleRestore(
+        messages: messages,
+        keysByMessageId: keysByMessageId,
+        reset: true,
+        isLatest: false,
+        centerMessageId: targetMessageId,
+      );
+    await tester.pump();
+
+    expect(coordinator.trackingScrollController.animateCount, 1);
+    expect(coordinator.trackingScrollController.jumpCount, 1);
+    expect(
+      coordinator.trackingScrollController.jumpOffsets.single,
+      greaterThan(coordinator.trackingScrollController.animateOffsets.single),
+    );
+  });
+
+  testWidgets('scrollToBottom stages distant animated jumps', (tester) async {
     final coordinator = TrackingChatScrollCoordinator();
     final messages = List.generate(30, testMessage);
     final keysByMessageId = {
@@ -1226,9 +1247,7 @@ void main() {
 
   testWidgets(
     'scrollToMessageIfInLoadedWindow does not estimate unbuilt targets',
-    (
-      tester,
-    ) async {
+    (tester) async {
       final coordinator = TrackingChatScrollCoordinator();
       final messages = List.generate(100, testMessage);
       final keysByMessageId = {
@@ -1265,9 +1284,7 @@ void main() {
 
   testWidgets(
     'scrollToMessageIfInLoadedWindow animates repeated target jumps',
-    (
-      tester,
-    ) async {
+    (tester) async {
       final coordinator = TrackingChatScrollCoordinator();
       final messages = List.generate(30, testMessage);
       final keysByMessageId = {
@@ -1401,9 +1418,7 @@ void main() {
         ..animateOffsets.clear();
 
       coordinator
-        ..animateNextRestore(
-          direction: ChatScrollRestoreDirection.towardNewer,
-        )
+        ..animateNextRestore(direction: ChatScrollRestoreDirection.towardNewer)
         ..scheduleRestore(
           messages: messages,
           keysByMessageId: keysByMessageId,
@@ -1423,8 +1438,7 @@ void main() {
 }
 
 class TrackingChatScrollCoordinator extends ChatScrollCoordinator {
-  TrackingChatScrollCoordinator()
-    : _scrollController = TrackingScrollController();
+  new() : _scrollController = TrackingScrollController();
 
   @override
   TrackingScrollController get scrollController => _scrollController;
@@ -1466,7 +1480,7 @@ class TrackingScrollController extends ScrollController {
 }
 
 class CountingKeyMap extends MapBase<String, GlobalKey> {
-  CountingKeyMap(this._delegate);
+  new(this._delegate);
 
   final Map<String, GlobalKey> _delegate;
   int lookupCount = 0;

@@ -11,7 +11,7 @@ import '../../utils/load_balancer_utils.dart';
 import '../job_queue.dart';
 
 class SyncInscriptionMessageJob extends JobQueue<Job, List<Job>> {
-  SyncInscriptionMessageJob({required super.database, required this.client});
+  new({required super.database, required this.client});
 
   final Client client;
 

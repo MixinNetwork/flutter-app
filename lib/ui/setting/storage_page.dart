@@ -1,6 +1,6 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../utils/extension/extension.dart';
 import '../../widgets/app_bar.dart';
@@ -9,7 +9,7 @@ import '../provider/major_navigation_provider.dart';
 import '../provider/setting_provider.dart';
 
 class StoragePage extends HookConsumerWidget {
-  const StoragePage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -96,9 +96,7 @@ class StoragePage extends HookConsumerWidget {
                   title: Text(context.l10n.storageUsage),
                   onTap: () => ref
                       .read(majorNavigationProvider.notifier)
-                      .open(
-                        MajorNavigationDestination.storageUsage,
-                      ),
+                      .open(MajorNavigationDestination.storageUsage),
                 ),
               ),
             ],

@@ -26,13 +26,13 @@ import 'transfer_data_user.dart';
 import 'transfer_protocol.dart';
 
 abstract class TransferSocket {
-  factory TransferSocket(
+  factory(
     Socket socket,
     TransferSecretKey secretKey, {
     ValueChanged<int>? onWriteBytes,
   }) => _TransferSocket(socket, secretKey, onWriteBytes: onWriteBytes);
 
-  TransferSocket.create(this.secretKey, {this.onWriteBytes});
+  new create(this.secretKey, {this.onWriteBytes});
 
   final TransferSecretKey secretKey;
   final ValueChanged<int>? onWriteBytes;
@@ -201,8 +201,7 @@ abstract class TransferSocket {
 }
 
 class _TransferSocket extends TransferSocket {
-  _TransferSocket(this.socket, super.secretKey, {super.onWriteBytes})
-    : super.create();
+  new(this.socket, super.secretKey, {super.onWriteBytes}) : super.create();
 
   final Socket socket;
   final Lock _lock = Lock();

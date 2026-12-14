@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:drift/drift.dart';
+
 import 'package:ed25519_edwards/ed25519_edwards.dart' as ed;
+import 'package:flutter/foundation.dart';
 import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:uuid/uuid.dart';
@@ -52,8 +53,18 @@ import 'job/update_token_job.dart';
 import 'message_worker_isolate.dart';
 import 'sender.dart';
 
+@visibleForTesting
+TranscriptMessage normalizeIncomingTranscriptMessage(
+  TranscriptMessage transcript,
+) => transcript.category.isAttachment
+    ? transcript.copyWith(
+        mediaUrl: const Value(null),
+        mediaStatus: const Value(MediaStatus.canceled),
+      )
+    : transcript;
+
 class DecryptMessage extends Injector {
-  DecryptMessage(
+  new(
     String userId,
     Database database,
     this._signalProtocol,
@@ -133,7 +144,7 @@ class DecryptMessage extends Injector {
     final data = BlazeMessageData.fromJson(
       jsonDecode(floodMessage.data) as Map<String, dynamic>,
     );
-    d('DecryptMessage process data: ${data.toJson()}');
+    d('DecryptMessage process: ${data.messageId} ${data.category}');
     if (await isExistMessage(data.messageId)) {
       await _updateRemoteMessageStatus(data.messageId, MessageStatus.delivered);
       await database.floodMessageDao.deleteFloodMessage(floodMessage);
@@ -295,6 +306,14 @@ class DecryptMessage extends Injector {
         await _markMessageStatus(plainJsonMessage.ackMessages!);
       } else if (plainJsonMessage.action == kResendMessages) {
         await _processResendMessage(data, plainJsonMessage);
+      } else if (plainJsonMessage.action == kNoKey) {
+        await SignalDatabase.get.ratchetSenderKeyDao.deleteByGroupIdAndSenderId(
+          data.conversationId,
+          SignalProtocolAddress(
+            data.userId,
+            data.sessionId.getDeviceId(),
+          ).toString(),
+        );
       } else if (plainJsonMessage.action == kResendKey) {
         if (await _signalProtocol.containsUserSession(data.userId)) {
           unawaited(
@@ -305,14 +324,27 @@ class DecryptMessage extends Injector {
           );
         }
       } else if (plainJsonMessage.action == kDeviceTransfer) {
-        final json =
-            jsonDecode(plainJsonMessage.content!) as Map<String, dynamic>;
-        final command = TransferDataCommand.fromJson(json);
-        if (_deviceTransfer == null) {
-          e('DeviceTransfer is null, but received command $command');
+        final deviceTransfer = _deviceTransfer;
+        if (deviceTransfer == null ||
+            !deviceTransfer.acceptsRemoteSource(
+              sourceUserId: data.userId,
+              senderId: data.senderId,
+              sessionId: data.sessionId,
+            )) {
+          w('Ignoring device transfer command from unexpected source');
+          return;
+        }
+        final TransferDataCommand command;
+        try {
+          final json =
+              jsonDecode(plainJsonMessage.content!) as Map<String, dynamic>;
+          command = TransferDataCommand.fromJson(json);
+        } catch (_) {
+          w('Ignoring malformed device transfer command');
+          return;
         }
         i('on device transfer command: $command');
-        _deviceTransfer?.handleRemoteCommand(command);
+        deviceTransfer.handleRemoteCommand(command);
       }
       await database.messageHistoryDao.insert(
         MessagesHistoryData(messageId: data.messageId),
@@ -410,6 +442,8 @@ class DecryptMessage extends Injector {
           id,
           data.conversationId,
           expireIn: data.expireIn,
+          resendUserId: data.userId,
+          resendSessionId: data.sessionId,
         ),
       );
     }
@@ -471,10 +505,6 @@ class DecryptMessage extends Injector {
 
   Future<void> _processAppButton(BlazeMessageData data) async {
     final content = _decode(data.data);
-    // final apps = (await _decode(data.data) as List)
-    //     .map((e) =>
-    //         e == null ? null : AppButton.fromJson(e as Map<String, dynamic>))
-    //     .toList();
     // todo check
     final message = Message(
       messageId: data.messageId,
@@ -517,14 +547,11 @@ class DecryptMessage extends Injector {
     );
 
     if (pinMessage.action == PinMessagePayloadAction.pin) {
-      await futureForEachIndexed(pinMessage.messageIds, (
-        index,
-        messageId,
-      ) async {
+      for (final (index, messageId) in pinMessage.messageIds.indexed) {
         final message = await database.messageDao.findMessageByMessageId(
           messageId,
         );
-        if (message == null) return;
+        if (message == null) continue;
         final pinMessageMinimal = PinMessageMinimal(
           type: message.category,
           messageId: message.messageId,
@@ -550,7 +577,7 @@ class DecryptMessage extends Injector {
           ),
           accountId,
         );
-      });
+      }
       _isolateEventSender(
         WorkerIsolateEventType.showPinMessage,
         data.conversationId,
@@ -565,6 +592,7 @@ class DecryptMessage extends Injector {
   }
 
   Future<void> _processRecallMessage(BlazeMessageData data) async {
+    await refreshUsers(<String>[data.senderId]);
     final recallMessage = RecallMessage.fromJson(
       _jsonDecode(data.data) as Map<String, dynamic>,
     );
@@ -572,47 +600,19 @@ class DecryptMessage extends Injector {
       recallMessage.messageId,
     );
 
-    await database.messageDao.recallMessage(
-      data.conversationId,
-      recallMessage.messageId,
-    );
-
-    unawaited(database.ftsDatabase.deleteByMessageId(recallMessage.messageId));
+    if (message != null && message.category.isAttachment) {
+      _isolateEventSender(
+        WorkerIsolateEventType.requestDownloadAttachment,
+        AttachmentDeleteRequest(message: message),
+      );
+    }
 
     await Future.wait([
-      (() async {
-        if (message != null && message.category.isAttachment) {
-          _isolateEventSender(
-            WorkerIsolateEventType.requestDownloadAttachment,
-            AttachmentCancelRequest(messageId: message.messageId),
-          );
-          if (message.mediaUrl?.isNotEmpty ?? false) {
-            final file = File(message.mediaUrl!);
-            final exists = file.existsSync();
-            if (exists) {
-              await file.delete();
-            }
-          }
-        }
-      })(),
-      (() async {
-        final quoteMessage = await database.messageDao.findMessageItemById(
-          data.conversationId,
-          recallMessage.messageId,
-        );
-        if (quoteMessage != null) {
-          await database.messageDao.updateQuoteContentByQuoteId(
-            data.conversationId,
-            recallMessage.messageId,
-            quoteMessage.toJson(),
-          );
-        }
-      })(),
-      database.messageMentionDao.deleteMessageMention(
-        MessageMention(
-          messageId: recallMessage.messageId,
-          conversationId: data.conversationId,
-        ),
+      database.recallMessage(
+        data.conversationId,
+        recallMessage.messageId,
+        actorUserId: data.senderId,
+        currentUserId: accountId,
       ),
       database.messageHistoryDao.insert(
         MessagesHistoryData(messageId: data.messageId),
@@ -649,9 +649,7 @@ class DecryptMessage extends Injector {
           ? plainText
           : _decode(plainText);
       QuoteMessageItem? _quoteContent;
-      final message = await _generateMessage(data, (
-        quoteContent,
-      ) {
+      final message = await _generateMessage(data, (quoteContent) {
         _quoteContent = quoteContent;
         return Message(
           messageId: data.messageId,
@@ -1285,7 +1283,9 @@ class DecryptMessage extends Injector {
         data.category == MessageCategory.signalSticker ||
         data.category == MessageCategory.signalContact ||
         data.category == MessageCategory.signalLocation ||
-        data.category == MessageCategory.signalPost) {
+        data.category == MessageCategory.signalPost ||
+        data.category == MessageCategory.signalLive ||
+        data.category == MessageCategory.signalTranscript) {
       final message = Message(
         messageId: data.messageId,
         conversationId: data.conversationId,
@@ -1422,7 +1422,11 @@ class DecryptMessage extends Injector {
     } else if (data.category == MessageCategory.signalTranscript) {
       final plain = _decode(plaintext);
       final list = jsonDecode(plain) as List<dynamic>;
-      final message = await processTranscriptMessage(data, list);
+      final message = await processTranscriptMessage(
+        data,
+        list,
+        transcriptId: messageId,
+      );
       if (message != null) {
         await database.messageDao.updateTranscriptMessage(
           message.content,
@@ -1554,8 +1558,10 @@ class DecryptMessage extends Injector {
 
   Future<Message?>? processTranscriptMessage(
     BlazeMessageData data,
-    List<dynamic> list,
-  ) async {
+    List<dynamic> list, {
+    String? transcriptId,
+  }) async {
+    final messageId = transcriptId ?? data.messageId;
     final transcripts = list
         .map((e) {
           final json = e as Map<String, dynamic>;
@@ -1574,7 +1580,7 @@ class DecryptMessage extends Injector {
 
           return TranscriptMessage.fromJson(json);
         })
-        .where((transcript) => transcript.transcriptId == data.messageId)
+        .where((transcript) => transcript.transcriptId == messageId)
         .nonNulls
         .toList();
 
@@ -1618,14 +1624,7 @@ class DecryptMessage extends Injector {
 
     final insertAllTranscriptMessageFuture = database.transcriptMessageDao
         .insertAll(
-          transcripts.map((transcript) {
-            if (transcript.category.isAttachment) {
-              return transcript.copyWith(
-                mediaStatus: const Value(MediaStatus.canceled),
-              );
-            }
-            return transcript;
-          }).toList(),
+          transcripts.map(normalizeIncomingTranscriptMessage).toList(),
         );
 
     await Future.wait([
@@ -1666,7 +1665,7 @@ class DecryptMessage extends Injector {
     });
 
     final message = Message(
-      messageId: data.messageId,
+      messageId: messageId,
       conversationId: data.conversationId,
       userId: data.senderId,
       category: data.category!,

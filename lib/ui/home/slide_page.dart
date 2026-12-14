@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart' hide Key;
 import 'package:super_context_menu/super_context_menu.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../constants/icon_fonts.dart';
 import '../../constants/resources.dart';
@@ -27,9 +29,10 @@ import '../../widgets/window/move_window.dart';
 import '../provider/multi_auth_provider.dart';
 import '../provider/setting_provider.dart';
 import '../provider/slide_category_provider.dart';
+import 'app_update_item.dart';
 
 class SlidePage extends StatelessWidget {
-  const SlidePage({required this.showCollapse, super.key});
+  const new({required this.showCollapse, super.key});
 
   final bool showCollapse;
 
@@ -91,6 +94,7 @@ class SlidePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 const Expanded(child: _CircleList()),
+                const AppUpdateItem(),
                 AnimatedVisibility(
                   alignment: Alignment.bottomCenter,
                   visible: showCollapse,
@@ -107,6 +111,7 @@ class SlidePage extends StatelessWidget {
                           collapse
                               ? Resources.assetsImagesExpandedSvg
                               : Resources.assetsImagesCollapseSvg,
+                          renderingStrategy: RenderingStrategy.raster,
                           width: 24,
                           height: 24,
                           colorFilter: ColorFilter.mode(
@@ -133,7 +138,7 @@ class SlidePage extends StatelessWidget {
 }
 
 class _CurrentUser extends HookConsumerWidget {
-  const _CurrentUser();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -186,7 +191,7 @@ class _CurrentUser extends HookConsumerWidget {
 }
 
 class _CircleList extends HookConsumerWidget {
-  const _CircleList();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -286,9 +291,7 @@ class _CircleList extends HookConsumerWidget {
                                 },
                               ),
                               MenuAction(
-                                image: MenuImage.icon(
-                                  IconFonts.manageCircle,
-                                ),
+                                image: MenuImage.icon(IconFonts.manageCircle),
                                 title: context.l10n.editConversations,
                                 callback: () async {
                                   final initSelected =
@@ -325,16 +328,12 @@ class _CircleList extends HookConsumerWidget {
                                     final add = result.where(
                                       (element) => !initSelected
                                           .map((e) => e.conversationId)
-                                          .contains(
-                                            element.conversationId,
-                                          ),
+                                          .contains(element.conversationId),
                                     );
                                     final remove = initSelected.where(
                                       (element) => !result
                                           .map((e) => e.conversationId)
-                                          .contains(
-                                            element.conversationId,
-                                          ),
+                                          .contains(element.conversationId),
                                     );
 
                                     final requests = [
@@ -370,9 +369,7 @@ class _CircleList extends HookConsumerWidget {
                                 callback: () async {
                                   final result = await showConfirmMixinDialog(
                                     context,
-                                    context.l10n.deleteTheCircle(
-                                      circle.name,
-                                    ),
+                                    context.l10n.deleteTheCircle(circle.name),
                                   );
                                   if (result == null) return;
                                   await runFutureWithToast(() async {
@@ -397,6 +394,7 @@ class _CircleList extends HookConsumerWidget {
                             child: SelectItem(
                               icon: SvgPicture.asset(
                                 Resources.assetsImagesCircleSvg,
+                                renderingStrategy: RenderingStrategy.raster,
                                 width: 24,
                                 height: 24,
                                 colorFilter: ColorFilter.mode(
@@ -437,7 +435,7 @@ class _CircleList extends HookConsumerWidget {
 }
 
 class _CategoryList extends HookConsumerWidget {
-  const _CategoryList({required this.children});
+  const new({required this.children});
 
   final List<Widget> children;
 
@@ -456,7 +454,7 @@ class _CategoryList extends HookConsumerWidget {
 }
 
 class _Item extends HookConsumerWidget {
-  const _Item({required this.type, required this.title, required this.asset});
+  const new({required this.type, required this.title, required this.asset});
 
   final SlideCategoryType type;
   final String title;
@@ -494,6 +492,7 @@ class _Item extends HookConsumerWidget {
       child: SelectItem(
         icon: SvgPicture.asset(
           asset,
+          renderingStrategy: RenderingStrategy.raster,
           width: 24,
           height: 24,
           colorFilter: ColorFilter.mode(context.theme.text, BlendMode.srcIn),
@@ -515,7 +514,7 @@ class _Item extends HookConsumerWidget {
 }
 
 class _Divider extends StatelessWidget {
-  const _Divider();
+  const new();
 
   @override
   Widget build(BuildContext context) => Container(

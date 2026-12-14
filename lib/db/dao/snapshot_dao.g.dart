@@ -97,11 +97,11 @@ mixin _$SnapshotDaoMixin on DatabaseAccessor<MixinDatabase> {
         ...generatedlimit.introducedVariables,
       ],
       readsFrom: {
-        users,
-        assets,
-        chains,
-        fiats,
-        snapshots,
+        this.users,
+        this.assets,
+        this.chains,
+        this.fiats,
+        this.snapshots,
         ...generatedwhere.watchedTables,
         ...generatedorder.watchedTables,
         ...generatedlimit.watchedTables,
@@ -144,7 +144,7 @@ mixin _$SnapshotDaoMixin on DatabaseAccessor<MixinDatabase> {
     return customSelect(
       'SELECT COUNT(1) AS _c0 FROM snapshots',
       variables: [],
-      readsFrom: {snapshots},
+      readsFrom: {this.snapshots},
     ).map((QueryRow row) => row.read<int>('_c0'));
   }
 
@@ -391,27 +391,24 @@ class SnapshotItem {
   }
 }
 
-typedef SnapshotItems$where =
-    Expression<bool> Function(
-      Snapshots snapshot,
-      Users opponent,
-      Assets asset,
-      Chains chain,
-      Fiats fiat,
-    );
-typedef SnapshotItems$order =
-    OrderBy Function(
-      Snapshots snapshot,
-      Users opponent,
-      Assets asset,
-      Chains chain,
-      Fiats fiat,
-    );
-typedef SnapshotItems$limit =
-    Limit Function(
-      Snapshots snapshot,
-      Users opponent,
-      Assets asset,
-      Chains chain,
-      Fiats fiat,
-    );
+typedef SnapshotItems$where = Expression<bool> Function(
+  Snapshots snapshot,
+  Users opponent,
+  Assets asset,
+  Chains chain,
+  Fiats fiat,
+);
+typedef SnapshotItems$order = OrderBy Function(
+  Snapshots snapshot,
+  Users opponent,
+  Assets asset,
+  Chains chain,
+  Fiats fiat,
+);
+typedef SnapshotItems$limit = Limit Function(
+  Snapshots snapshot,
+  Users opponent,
+  Assets asset,
+  Chains chain,
+  Fiats fiat,
+);

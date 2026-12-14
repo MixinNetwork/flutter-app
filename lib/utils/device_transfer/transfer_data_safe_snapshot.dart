@@ -7,7 +7,7 @@ part 'transfer_data_safe_snapshot.g.dart';
 
 @JsonSerializable()
 class TransferDataSafeSnapshot {
-  TransferDataSafeSnapshot({
+  new({
     required this.snapshotId,
     required this.type,
     required this.assetId,
@@ -26,27 +26,26 @@ class TransferDataSafeSnapshot {
     this.inscriptionHash,
   });
 
-  factory TransferDataSafeSnapshot.fromDbSnapshot(db.SafeSnapshot snapshot) =>
-      TransferDataSafeSnapshot(
-        snapshotId: snapshot.snapshotId,
-        type: snapshot.type,
-        assetId: snapshot.assetId,
-        amount: snapshot.amount,
-        userId: snapshot.userId,
-        opponentId: snapshot.opponentId,
-        memo: snapshot.memo,
-        transactionHash: snapshot.transactionHash,
-        createdAt: snapshot.createdAt,
-        traceId: snapshot.traceId,
-        confirmations: snapshot.confirmations,
-        openingBalance: snapshot.openingBalance,
-        closingBalance: snapshot.closingBalance,
-        withdrawal: snapshot.withdrawal,
-        deposit: snapshot.deposit,
-        inscriptionHash: snapshot.inscriptionHash,
-      );
+  factory fromDbSnapshot(db.SafeSnapshot snapshot) => TransferDataSafeSnapshot(
+    snapshotId: snapshot.snapshotId,
+    type: snapshot.type,
+    assetId: snapshot.assetId,
+    amount: snapshot.amount,
+    userId: snapshot.userId,
+    opponentId: snapshot.opponentId,
+    memo: snapshot.memo,
+    transactionHash: snapshot.transactionHash,
+    createdAt: snapshot.createdAt,
+    traceId: snapshot.traceId,
+    confirmations: snapshot.confirmations,
+    openingBalance: snapshot.openingBalance,
+    closingBalance: snapshot.closingBalance,
+    withdrawal: snapshot.withdrawal,
+    deposit: snapshot.deposit,
+    inscriptionHash: snapshot.inscriptionHash,
+  );
 
-  factory TransferDataSafeSnapshot.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TransferDataSafeSnapshotFromJson(json);
 
   @JsonKey(name: 'snapshot_id')

@@ -7,9 +7,9 @@ import 'web_view_desktop.dart';
 import 'web_view_mobile.dart';
 
 abstract class MixinWebView {
-  MixinWebView();
+  new();
 
-  factory MixinWebView._platform() =>
+  factory _platform() =>
       kPlatformIsDesktop ? DesktopMixinWebView() : MobileMixinWebView();
 
   static MixinWebView? _instance;
@@ -40,7 +40,7 @@ abstract class MixinWebView {
       await showWebViewUnavailableDialog(context: context);
       return;
     }
-    return openWebViewWindowWithUrl(
+    return await openWebViewWindowWithUrl(
       context,
       app.homeUri,
       conversationId: conversationId,

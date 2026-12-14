@@ -616,7 +616,7 @@ abstract class _$FtsDatabase extends GeneratedDatabase {
     return customUpdate(
       'DELETE FROM messages_fts WHERE "rowid" = (SELECT doc_id FROM messages_metas WHERE message_id = ?1)',
       variables: [Variable<String>(messageId)],
-      updates: {messagesFts},
+      updates: {this.messagesFts},
       updateKind: UpdateKind.delete,
     );
   }
@@ -625,7 +625,7 @@ abstract class _$FtsDatabase extends GeneratedDatabase {
     return customUpdate(
       'DELETE FROM messages_fts WHERE "rowid" = (SELECT doc_id FROM messages_metas WHERE conversation_id = ?1)',
       variables: [Variable<String>(conversationId)],
-      updates: {messagesFts},
+      updates: {this.messagesFts},
       updateKind: UpdateKind.delete,
     );
   }
@@ -634,7 +634,7 @@ abstract class _$FtsDatabase extends GeneratedDatabase {
     return customSelect(
       'SELECT EXISTS (SELECT 1 AS _c1 FROM messages_metas WHERE message_id = ?1) AS _c0',
       variables: [Variable<String>(messageId)],
-      readsFrom: {messagesMetas},
+      readsFrom: {this.messagesMetas},
     ).map((QueryRow row) => row.read<bool>('_c0'));
   }
 
@@ -650,10 +650,14 @@ abstract class _$FtsDatabase extends GeneratedDatabase {
   ];
 }
 
-typedef $MessagesFtsCreateCompanionBuilder =
-    MessagesFtsCompanion Function({required String content, Value<int> rowid});
-typedef $MessagesFtsUpdateCompanionBuilder =
-    MessagesFtsCompanion Function({Value<String> content, Value<int> rowid});
+typedef $MessagesFtsCreateCompanionBuilder = MessagesFtsCompanion Function({
+  required String content,
+  Value<int> rowid,
+});
+typedef $MessagesFtsUpdateCompanionBuilder = MessagesFtsCompanion Function({
+  Value<String> content,
+  Value<int> rowid,
+});
 
 class $MessagesFtsFilterComposer extends Composer<_$FtsDatabase, MessagesFts> {
   $MessagesFtsFilterComposer({
@@ -723,18 +727,25 @@ class $MessagesFtsTableManager
               $MessagesFtsOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $MessagesFtsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> content = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => MessagesFtsCompanion(content: content, rowid: rowid),
-          createCompanionCallback:
-              ({
-                required String content,
-                Value<int> rowid = const Value.absent(),
-              }) => MessagesFtsCompanion.insert(content: content, rowid: rowid),
+          updateCompanionCallback: ({
+            Value<String> content = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => MessagesFtsCompanion(content: content, rowid: rowid),
+          createCompanionCallback: ({
+            required String content,
+            Value<int> rowid = const Value.absent(),
+          }) => MessagesFtsCompanion.insert(content: content, rowid: rowid),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<MessagesFts, MessagesFt>(table),
+                  BaseReferences<_$FtsDatabase, MessagesFts, MessagesFt>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -755,26 +766,24 @@ typedef $MessagesFtsProcessedTableManager =
       MessagesFt,
       PrefetchHooks Function()
     >;
-typedef $MessagesMetasCreateCompanionBuilder =
-    MessagesMetasCompanion Function({
-      required int docId,
-      required String messageId,
-      required String conversationId,
-      required String category,
-      required String userId,
-      required DateTime createdAt,
-      Value<int> rowid,
-    });
-typedef $MessagesMetasUpdateCompanionBuilder =
-    MessagesMetasCompanion Function({
-      Value<int> docId,
-      Value<String> messageId,
-      Value<String> conversationId,
-      Value<String> category,
-      Value<String> userId,
-      Value<DateTime> createdAt,
-      Value<int> rowid,
-    });
+typedef $MessagesMetasCreateCompanionBuilder = MessagesMetasCompanion Function({
+  required int docId,
+  required String messageId,
+  required String conversationId,
+  required String category,
+  required String userId,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $MessagesMetasUpdateCompanionBuilder = MessagesMetasCompanion Function({
+  Value<int> docId,
+  Value<String> messageId,
+  Value<String> conversationId,
+  Value<String> category,
+  Value<String> userId,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
 
 class $MessagesMetasFilterComposer
     extends Composer<_$FtsDatabase, MessagesMetas> {
@@ -953,7 +962,16 @@ class $MessagesMetasTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<MessagesMetas, MessagesMeta>(table),
+                  BaseReferences<_$FtsDatabase, MessagesMetas, MessagesMeta>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),

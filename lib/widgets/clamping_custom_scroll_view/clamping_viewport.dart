@@ -16,18 +16,18 @@ typedef ScrollOffsetCorrectionCallback = double? Function();
 /// computed to allow scroll extents outside 0 to 1.  See [Viewport]
 /// for more information.
 class ClampingViewport extends Viewport {
-  ClampingViewport({
+  new({
     required super.offset,
     super.key,
     super.axisDirection,
     super.crossAxisDirection,
-    double anchor = 0.0,
+    this._anchor = 0.0,
     super.center,
     super.scrollCacheExtent,
     super.slivers,
     this.scrollOffsetCorrection,
     this.suppressAutoBottomTracking,
-  }) : _anchor = anchor;
+  });
 
   // [Viewport] enforces constraints on [Viewport.anchor], so we need our own
   // version.
@@ -53,10 +53,7 @@ class ClampingViewport extends Viewport {
       );
 
   @override
-  void updateRenderObject(
-    BuildContext context,
-    RenderViewport renderObject,
-  ) {
+  void updateRenderObject(BuildContext context, RenderViewport renderObject) {
     super.updateRenderObject(context, renderObject);
     if (renderObject is ClampingRenderViewport) {
       renderObject
@@ -76,17 +73,17 @@ class ClampingViewport extends Viewport {
 // comment.
 class ClampingRenderViewport extends RenderViewport {
   /// Creates a viewport for [RenderSliver] objects.
-  ClampingRenderViewport({
+  new({
     required super.crossAxisDirection,
     required super.offset,
     super.axisDirection,
-    double anchor = 0.0,
+    this._anchor = 0.0,
     super.children,
     super.center,
     super.scrollCacheExtent,
     this.scrollOffsetCorrection,
     this.suppressAutoBottomTracking,
-  }) : _anchor = anchor;
+  });
 
   static const int _maxLayoutCycles = 10;
 

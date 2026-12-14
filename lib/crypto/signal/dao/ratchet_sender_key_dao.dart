@@ -7,19 +7,19 @@ part 'ratchet_sender_key_dao.g.dart';
 @DriftAccessor()
 class RatchetSenderKeyDao extends DatabaseAccessor<SignalDatabase>
     with _$RatchetSenderKeyDaoMixin {
-  RatchetSenderKeyDao(super.db);
+  new(super.db);
 
   Future<RatchetSenderKey?> getRatchetSenderKey(
     String groupId,
     String senderId,
-  ) async =>
+  ) =>
       (select(db.ratchetSenderKeys)..where(
             (tbl) =>
                 tbl.groupId.equals(groupId) & tbl.senderId.equals(senderId),
           ))
           .getSingleOrNull();
 
-  Future deleteByGroupIdAndSenderId(String groupId, String senderId) async =>
+  Future deleteByGroupIdAndSenderId(String groupId, String senderId) =>
       (delete(db.ratchetSenderKeys)..where(
             (tbl) =>
                 tbl.groupId.equals(groupId) & tbl.senderId.equals(senderId),
@@ -28,5 +28,5 @@ class RatchetSenderKeyDao extends DatabaseAccessor<SignalDatabase>
 
   Future insertSenderKey(
     RatchetSenderKeysCompanion ratchetSenderKeysCompanion,
-  ) async => into(db.ratchetSenderKeys).insert(ratchetSenderKeysCompanion);
+  ) => into(db.ratchetSenderKeys).insert(ratchetSenderKeysCompanion);
 }

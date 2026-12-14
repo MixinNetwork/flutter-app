@@ -1,11 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+
 import '../utils/app_lifecycle.dart';
 import '../utils/system/system_utils.dart';
 
 class BrightnessObserver extends HookConsumerWidget {
-  const BrightnessObserver({
+  const new({
     required this.child,
     required this.lightThemeData,
     required this.darkThemeData,
@@ -90,7 +91,7 @@ class BrightnessObserver extends HookConsumerWidget {
 }
 
 class BrightnessData extends InheritedWidget {
-  const BrightnessData({
+  const new({
     required this.value,
     required super.child,
     required this.brightnessThemeData,
@@ -124,7 +125,7 @@ class BrightnessData extends InheritedWidget {
 
 @immutable
 class BrightnessThemeData {
-  const BrightnessThemeData({
+  const new({
     required this.primary,
     required this.accent,
     required this.text,

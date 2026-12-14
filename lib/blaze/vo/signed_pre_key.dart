@@ -6,11 +6,10 @@ import 'one_time_pre_key.dart';
 part 'signed_pre_key.g.dart';
 
 @JsonSerializable()
-class SignedPreKey extends OneTimePreKey with EquatableMixin {
-  SignedPreKey(super.keyId, super.pubKey, this.signature);
+class SignedPreKey extends OneTimePreKey with Equatable {
+  new(super.keyId, super.pubKey, this.signature);
 
-  factory SignedPreKey.fromJson(Map<String, dynamic> json) =>
-      _$SignedPreKeyFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$SignedPreKeyFromJson(json);
 
   @JsonKey(name: 'signature')
   final String signature;

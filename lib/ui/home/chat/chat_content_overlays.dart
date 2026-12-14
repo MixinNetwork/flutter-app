@@ -1,8 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../../account/scam_warning_key_value.dart';
 import '../../../account/show_pin_message_key_value.dart';
@@ -24,7 +26,7 @@ import 'chat_jump_buttons.dart';
 import 'message_jump.dart';
 
 class ChatContentOverlays extends StatelessWidget {
-  const ChatContentOverlays({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => const Stack(
@@ -45,7 +47,7 @@ class ChatContentOverlays extends StatelessWidget {
 }
 
 class _BottomBanner extends HookConsumerWidget {
-  const _BottomBanner();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -92,6 +94,7 @@ class _BottomBanner extends HookConsumerWidget {
               ),
               child: SvgPicture.asset(
                 Resources.assetsImagesTriangleWarningSvg,
+                renderingStrategy: RenderingStrategy.raster,
                 colorFilter: ColorFilter.mode(
                   context.theme.red,
                   BlendMode.srcIn,
@@ -123,7 +126,7 @@ class _BottomBanner extends HookConsumerWidget {
 }
 
 class _PinMessagesBanner extends HookConsumerWidget {
-  const _PinMessagesBanner();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -208,6 +211,7 @@ class _PinMessagesBanner extends HookConsumerWidget {
                   alignment: Alignment.center,
                   child: SvgPicture.asset(
                     Resources.assetsImagesChatPinSvg,
+                    renderingStrategy: RenderingStrategy.raster,
                     width: 34,
                     height: 34,
                     colorFilter: ColorFilter.mode(

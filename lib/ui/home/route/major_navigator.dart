@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../provider/major_navigation_provider.dart';
 import '../../setting/about_page.dart';
@@ -19,7 +19,7 @@ import '../chat/chat_page.dart';
 import '../desktop_shell_layout.dart';
 
 class MajorNavigator extends HookConsumerWidget {
-  const MajorNavigator({
+  const new({
     required this.leftPage,
     required this.rightEmptyPage,
     required this.switchWidth,
@@ -168,8 +168,7 @@ MaterialPage _pageFor(MajorNavigationEntry entry) {
 }
 
 class WithoutAnimationDelegate<T> extends TransitionDelegate<T> {
-  const WithoutAnimationDelegate({required this.routeWithoutAnimation})
-    : super();
+  const new({required this.routeWithoutAnimation}) : super();
 
   final Set<String?> routeWithoutAnimation;
 

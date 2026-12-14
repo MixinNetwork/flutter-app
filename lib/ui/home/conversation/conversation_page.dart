@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart' hide SearchBar;
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart' hide ChangeNotifierProvider;
+import 'package:material_ui/material_ui.dart' hide SearchBar;
 import 'package:provider/provider.dart';
 
 import '../../../utils/system/text_input.dart';
@@ -12,7 +12,7 @@ import 'conversation_list.dart';
 import 'search_list.dart';
 
 class ConversationPage extends HookConsumerWidget {
-  const ConversationPage({super.key});
+  const new({super.key});
 
   static const conversationItemHeight = 78.0;
   static const conversationItemAvatarSize = 50.0;
@@ -27,6 +27,7 @@ class ConversationPage extends HookConsumerWidget {
     final slideCategoryState = ref.watch(slideCategoryStateProvider);
 
     final filterUnseen = ref.watch(conversationUnseenFilterEnabledProvider);
+    final searching = filterUnseen || hasKeyword;
 
     return MultiProvider(
       providers: [
@@ -38,12 +39,28 @@ class ConversationPage extends HookConsumerWidget {
       child: Column(
         children: [
           const SearchBar(),
-          if (!filterUnseen && !hasKeyword)
-            Expanded(
-              child: ConversationList(key: PageStorageKey(slideCategoryState)),
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // The list stays mounted under the search results, so leaving
+                // a search shows it again without building every row.
+                Offstage(
+                  offstage: searching,
+                  child: ExcludeFocus(
+                    excluding: searching,
+                    child: TickerMode(
+                      enabled: !searching,
+                      child: ConversationList(
+                        key: PageStorageKey(slideCategoryState),
+                      ),
+                    ),
+                  ),
+                ),
+                if (searching) SearchList(filterUnseen: filterUnseen),
+              ],
             ),
-          if (filterUnseen || hasKeyword)
-            Expanded(child: SearchList(filterUnseen: filterUnseen)),
+          ),
         ],
       ),
     );

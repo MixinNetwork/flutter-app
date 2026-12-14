@@ -4,7 +4,7 @@ import 'package:flutter_portal/flutter_portal.dart';
 const secondPortal = PortalLabel('second');
 
 class PortalProviders extends StatelessWidget {
-  const PortalProviders({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 

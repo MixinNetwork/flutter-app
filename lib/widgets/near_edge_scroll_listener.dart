@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 class NearEdgeScrollListener extends StatelessWidget {
-  const NearEdgeScrollListener({
+  const new({
     required this.child,
     this.onNearStart,
     this.onNearEnd,

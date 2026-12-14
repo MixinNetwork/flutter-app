@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 import '../../utils/extension/extension.dart';
@@ -8,7 +8,7 @@ import '../user_selector/conversation_selector.dart';
 import 'actions.dart';
 
 class CreateCircleAction extends Action<CreateCircleIntent> {
-  CreateCircleAction(this.context);
+  new(this.context);
 
   final BuildContext context;
 

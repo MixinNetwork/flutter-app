@@ -2,17 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart'
-    hide SelectableRegion, SelectableRegionState;
 import 'package:flutter/rendering.dart' show SelectedContent, SelectionStatus;
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart'
+    hide SelectableRegion, SelectableRegionState;
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:super_context_menu/super_context_menu.dart';
 
 import '../../blaze/vo/pin_message_minimal.dart';
 import '../../constants/icon_fonts.dart';
-import '../../db/dao/sticker_dao.dart';
 import '../../db/mixin_database.dart' hide Message;
 import '../../ui/home/chat/message_jump.dart';
 import '../../ui/provider/conversation_provider.dart';
@@ -71,11 +70,8 @@ Menu? buildMessageActionsMenu({
       MenuAction(
         image: MenuImage.icon(IconFonts.sticker),
         title: context.l10n.addSticker,
-        callback: () => _onAddImageAsSticker(
-          context,
-          message,
-          isTranscriptPage,
-        ),
+        callback: () =>
+            _onAddImageAsSticker(context, message, isTranscriptPage),
       ),
   ];
 
@@ -130,11 +126,8 @@ Menu? buildMessageActionsMenu({
       MenuAction(
         image: MenuImage.icon(IconFonts.select),
         title: context.l10n.select,
-        callback: () => ref
-            .read(messageSelectionProvider)
-            .selectMessage(
-              message,
-            ),
+        callback: () =>
+            ref.read(messageSelectionProvider).selectMessage(message),
       ),
     if (policy.canPin)
       MenuAction(
@@ -195,9 +188,7 @@ Menu? buildMessageActionsMenu({
             image: MenuImage.icon(IconFonts.copy),
             title: context.l10n.copySelectedText,
             callback: () {
-              Clipboard.setData(
-                ClipboardData(text: selectedContent.plainText),
-              );
+              Clipboard.setData(ClipboardData(text: selectedContent.plainText));
             },
           ),
         );
@@ -273,23 +264,15 @@ Menu? buildMessageActionsMenu({
       MenuAction(
         image: MenuImage.icon(IconFonts.download),
         title: context.l10n.saveToCameraRoll,
-        callback: () => saveAs(
-          context,
-          context.accountServer,
-          message,
-          isTranscriptPage,
-        ),
+        callback: () =>
+            saveAs(context, context.accountServer, message, isTranscriptPage),
       ),
     if (policy.canSaveDesktop)
       MenuAction(
         image: MenuImage.icon(IconFonts.download),
         title: context.l10n.saveAs,
-        callback: () => saveAs(
-          context,
-          context.accountServer,
-          message,
-          isTranscriptPage,
-        ),
+        callback: () =>
+            saveAs(context, context.accountServer, message, isTranscriptPage),
       ),
   ];
   final deleteActions = [
@@ -299,7 +282,8 @@ Menu? buildMessageActionsMenu({
         title: context.l10n.deleteForEveryone,
         callback: () async {
           String? content;
-          if (message.type.isText) {
+          if (message.type.isText &&
+              message.relationship == UserRelationship.me) {
             content = message.content;
           }
           await context.accountServer.sendRecallMessage([
@@ -360,7 +344,7 @@ SelectedContent? _findSelectedContent(BuildContext context) {
   final selectableRegion = findSelectableRegionState(context);
   final status = selectableRegion?.selectable?.value.status;
   final content = selectableRegion?.selectable?.getSelectedContent();
-  d('status: $status, content: $content');
+  d('status: $status, content length: ${content?.plainText.length}');
   if (status == SelectionStatus.uncollapsed && content != null) {
     return content;
   }
@@ -390,25 +374,7 @@ Future<void> _onAddSticker(BuildContext context, MessageItem message) async {
       StickerRequest(stickerId: message.stickerId),
     );
 
-    final database = context.database;
-
-    final personalAlbum = await database.stickerAlbumDao
-        .personalAlbum()
-        .getSingleOrNull();
-    if (personalAlbum == null) {
-      unawaited(accountServer.refreshSticker(force: true));
-    } else {
-      final data = mixinResponse.data;
-      await database.mixinDatabase.transaction(() async {
-        await database.stickerDao.insert(data.asStickersCompanion);
-        await database.stickerRelationshipDao.insert(
-          StickerRelationship(
-            albumId: personalAlbum.albumId,
-            stickerId: data.stickerId,
-          ),
-        );
-      });
-    }
+    await accountServer.saveFavoriteSticker(mixinResponse.data);
     showToastSuccessful();
   } catch (_) {
     showToastFailed(ToastError(context.l10n.addStickerFailed));

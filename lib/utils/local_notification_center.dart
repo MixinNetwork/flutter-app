@@ -2,19 +2,19 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:bring_window_to_front/bring_window_to_front.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:rxdart/rxdart.dart';
 
 import 'package:win_toast/win_toast.dart';
-import 'package:window_manager/window_manager.dart';
 
 import '../constants/resources.dart';
 import 'logger.dart';
+import 'system/main_window.dart';
 
 class Notification {
-  Notification({
+  new({
     required this.conversationId,
     required this.messageId,
     required this.notification,
@@ -43,6 +43,8 @@ abstract class _NotificationManager {
   Future<void> dismissByConversationId(String conversationId);
 
   Future<void> dismissByMessageId(String messageId, String conversationId);
+
+  Future<void> dismissAll();
 
   Future<bool?> requestPermission();
 
@@ -102,10 +104,26 @@ class _LocalNotificationManager extends _NotificationManager {
     const platformChannelSpecifics = NotificationDetails(
       macOS: notificationDetails,
       iOS: notificationDetails,
+      linux: LinuxNotificationDetails(
+        category: LinuxNotificationCategory.imReceived,
+      ),
     );
 
+    // Linux shows one popup per notification, so replace the conversation's
+    // previous one instead of stacking a popup for each message.
+    final previous = defaultTargetPlatform == TargetPlatform.linux
+        ? notifications.cast<Notification?>().firstWhere(
+            (element) => element?.conversationId == conversationId,
+            orElse: () => null,
+          )
+        : null;
+    if (previous != null) notifications.remove(previous);
+    final notificationId = previous == null
+        ? id
+        : (previous.notification as (Uri, int)).$2;
+
     await flutterLocalNotificationsPlugin.show(
-      id: id,
+      id: notificationId,
       title: title,
       body: body,
       notificationDetails: platformChannelSpecifics,
@@ -115,17 +133,18 @@ class _LocalNotificationManager extends _NotificationManager {
       Notification(
         conversationId: conversationId,
         messageId: messageId,
-        notification: (uri, id),
+        notification: (uri, notificationId),
       ),
     );
   }
 
   @override
-  Future<bool?> requestPermission() async => flutterLocalNotificationsPlugin
-      .resolvePlatformSpecificImplementation<
-        MacOSFlutterLocalNotificationsPlugin
-      >()
-      ?.requestPermissions(alert: true, badge: true, sound: true);
+  Future<bool?> requestPermission() async =>
+      await flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            MacOSFlutterLocalNotificationsPlugin
+          >()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
 
   Future<dynamic> _onSelectNotification(NotificationResponse details) async {
     final payload = details.payload;
@@ -175,6 +194,12 @@ class _LocalNotificationManager extends _NotificationManager {
     await flutterLocalNotificationsPlugin.cancel(id: id);
     notifications.remove(notification);
   }
+
+  @override
+  Future<void> dismissAll() async {
+    notifications.clear();
+    await flutterLocalNotificationsPlugin.cancelAll();
+  }
 }
 
 class _WindowsNotificationManager extends _NotificationManager {
@@ -196,7 +221,7 @@ class _WindowsNotificationManager extends _NotificationManager {
     if (uri == null) {
       return;
     }
-    windowManager.show(inactive: true);
+    showMainWindow();
     onNotificationSelected(uri);
   }
 
@@ -241,6 +266,9 @@ class _WindowsNotificationManager extends _NotificationManager {
   ) async {
     await WinToast.instance().dismiss(tag: messageId, group: conversationId);
   }
+
+  @override
+  Future<void> dismissAll() => WinToast.instance().clear();
 
   @override
   Future<bool?> requestPermission() async => null;
@@ -308,5 +336,8 @@ Future<void> dismissByMessageId(
 ) async =>
     await _notificationManager?.dismissByMessageId(messageId, conversationId);
 
+Future<void> dismissAllNotifications() async =>
+    await _notificationManager?.dismissAll();
+
 Future<bool?> requestNotificationPermission() async =>
-    _notificationManager?.requestPermission();
+    await _notificationManager?.requestPermission();

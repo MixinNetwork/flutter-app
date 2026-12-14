@@ -3,12 +3,12 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../../constants/resources.dart';
@@ -44,7 +44,7 @@ final videoPlayerProvider = ChangeNotifierProvider<VideoPlayerController>((
 });
 
 class _CupertinoVideoPlayerStyle extends InheritedWidget {
-  const _CupertinoVideoPlayerStyle({
+  const new({
     required super.child,
     required this.background,
     required this.foreground,
@@ -80,7 +80,7 @@ final shouldShowVideoControlProvider =
     );
 
 class _VideoControlShowHideNotifier extends StateNotifier<bool> {
-  _VideoControlShowHideNotifier(super.state) {
+  new(super.state) {
     _autoHide();
   }
 
@@ -110,7 +110,7 @@ class _VideoControlShowHideNotifier extends StateNotifier<bool> {
 }
 
 class _VideoPreviewPage extends HookConsumerWidget {
-  const _VideoPreviewPage({
+  const new({
     required this.path,
     required this.message,
     required this.isTranscriptPage,
@@ -130,6 +130,14 @@ class _VideoPreviewPage extends HookConsumerWidget {
     });
 
     useEffect(() => controller.dispose, [controller]);
+
+    // Pause on hidden too: minimizing on macOS reports hidden, not paused.
+    useOnAppLifecycleStateChange((previous, current) {
+      if (current == AppLifecycleState.hidden ||
+          current == AppLifecycleState.paused) {
+        controller.pause();
+      }
+    });
 
     return ProviderScope(
       overrides: [videoPlayerProvider.overrideWith((ref) => controller)],
@@ -165,39 +173,39 @@ class _VideoPreviewPage extends HookConsumerWidget {
 }
 
 class _MuteOrUnMuteIntent extends Intent {
-  const _MuteOrUnMuteIntent();
+  const new();
 }
 
 class _PlayPauseIntent extends Intent {
-  const _PlayPauseIntent();
+  const new();
 }
 
 class _ForwardIntent extends Intent {
-  const _ForwardIntent();
+  const new();
 }
 
 class _CopyIntent extends Intent {
-  const _CopyIntent();
+  const new();
 }
 
 class _BackwardIntent extends Intent {
-  const _BackwardIntent();
+  const new();
 }
 
 class _UpVolumeIntent extends Intent {
-  const _UpVolumeIntent();
+  const new();
 }
 
 class _DownVolumeIntent extends Intent {
-  const _DownVolumeIntent();
+  const new();
 }
 
 class _CloseIntent extends Intent {
-  const _CloseIntent();
+  const new();
 }
 
 class _PlayerShortcuts extends HookConsumerWidget {
-  const _PlayerShortcuts({required this.child, required this.path});
+  const new({required this.child, required this.path});
 
   final Widget child;
   final String path;
@@ -297,7 +305,7 @@ class _PlayerShortcuts extends HookConsumerWidget {
 }
 
 class _Bar extends ConsumerWidget {
-  const _Bar({required this.message, required this.isTranscriptPage});
+  const new({required this.message, required this.isTranscriptPage});
 
   final MessageItem message;
   final bool isTranscriptPage;
@@ -407,7 +415,7 @@ class _Bar extends ConsumerWidget {
 }
 
 class VideoFrame extends ConsumerWidget {
-  const VideoFrame({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -422,7 +430,7 @@ class VideoFrame extends ConsumerWidget {
 }
 
 class _Controls extends ConsumerWidget {
-  const _Controls({required this.message, required this.isTranscriptPage});
+  const new({required this.message, required this.isTranscriptPage});
 
   final MessageItem message;
   final bool isTranscriptPage;
@@ -456,7 +464,7 @@ class _Controls extends ConsumerWidget {
 }
 
 class _OperationBar extends ConsumerWidget {
-  const _OperationBar({required this.message, required this.isTranscriptPage});
+  const new({required this.message, required this.isTranscriptPage});
 
   final MessageItem message;
   final bool isTranscriptPage;
@@ -535,7 +543,7 @@ class _OperationBar extends ConsumerWidget {
 }
 
 class _PlayerVolumeBar extends HookConsumerWidget {
-  const _PlayerVolumeBar();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -591,7 +599,7 @@ class _PlayerVolumeBar extends HookConsumerWidget {
 }
 
 class _PlayerProgressBar extends HookConsumerWidget {
-  const _PlayerProgressBar();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -629,7 +637,7 @@ class _PlayerProgressBar extends HookConsumerWidget {
 }
 
 class _PlayPause extends ConsumerWidget {
-  const _PlayPause();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

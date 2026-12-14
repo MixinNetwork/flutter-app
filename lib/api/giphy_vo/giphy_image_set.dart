@@ -6,8 +6,8 @@ import 'giphy_image.dart';
 part 'giphy_image_set.g.dart';
 
 @JsonSerializable()
-class GiphyImageSet with EquatableMixin {
-  GiphyImageSet({
+class GiphyImageSet with Equatable {
+  new({
     required this.fixedHeight,
     required this.fixedHeightStill,
     required this.fixedHeightDownsampled,
@@ -25,8 +25,7 @@ class GiphyImageSet with EquatableMixin {
     required this.originalStill,
   });
 
-  factory GiphyImageSet.fromJson(Map<String, dynamic> json) =>
-      _$GiphyImageSetFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$GiphyImageSetFromJson(json);
 
   @JsonKey(name: 'fixed_height')
   final GiphyImage fixedHeight;

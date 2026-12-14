@@ -1,8 +1,13 @@
+import 'package:dio/dio.dart';
+import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
+
 import '../db/mixin_database.dart';
+import '../utils/mixin_api_client.dart';
 
 enum MainIsolateEventType {
   reconnectBlaze,
   disconnectBlazeWithTime,
+  requireUpgrade,
   updateSelectedConversation,
   addAckJobs,
   addSessionAckJobs,
@@ -25,8 +30,10 @@ enum WorkerIsolateEventType {
   /// args: ConnectedState
   onBlazeConnectStateChanged,
 
-  /// args: DioException
+  /// args: [WorkerApiError]
   onApiRequestedError,
+
+  onUpgradeRequired,
 
   /// args: [AttachmentRequest]
   requestDownloadAttachment,
@@ -41,7 +48,7 @@ extension WorkerIsolateEventTypeExtension on WorkerIsolateEventType {
 }
 
 class IsolateEvent<T> {
-  const IsolateEvent(this.type, [this.argument]);
+  const new(this.type, [this.argument]);
 
   final T type;
   final dynamic argument;
@@ -52,28 +59,70 @@ typedef MainIsolateEvent = IsolateEvent<MainIsolateEventType>;
 // event from worker isolate to main isolate.
 typedef WorkerIsolateEvent = IsolateEvent<WorkerIsolateEventType>;
 
-abstract class AttachmentRequest {}
+class WorkerApiError {
+  const new({
+    required this.code,
+    this.authorizationHeader,
+    this.serverTime,
+    this.responseTime,
+  });
+
+  final int code;
+  final String? authorizationHeader;
+  final int? serverTime;
+  final DateTime? responseTime;
+
+  static WorkerApiError? fromDioException(DioException e) {
+    final int code;
+    if (e case MixinApiError(:final MixinError error)) {
+      code = error.code;
+    } else if (e.response?.statusCode == authentication) {
+      code = authentication;
+    } else {
+      return null;
+    }
+    final authorizationValue = e.requestOptions.headers['Authorization'];
+    final authorizationHeader = authorizationValue is String
+        ? authorizationValue
+        : authorizationValue is Iterable
+        ? authorizationValue.whereType<String>().firstOrNull
+        : null;
+    final serverTime = int.tryParse(
+      e.response?.headers.value('x-server-time') ?? '',
+    );
+    return WorkerApiError(
+      code: code,
+      authorizationHeader: authorizationHeader,
+      serverTime: serverTime,
+      responseTime:
+          e.response?.extra[kResponseTimeStampKey] as DateTime? ??
+          DateTime.now(),
+    );
+  }
+}
+
+abstract class AttachmentRequest;
 
 class TranscriptAttachmentDownloadRequest extends AttachmentRequest {
-  TranscriptAttachmentDownloadRequest(this.message);
+  new(this.message);
 
   final TranscriptMessage message;
 }
 
 class AttachmentDownloadRequest extends AttachmentRequest {
-  AttachmentDownloadRequest(this.message);
+  new(this.message);
 
   final Message message;
 }
 
 class AttachmentCancelRequest extends AttachmentRequest {
-  AttachmentCancelRequest({required this.messageId});
+  new({required this.messageId});
 
   final String messageId;
 }
 
 class AttachmentDeleteRequest extends AttachmentRequest {
-  AttachmentDeleteRequest({required this.message});
+  new({required this.message});
 
   final Message message;
 }

@@ -4,7 +4,7 @@
 // **************************************************************************
 
 class Resources {
-  const Resources._();
+  const new _();
   static const String assetsCaptchaHtml = 'assets/captcha.html';
 
   static const String assetsFontsIconfontTtf = 'assets/fonts/iconfont.ttf';
@@ -149,6 +149,10 @@ class Resources {
   static const String assetsImagesDisappearingMessageSvg =
       'assets/images/disappearing_message.svg';
 
+  /// {@macro assets_generator.assetsImagesDisappearingMessageIndicatorSvg.preview}
+  static const String assetsImagesDisappearingMessageIndicatorSvg =
+      'assets/images/disappearing_message_indicator.svg';
+
   /// {@macro assets_generator.assetsImagesDownloadSvg.preview}
   static const String assetsImagesDownloadSvg = 'assets/images/download.svg';
 
@@ -238,13 +242,6 @@ class Resources {
   /// {@macro assets_generator.assetsImagesExpandedSvg.preview}
   static const String assetsImagesExpandedSvg = 'assets/images/expanded.svg';
 
-  /// {@macro assets_generator.assetsImagesExpiringSvg.preview}
-  static const String assetsImagesExpiringSvg = 'assets/images/expiring.svg';
-
-  /// {@macro assets_generator.assetsImagesExpiringDarkSvg.preview}
-  static const String assetsImagesExpiringDarkSvg =
-      'assets/images/expiring_dark.svg';
-
   /// {@macro assets_generator.assetsImagesExternalLinkSvg.preview}
   static const String assetsImagesExternalLinkSvg =
       'assets/images/external_link.svg';
@@ -277,6 +274,10 @@ class Resources {
 
   /// {@macro assets_generator.assetsImagesGroupSvg.preview}
   static const String assetsImagesGroupSvg = 'assets/images/group.svg';
+
+  /// {@macro assets_generator.assetsImagesGroupBadgeSvg.preview}
+  static const String assetsImagesGroupBadgeSvg =
+      'assets/images/group_badge.svg';
 
   /// {@macro assets_generator.assetsImagesIcAboutSvg.preview}
   static const String assetsImagesIcAboutSvg = 'assets/images/ic_about.svg';

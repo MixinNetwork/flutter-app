@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 import '../../../utils/extension/extension.dart';
@@ -14,7 +14,7 @@ import '../message_datetime_and_status.dart';
 import '../message_style.dart';
 
 class ContactMessageWidget extends HookConsumerWidget {
-  const ContactMessageWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -59,7 +59,7 @@ class ContactMessageWidget extends HookConsumerWidget {
 }
 
 class ContactItem extends StatelessWidget {
-  const ContactItem({
+  const new({
     required this.avatarUrl,
     required this.userId,
     required this.fullName,

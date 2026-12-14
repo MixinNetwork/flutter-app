@@ -8,7 +8,7 @@ part 'property_dao.g.dart';
 @DriftAccessor(include: {'../moor/dao/property.drift'})
 class PropertyDao extends DatabaseAccessor<MixinDatabase>
     with _$PropertyDaoMixin {
-  PropertyDao(super.attachedDatabase);
+  new(super.attachedDatabase);
 
   Future<String?> getProperty(PropertyGroup group, String key) async {
     final result =

@@ -1,8 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../../constants/resources.dart';
 import '../../../db/database_event_bus.dart';
@@ -23,7 +26,7 @@ import '../desktop_shell_layout.dart';
 import '../notifier/chat_side_notifier.dart';
 
 class ChatBar extends HookConsumerWidget {
-  const ChatBar({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -165,11 +168,7 @@ class ChatBar extends HookConsumerWidget {
 }
 
 class ConversationIDOrCount extends HookConsumerWidget {
-  const ConversationIDOrCount({
-    required this.conversationState,
-    super.key,
-    this.fontSize = 14,
-  });
+  const new({required this.conversationState, super.key, this.fontSize = 14});
 
   final double fontSize;
   final ConversationState? conversationState;
@@ -222,11 +221,7 @@ class ConversationIDOrCount extends HookConsumerWidget {
 }
 
 class ConversationName extends StatelessWidget {
-  const ConversationName({
-    required this.conversationState,
-    super.key,
-    this.fontSize = 16,
-  });
+  const new({required this.conversationState, super.key, this.fontSize = 16});
 
   final double fontSize;
   final ConversationState conversationState;
@@ -250,21 +245,29 @@ class ConversationName extends StatelessWidget {
           ),
         ),
       ),
+      if ((conversationState.conversation?.expireIn ?? 0) > 0)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: SvgPicture.asset(
+            Resources.assetsImagesDisappearingMessageIndicatorSvg,
+            renderingStrategy: RenderingStrategy.raster,
+            colorFilter: ColorFilter.mode(context.theme.icon, BlendMode.srcIn),
+            width: 14,
+            height: 14,
+          ),
+        ),
       BadgesWidget(
         verified: conversationState.isVerified,
         isBot: conversationState.isBot,
         membership: conversationState.membership,
+        isGroup: conversationState.isGroup ?? false,
       ),
     ],
   );
 }
 
 class ConversationAvatar extends StatelessWidget {
-  const ConversationAvatar({
-    required this.conversationState,
-    super.key,
-    this.size = 36,
-  });
+  const new({required this.conversationState, super.key, this.size = 36});
 
   final double size;
   final ConversationState? conversationState;
@@ -297,7 +300,7 @@ class ConversationAvatar extends StatelessWidget {
 }
 
 class _BotIcon extends HookConsumerWidget {
-  const _BotIcon({required this.conversation});
+  const new({required this.conversation});
 
   final ConversationState conversation;
 

@@ -1,10 +1,12 @@
 import 'dart:convert';
 
 import 'package:auto_size_text/auto_size_text.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hexagon/hexagon.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../../../../constants/resources.dart';
 import '../../../../../db/vo/inscription.dart';
@@ -15,11 +17,7 @@ import '../../../../mixin_image.dart';
 import 'inscription_message.dart';
 
 class InscriptionContent extends HookWidget {
-  const InscriptionContent({
-    required this.inscription,
-    required this.mode,
-    super.key,
-  });
+  const new({required this.inscription, required this.mode, super.key});
 
   final Inscription? inscription;
   final InscriptionContentMode mode;
@@ -28,6 +26,7 @@ class InscriptionContent extends HookWidget {
   Widget build(BuildContext context) {
     final defaultInscriptionImage = SvgPicture.asset(
       Resources.assetsImagesInscriptionPlaceholderSvg,
+      renderingStrategy: RenderingStrategy.raster,
     );
 
     return AspectRatio(
@@ -65,7 +64,7 @@ String inscriptionDisplayContent(String content) => content.replaceAll(
 );
 
 class _TextInscriptionContent extends HookWidget {
-  const _TextInscriptionContent({
+  const new({
     required this.contentUrl,
     required this.iconUrl,
     required this.mode,
@@ -79,6 +78,7 @@ class _TextInscriptionContent extends HookWidget {
   Widget build(BuildContext context) {
     final defaultCollectionImage = SvgPicture.asset(
       Resources.assetsImagesCollectionPlaceholderSvg,
+      renderingStrategy: RenderingStrategy.raster,
     );
 
     final client = useMemoized(
@@ -162,7 +162,7 @@ class _TextInscriptionContent extends HookWidget {
 }
 
 class _MinLinesWrapper extends HookWidget {
-  const _MinLinesWrapper({
+  const new({
     required this.text,
     required this.style,
     required this.child,

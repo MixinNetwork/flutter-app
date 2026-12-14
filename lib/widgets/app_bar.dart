@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../utils/extension/extension.dart';
 import 'buttons.dart';
 import 'window/move_window.dart';
 
 class MixinAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const MixinAppBar({
+  const new({
     super.key,
     this.title,
     this.actions = const [],
@@ -47,6 +47,9 @@ class MixinAppBar extends StatelessWidget implements PreferredSizeWidget {
           const SizedBox(width: 8),
         ],
         elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.transparent,
         centerTitle: true,
         backgroundColor: backgroundColor ?? context.theme.primary,
         leading: MoveWindowBarrier(

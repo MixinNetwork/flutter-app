@@ -14,6 +14,8 @@ import '../../../db/mixin_database.dart';
 import '../../../enum/message_category.dart';
 import '../../../utils/app_lifecycle.dart';
 import '../../../utils/extension/extension.dart';
+import '../../../widgets/high_light_text.dart' show prepareLinkRanges;
+import '../../../widgets/markdown.dart' show preparePosts;
 import '../../provider/conversation_provider.dart';
 import '../../provider/mention_cache_provider.dart';
 import '../chat/chat_jump_trace.dart';
@@ -31,7 +33,7 @@ enum MessageWindowJumpSource {
 }
 
 sealed class MessageWindowAnchor extends Equatable {
-  const MessageWindowAnchor();
+  const new();
 
   String? get centerMessageId => null;
 
@@ -39,7 +41,7 @@ sealed class MessageWindowAnchor extends Equatable {
 }
 
 final class LatestMessageWindowAnchor extends MessageWindowAnchor {
-  const LatestMessageWindowAnchor();
+  const new();
 
   @override
   String get debugName => 'latest';
@@ -49,7 +51,7 @@ final class LatestMessageWindowAnchor extends MessageWindowAnchor {
 }
 
 final class UnreadMessageWindowAnchor extends MessageWindowAnchor {
-  const UnreadMessageWindowAnchor({required this.lastReadMessageId});
+  const new({required this.lastReadMessageId});
 
   final String lastReadMessageId;
 
@@ -64,10 +66,7 @@ final class UnreadMessageWindowAnchor extends MessageWindowAnchor {
 }
 
 final class AroundMessageWindowAnchor extends MessageWindowAnchor {
-  const AroundMessageWindowAnchor({
-    required this.messageId,
-    required this.source,
-  });
+  const new({required this.messageId, required this.source});
 
   final String messageId;
   final MessageWindowJumpSource source;
@@ -83,10 +82,7 @@ final class AroundMessageWindowAnchor extends MessageWindowAnchor {
 }
 
 final class RestoreMessageWindowAnchor extends MessageWindowAnchor {
-  const RestoreMessageWindowAnchor({
-    required this.messageId,
-    required this.offset,
-  });
+  const new({required this.messageId, required this.offset});
 
   final String messageId;
   final double offset;
@@ -112,7 +108,7 @@ String? resolveMessageWindowLastReadMessageId({
 }
 
 class MessageState extends Equatable {
-  MessageState({
+  new({
     this.top = const [],
     this.center,
     this.bottom = const [],
@@ -167,11 +163,7 @@ class MessageState extends Equatable {
 
   bool get isEmpty => top.isEmpty && center == null && bottom.isEmpty;
 
-  List<MessageItem> get list => [
-    ...top,
-    ?center,
-    ...bottom,
-  ];
+  List<MessageItem> get list => [...top, ?center, ...bottom];
 
   MessageState copyWith({
     String? conversationId,
@@ -194,6 +186,14 @@ class MessageState extends Equatable {
     refreshKey: refreshKey ?? this.refreshKey,
     anchor: anchor ?? this.anchor,
   );
+
+  // A page load does not see live inserts and deletes while it runs, so the
+  // page goes into the window as it is when the load ends.
+  MessageState addOlder(List<MessageItem> page, {required bool isOldest}) =>
+      copyWith(top: [...page, ...top], isOldest: isOldest);
+
+  MessageState addNewer(List<MessageItem> page, {required bool isLatest}) =>
+      copyWith(bottom: [...bottom, ...page], isLatest: isLatest ? true : null);
 
   MessageState removeMessage(String messageId) {
     if (center?.messageId == messageId) {
@@ -225,13 +225,17 @@ class MessageState extends Equatable {
 }
 
 class MessageController extends ValueNotifier<MessageState> {
-  MessageController({
+  new({
     required this.conversationNotifier,
     required this.limit,
     required this.database,
     required this.mentionCache,
     required this.accountServer,
-  }) : super(MessageState()) {
+    @visibleForTesting MessageWindowLoader? messageWindowLoader,
+  }) : _messageWindowLoader =
+           messageWindowLoader ??
+           MessageWindowLoader.fromDao(database.messageDao),
+       super(MessageState()) {
     _init(
       centerMessageId: conversationNotifier.state?.initIndexMessageId,
       lastReadMessageId: conversationNotifier.state?.lastReadMessageId,
@@ -251,10 +255,8 @@ class MessageController extends ValueNotifier<MessageState> {
             )
             .distinct()
             .listen(
-              (event) => _init(
-                centerMessageId: event.$2,
-                lastReadMessageId: event.$3,
-              ),
+              (event) =>
+                  _init(centerMessageId: event.$2, lastReadMessageId: event.$3),
             ),
       )
       ..add(
@@ -288,9 +290,11 @@ class MessageController extends ValueNotifier<MessageState> {
   var _generation = 0;
   var _loadAfterInFlight = false;
   var _loadBeforeInFlight = false;
+  // Live changes by message ID for each page load in flight. Null is a
+  // delete.
+  final _pageChanges = <Map<String, MessageItem?>>[];
   var _disposed = false;
-  late final MessageWindowLoader _messageWindowLoader =
-      MessageWindowLoader.fromDao(messageDao);
+  final MessageWindowLoader _messageWindowLoader;
 
   MessageState get state => value;
 
@@ -312,6 +316,23 @@ class MessageController extends ValueNotifier<MessageState> {
         e('preCacheMention failed: $error');
       }),
     );
+  }
+
+  // Text rows otherwise find their links on the UI thread, which costs
+  // milliseconds for a long Chinese message.
+  Future<void> _prepareLinksSafely(List<MessageItem> messages) async {
+    try {
+      await Future.wait([
+        preparePosts(messages),
+        prepareLinkRanges([
+          for (final message in messages)
+            if (message.type.isText && message.content != null)
+              message.content!,
+        ]),
+      ]);
+    } catch (error) {
+      e('prepare message content failed: $error');
+    }
   }
 
   Future<void> _preCacheMentionSafely(MessageState state) async {
@@ -419,7 +440,10 @@ class MessageController extends ValueNotifier<MessageState> {
       'lastRead=${shortMessageId(nextState.lastReadMessageId)} '
       '${_formatWindow(nextState)}',
     );
-    await _preCacheMentionSafely(nextState);
+    await Future.wait([
+      _preCacheMentionSafely(nextState),
+      _prepareLinksSafely(nextState.list),
+    ]);
     if (!_isCurrent(generation, conversationId)) return;
     _emit(nextState, warmMentionCache: false);
   }
@@ -480,23 +504,76 @@ class MessageController extends ValueNotifier<MessageState> {
     );
   }
 
-  Future<void> _loadAfter(int generation, String conversationId) async {
-    final messageState = await _after(conversationId);
-    if (!_isCurrent(generation, conversationId)) return;
-    _emit(_pretreatment(messageState));
+  Future<void> _loadAfter(int generation, String conversationId) =>
+      _loadPage(generation, conversationId, newer: true);
+
+  Future<void> _loadBefore(int generation, String conversationId) =>
+      _loadPage(generation, conversationId, newer: false);
+
+  Future<void> _loadPage(
+    int generation,
+    String conversationId, {
+    required bool newer,
+  }) async {
+    // The window size can change the limit during the load.
+    final limit = this.limit;
+    final changes = <String, MessageItem?>{};
+    _pageChanges.add(changes);
+    try {
+      final page = await (newer
+          ? _messageWindowLoader.loadAfter
+          : _messageWindowLoader.loadBefore)(state, conversationId, limit);
+      if (!_isCurrent(generation, conversationId)) return;
+      await _prepareLinksSafely(page);
+      if (!_isCurrent(generation, conversationId)) return;
+      final end = page.length < limit;
+      final window = state;
+      // The page and the window were read before the live changes that
+      // arrived during the load, so apply those changes to the page and add
+      // it to the window as it is now.
+      final current = [
+        for (final message in page)
+          if (changes.containsKey(message.messageId))
+            ?changes[message.messageId]
+          else
+            message,
+      ];
+      // A message inserted during the load is in neither the page nor the
+      // window when it falls in the range of the page, or past the end of the
+      // history.
+      final known = {
+        for (final message in page) message.messageId,
+        for (final message in window.list) message.messageId,
+      };
+      final edge = newer ? window.bottomMessage : window.topMessage;
+      final far = end ? null : (newer ? page.lastOrNull : page.firstOrNull);
+      bool inPageRange(DateTime time) => newer
+          ? (edge == null || time.isAfter(edge.createdAt)) &&
+                (far == null || !time.isAfter(far.createdAt))
+          : (edge == null || time.isBefore(edge.createdAt)) &&
+                (far == null || !time.isBefore(far.createdAt));
+      for (final message in changes.values) {
+        if (message == null ||
+            known.contains(message.messageId) ||
+            !inPageRange(message.createdAt)) {
+          continue;
+        }
+        final index = current.indexWhere(
+          (other) => other.createdAt.isAfter(message.createdAt),
+        );
+        current.insert(index < 0 ? current.length : index, message);
+      }
+      _emit(
+        _pretreatment(
+          newer
+              ? window.addNewer(current, isLatest: end)
+              : window.addOlder(current, isOldest: end),
+        ),
+      );
+    } finally {
+      _pageChanges.remove(changes);
+    }
   }
-
-  Future<void> _loadBefore(int generation, String conversationId) async {
-    final messageState = await _before(conversationId);
-    if (!_isCurrent(generation, conversationId)) return;
-    _emit(_pretreatment(messageState));
-  }
-
-  Future<MessageState> _before(String conversationId) =>
-      _messageWindowLoader.loadBefore(state, conversationId, limit);
-
-  Future<MessageState> _after(String conversationId) =>
-      _messageWindowLoader.loadAfter(state, conversationId, limit);
 
   Future<MessageState> _resetMessageList(
     String conversationId,
@@ -592,7 +669,7 @@ class MessageController extends ValueNotifier<MessageState> {
             ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
         } else {
           top = [item, ...top]
-            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
         }
       } else {
         if (currentUserSent && item.status == MessageStatus.sending) {
@@ -602,17 +679,20 @@ class MessageController extends ValueNotifier<MessageState> {
       }
     }
 
-    return state.copyWith(
-      top: top,
-      center: center,
-      bottom: bottom,
-    );
+    return state.copyWith(top: top, center: center, bottom: bottom);
   }
 
   void _insertOrReplaceCurrentConversation(List<MessageItem> list) {
     final conversationId = conversationNotifier.state?.conversationId;
     if (conversationId == null || state.conversationId != conversationId) {
       return;
+    }
+    for (final changes in _pageChanges) {
+      for (final item in list) {
+        if (item.conversationId == conversationId) {
+          changes[item.messageId] = item;
+        }
+      }
     }
 
     traceChatScroll(
@@ -636,14 +716,15 @@ class MessageController extends ValueNotifier<MessageState> {
     if (conversationId == null || state.conversationId != conversationId) {
       return;
     }
+    for (final changes in _pageChanges) {
+      changes[messageId] = null;
+    }
 
     _emit(_pretreatment(state.removeMessage(messageId)));
   }
 
   void loadAroundMessage(String messageId) {
-    traceChatJump(
-      'message loadAround target=${shortMessageId(messageId)}',
-    );
+    traceChatJump('message loadAround target=${shortMessageId(messageId)}');
     _init(
       centerMessageId: messageId,
       lastReadMessageId: state.lastReadMessageId,
@@ -669,10 +750,11 @@ class MessageController extends ValueNotifier<MessageState> {
     List<MessageItem>? top;
     // check secretMessage
     if (messageState.isOldest && conversationNotifier.state?.isBot == false) {
-      if (messageState.top.firstOrNull?.type == MessageCategory.secret) {
-        messageState.top.remove(messageState.top.first);
-      }
-
+      // A new list: the old one can belong to the state that is shown.
+      final messages = [
+        for (final message in messageState.top)
+          if (message.type != MessageCategory.secret) message,
+      ];
       top = [
         MessageItem(
           sharedUserIdentityNumber: '',
@@ -683,12 +765,17 @@ class MessageController extends ValueNotifier<MessageState> {
           participantUserId: '',
           userId: '',
           type: MessageCategory.secret,
-          createdAt: messageState.topMessage?.createdAt ?? DateTime.now(),
+          createdAt:
+              (messages.firstOrNull ??
+                      messageState.center ??
+                      messageState.bottom.firstOrNull)
+                  ?.createdAt ??
+              DateTime.now(),
           pinned: false,
           isVerified: false,
           sharedUserIsVerified: false,
         ),
-        ...messageState.top,
+        ...messages,
       ];
     }
     final _messageState = messageState.copyWith(top: top);

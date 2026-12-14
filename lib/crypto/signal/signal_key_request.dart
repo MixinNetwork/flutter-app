@@ -10,10 +10,10 @@ import '../../blaze/vo/signed_pre_key.dart';
 part 'signal_key_request.g.dart';
 
 @JsonSerializable()
-class SignalKeyRequest with EquatableMixin {
-  SignalKeyRequest(this.identityKey, this.signedPreKey, this.oneTimePreKeys);
+class SignalKeyRequest with Equatable {
+  new(this.identityKey, this.signedPreKey, this.oneTimePreKeys);
 
-  factory SignalKeyRequest.from(
+  factory from(
     IdentityKey ik,
     SignedPreKeyRecord spk, {
     List<PreKeyRecord>? preKeyRecords,
@@ -36,7 +36,7 @@ class SignalKeyRequest with EquatableMixin {
     return SignalKeyRequest(identityKey, signedPreKey, oneTimePreKeys);
   }
 
-  factory SignalKeyRequest.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$SignalKeyRequestFromJson(json);
 
   @JsonKey(name: 'identity_key')

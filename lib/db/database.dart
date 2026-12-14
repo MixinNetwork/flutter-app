@@ -37,7 +37,7 @@ import 'fts_database.dart';
 import 'mixin_database.dart';
 
 class Database {
-  Database(this.mixinDatabase, this.ftsDatabase) {
+  new(this.mixinDatabase, this.ftsDatabase) {
     settingProperties = SettingPropertyStorage(mixinDatabase.propertyDao);
   }
 
@@ -120,6 +120,35 @@ class Database {
   Future<T> transaction<T>(Future<T> Function() action) =>
       mixinDatabase.transaction<T>(action);
 
+  Future<void> recallMessage(
+    String conversationId,
+    String messageId, {
+    required String actorUserId,
+    required String currentUserId,
+  }) async {
+    await ftsDatabase.deleteByMessageId(messageId);
+    await messageMentionDao.deleteMessageMention(
+      MessageMention(messageId: messageId, conversationId: conversationId),
+    );
+    await messageDao.recallMessage(
+      conversationId,
+      messageId,
+      actorUserId: actorUserId,
+      currentUserId: currentUserId,
+    );
+    final quoteMessage = await messageDao.findMessageItemById(
+      conversationId,
+      messageId,
+    );
+    if (quoteMessage != null) {
+      await messageDao.updateQuoteContentByQuoteId(
+        conversationId,
+        messageId,
+        quoteMessage.toJson(),
+      );
+    }
+  }
+
   /// [conversationIds] empty to search all conversations.
   Future<List<SearchMessageDetailItem>> fuzzySearchMessage({
     required String query,
@@ -173,7 +202,7 @@ class Database {
     switch (category.type) {
       case SlideCategoryType.chats:
         if (!unseenConversationOnly) {
-          return fuzzySearchMessage(
+          return await fuzzySearchMessage(
             query: keyword,
             limit: limit,
             anchorMessageId: anchorMessageId,
@@ -184,9 +213,9 @@ class Database {
           i(
             'fuzzySearchMessageByCategory $category $unseenConversationOnly no conversationIds',
           );
-          return Future.value(const []);
+          return const [];
         }
-        return fuzzySearchMessage(
+        return await fuzzySearchMessage(
           query: keyword,
           limit: limit,
           anchorMessageId: anchorMessageId,
@@ -201,9 +230,9 @@ class Database {
           i(
             'fuzzySearchMessageByCategory $category $unseenConversationOnly no conversationIds',
           );
-          return Future.value(const []);
+          return const [];
         }
-        return fuzzySearchMessage(
+        return await fuzzySearchMessage(
           query: keyword,
           limit: limit,
           anchorMessageId: anchorMessageId,
@@ -219,9 +248,9 @@ class Database {
           i(
             'fuzzySearchMessageByCategory $category $unseenConversationOnly no conversationIds',
           );
-          return Future.value(const []);
+          return const [];
         }
-        return fuzzySearchMessage(
+        return await fuzzySearchMessage(
           query: keyword,
           limit: limit,
           anchorMessageId: anchorMessageId,
@@ -229,7 +258,7 @@ class Database {
         );
       case SlideCategoryType.setting:
         assert(false, 'should not search setting');
-        return Future.value(const []);
+        return const [];
     }
   }
 }

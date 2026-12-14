@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../utils/extension/extension.dart';
 
@@ -8,7 +8,7 @@ extension MessageStyleExt on BuildContext {
 }
 
 class MessageStyle {
-  const MessageStyle({
+  const new({
     required this.primaryFontSize,
     required this.secondaryFontSize,
     required this.tertiaryFontSize,

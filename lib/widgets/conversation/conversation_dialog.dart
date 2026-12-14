@@ -1,7 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart' hide User;
 
 import '../../db/mixin_database.dart';
@@ -12,6 +12,7 @@ import '../buttons.dart';
 import '../dialog.dart';
 import '../high_light_text.dart';
 import '../toast.dart';
+import 'badges_widget.dart';
 
 Future<void> showConversationDialog(
   BuildContext context,
@@ -57,7 +58,7 @@ Future<void> showConversationDialog(
 }
 
 class _ConversationDialog extends StatelessWidget {
-  const _ConversationDialog({
+  const new({
     required this.conversationResponse,
     required this.users,
     required this.code,
@@ -97,7 +98,7 @@ class _ConversationDialog extends StatelessWidget {
 }
 
 class _ConversationInfo extends HookConsumerWidget {
-  const _ConversationInfo({
+  const new({
     required this.conversationResponse,
     required this.users,
     required this.code,
@@ -118,10 +119,27 @@ class _ConversationInfo extends HookConsumerWidget {
         ),
       ),
       const SizedBox(height: 8),
-      CustomSelectableText(
-        conversationResponse.name,
-        style: TextStyle(color: context.theme.text, fontSize: 16, height: 1),
-        textAlign: TextAlign.center,
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: CustomSelectableText(
+              conversationResponse.name,
+              style: TextStyle(
+                color: context.theme.text,
+                fontSize: 16,
+                height: 1,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const BadgesWidget(
+            verified: false,
+            isBot: false,
+            membership: null,
+            isGroup: true,
+          ),
+        ],
       ),
       const SizedBox(height: 4),
       CustomSelectableText(

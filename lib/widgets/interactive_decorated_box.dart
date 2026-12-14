@@ -1,11 +1,11 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum InteractiveStatus { interactive, hovering, tapDowning }
 
 class InteractiveBuilder extends StatefulWidget {
-  const InteractiveBuilder({
+  const new({
     required this.builder,
     super.key,
     this.child,
@@ -70,9 +70,12 @@ class _InteractiveBuilderState extends State<InteractiveBuilder> {
       },
       cursor: widget.cursor,
       onHover: (event) {
-        setState(() {
-          hovering = true;
-        });
+        // Hover events arrive on every pointer move; rebuild only on a change.
+        if (!hovering) {
+          setState(() {
+            hovering = true;
+          });
+        }
         widget.onHover?.call(event);
       },
       onExit: (event) {
@@ -106,10 +109,10 @@ class _InteractiveBuilderState extends State<InteractiveBuilder> {
 }
 
 class InteractiveDecoratedBox extends StatelessWidget {
-  const InteractiveDecoratedBox({
+  const new({
     required this.child,
     super.key,
-    Decoration? decoration,
+    this._decoration,
     this.hoveringDecoration,
     this.tapDowningDecoration,
     this.inDuration = const Duration(milliseconds: 120),
@@ -124,9 +127,9 @@ class InteractiveDecoratedBox extends StatelessWidget {
     this.onHover,
     this.cursor = MouseCursor.defer,
     this.behavior = HitTestBehavior.opaque,
-  }) : _decoration = decoration;
+  });
 
-  InteractiveDecoratedBox.color({
+  new color({
     required this.child,
     super.key,
     BoxDecoration? decoration,
@@ -184,42 +187,50 @@ class InteractiveDecoratedBox extends StatelessWidget {
     onHover: onHover,
     cursor: cursor,
     behavior: behavior,
-    builder:
-        (
-          context,
-          status,
-          lastStatus,
-          child,
-        ) => TweenAnimationBuilder<Decoration>(
-          tween: DecorationTween(
-            end:
-                {
-                  InteractiveStatus.interactive:
-                      _decoration ?? const BoxDecoration(),
-                  InteractiveStatus.hovering:
-                      hoveringDecoration ?? tapDowningDecoration ?? _decoration,
-                  InteractiveStatus.tapDowning:
-                      tapDowningDecoration ?? hoveringDecoration ?? _decoration,
-                }[status] ??
-                const BoxDecoration(),
+    builder: (context, status, lastStatus, child) =>
+        hoveringDecoration == null && tapDowningDecoration == null
+        // Without a state decoration nothing animates, so skip the
+        // animation controller that each TweenAnimationBuilder creates. An
+        // empty decoration still takes hits, for a child under IgnorePointer
+        // with HitTestBehavior.deferToChild.
+        ? DecoratedBox(
+            decoration: _decoration ?? const BoxDecoration(),
+            child: child,
+          )
+        : TweenAnimationBuilder<Decoration>(
+            tween: DecorationTween(
+              end:
+                  {
+                    InteractiveStatus.interactive:
+                        _decoration ?? const BoxDecoration(),
+                    InteractiveStatus.hovering:
+                        hoveringDecoration ??
+                        tapDowningDecoration ??
+                        _decoration,
+                    InteractiveStatus.tapDowning:
+                        tapDowningDecoration ??
+                        hoveringDecoration ??
+                        _decoration,
+                  }[status] ??
+                  const BoxDecoration(),
+            ),
+            duration:
+                (lastStatus == InteractiveStatus.interactive &&
+                        status != InteractiveStatus.interactive
+                    ? inDuration
+                    : outDuration) ??
+                Duration.zero,
+            curve: Curves.decelerate,
+            builder: (context, value, child) =>
+                DecoratedBox(decoration: value, child: child),
+            child: child,
           ),
-          duration:
-              (lastStatus == InteractiveStatus.interactive &&
-                      status != InteractiveStatus.interactive
-                  ? inDuration
-                  : outDuration) ??
-              Duration.zero,
-          curve: Curves.decelerate,
-          builder: (context, value, child) =>
-              DecoratedBox(decoration: value, child: child),
-          child: child,
-        ),
     child: child,
   );
 }
 
 class MouseRegionIgnoreTouch extends StatelessWidget {
-  const MouseRegionIgnoreTouch({
+  const new({
     super.key,
     this.onEnter,
     this.onExit,

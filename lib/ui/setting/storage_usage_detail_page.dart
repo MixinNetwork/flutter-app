@@ -1,9 +1,10 @@
 import 'dart:io';
 
 import 'package:filesize/filesize.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../utils/extension/extension.dart';
 import '../../utils/file.dart';
 import '../../utils/hook.dart';
@@ -15,11 +16,7 @@ import '../../widgets/radio.dart';
 import '../../widgets/toast.dart';
 
 class StorageUsageDetailPage extends HookConsumerWidget {
-  const StorageUsageDetailPage({
-    required this.name,
-    required this.conversationId,
-    super.key,
-  });
+  const new({required this.name, required this.conversationId, super.key});
 
   final String name;
   final String conversationId;
@@ -27,9 +24,8 @@ class StorageUsageDetailPage extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final watchEvent = useMemoizedStream(
-      () => File(
-        context.accountServer.getMediaFilePath(),
-      ).watch(recursive: true),
+      () =>
+          File(context.accountServer.getMediaFilePath()).watch(recursive: true),
     ).data;
 
     final photosSize = useMemoizedFuture(

@@ -1,13 +1,14 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_portal/flutter_portal.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:mixin_logger/mixin_logger.dart';
 import 'package:provider/provider.dart' as provider;
 
 import '../../account/account_key_value.dart';
+import '../../account/account_server.dart';
 import '../../crypto/signal/signal_database.dart';
 import '../../utils/extension/extension.dart';
 import '../../utils/hive_key_values.dart';
@@ -25,17 +26,23 @@ import 'landing_qrcode.dart';
 enum LandingMode { qrcode, mobile }
 
 class LandingPage extends HookConsumerWidget {
-  const LandingPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final accountServerHasError = ref.watch(
       accountServerProvider.select((value) => value.hasError),
     );
+    final opener = ref.watch(accountServerProvider.notifier);
+    final server = opener.startingServer;
+    final startup = useMemoizedStream(
+      () => server?.startupState ?? const Stream<AccountStartupState>.empty(),
+      initialData: server?.startupState.value,
+      keys: [server],
+      preserveState: false,
+    ).data;
 
-    final modeNotifier = useMemoized(
-      () => ValueNotifier(LandingMode.qrcode),
-    );
+    final modeNotifier = useMemoized(() => ValueNotifier(LandingMode.qrcode));
     useEffect(() => modeNotifier.dispose, [modeNotifier]);
     final mode = useValueListenable(modeNotifier);
 
@@ -48,6 +55,13 @@ class LandingPage extends HookConsumerWidget {
     }
     if (accountServerHasError) {
       child = const _LoginFailed();
+    } else if (startup == AccountStartupState.retryRequired) {
+      child = Center(
+        child: MixinButton(
+          onTap: opener.retryInitialization,
+          child: Text(context.l10n.retry),
+        ),
+      );
     }
     return provider.ChangeNotifierProvider<ValueNotifier<LandingMode>>.value(
       value: modeNotifier,
@@ -57,7 +71,7 @@ class LandingPage extends HookConsumerWidget {
 }
 
 class _LoginFailed extends HookConsumerWidget {
-  const _LoginFailed();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -167,7 +181,7 @@ class _LoginFailed extends HookConsumerWidget {
 }
 
 class LandingScaffold extends HookConsumerWidget {
-  const LandingScaffold({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 
@@ -204,7 +218,7 @@ class LandingScaffold extends HookConsumerWidget {
 }
 
 class VersionInfoWidget extends HookWidget {
-  const VersionInfoWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -221,7 +235,7 @@ class VersionInfoWidget extends HookWidget {
 }
 
 class LandingModeSwitchButton extends HookConsumerWidget {
-  const LandingModeSwitchButton({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

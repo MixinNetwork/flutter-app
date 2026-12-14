@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../utils/extension/extension.dart';
 import '../../../widgets/conversation/mute_dialog.dart';
@@ -14,7 +14,7 @@ import '../conversation_info_destination.dart';
 import '../notifier/chat_side_notifier.dart';
 
 class ChatMenuHandler extends HookConsumerWidget {
-  const ChatMenuHandler({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 
@@ -36,7 +36,7 @@ class ChatMenuHandler extends HookConsumerWidget {
 }
 
 class _ConversationHandle extends ConversationMenuHandle {
-  _ConversationHandle(this.context, this.conversationId);
+  new(this.context, this.conversationId);
 
   final BuildContext context;
   final String conversationId;

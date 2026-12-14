@@ -1,15 +1,16 @@
 import 'dart:io';
 
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../utils/extension/extension.dart';
+import '../../../utils/system/main_window.dart';
 import '../../../widgets/dash_path_border.dart';
 import 'files_preview.dart';
 
 class ChatDropOverlay extends HookWidget {
-  const ChatDropOverlay({required this.child, required this.enable, super.key});
+  const new({required this.child, required this.enable, super.key});
 
   final Widget child;
   final bool enable;
@@ -27,6 +28,7 @@ class ChatDropOverlay extends HookWidget {
           return file.existsSync();
         }).toList();
         if (files.isEmpty) return;
+        showMainWindow();
 
         dialogEnabled.value = false;
         await showFilesPreviewDialog(
@@ -44,7 +46,7 @@ class ChatDropOverlay extends HookWidget {
 }
 
 class _ChatDragIndicator extends StatelessWidget {
-  const _ChatDragIndicator();
+  const new();
 
   @override
   Widget build(BuildContext context) => DecoratedBox(

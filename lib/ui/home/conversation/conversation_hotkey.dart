@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../utils/extension/extension.dart';
 import '../../../utils/platform.dart';
@@ -11,12 +11,12 @@ import '../notifier/conversation_list_controller.dart';
 import 'conversation_focus.dart';
 
 class ConversationHotKey extends StatelessWidget {
-  const ConversationHotKey({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => FocusableActionDetector(
+  Widget build(BuildContext context) => Shortcuts(
     shortcuts: {
       SingleActivator(
         LogicalKeyboardKey.arrowDown,
@@ -29,24 +29,46 @@ class ConversationHotKey extends StatelessWidget {
         control: !kPlatformIsDarwin,
       ): const PreviousConversationIntent(),
     },
-    actions: {
-      NextConversationIntent: CallbackAction<NextConversationIntent>(
-        onInvoke: (_) => _navigationConversation(context, forward: true),
-      ),
-      PreviousConversationIntent: CallbackAction<PreviousConversationIntent>(
-        onInvoke: (_) => _navigationConversation(context, forward: false),
-      ),
-    },
-    child: child,
+    child: Actions(
+      actions: {
+        NextConversationIntent:
+            _ConversationNavigationAction<NextConversationIntent>(
+              onInvoke: (_) => _navigationConversation(context, forward: true),
+            ),
+        PreviousConversationIntent:
+            _ConversationNavigationAction<PreviousConversationIntent>(
+              onInvoke: (_) => _navigationConversation(context, forward: false),
+            ),
+      },
+      child: child,
+    ),
   );
 }
 
+// The shortcut tree stays the same when focus moves: a structure change
+// re-parents the whole home page, and that rebuilds every widget in it.
+class _ConversationNavigationAction<T extends Intent>
+    extends CallbackAction<T> {
+  new({required super.onInvoke});
+
+  // A disabled action leaves the key to a focused multiline text field.
+  @override
+  bool isEnabled(T intent) => !_isMultilineEditableTextFocused();
+}
+
+bool _isMultilineEditableTextFocused() {
+  final context = FocusManager.instance.primaryFocus?.context;
+  final editableText = context?.findAncestorWidgetOfExactType<EditableText>();
+  final maxLines = editableText?.maxLines;
+  return editableText != null && (maxLines == null || maxLines > 1);
+}
+
 class NextConversationIntent extends Intent {
-  const NextConversationIntent();
+  const new();
 }
 
 class PreviousConversationIntent extends Intent {
-  const PreviousConversationIntent();
+  const new();
 }
 
 void _navigationConversation(BuildContext context, {required bool forward}) {
@@ -82,12 +104,10 @@ void _navigationConversation(BuildContext context, {required bool forward}) {
 
     nextConversationId = unseenConversations[nextIndex].conversationId;
   } else {
-    var currentConversationIndex = -1;
-    conversationListController.state.map.forEach((key, value) {
-      if (value.conversationId == currentConversationId) {
-        currentConversationIndex = key;
-      }
-    });
+    final conversations = conversationListController.state.items;
+    final currentConversationIndex = conversations.indexWhere(
+      (conversation) => conversation.conversationId == currentConversationId,
+    );
 
     if (currentConversationIndex == -1) return;
 
@@ -95,9 +115,11 @@ void _navigationConversation(BuildContext context, {required bool forward}) {
         ? currentConversationIndex + 1
         : currentConversationIndex - 1;
 
-    final nextConversation =
-        conversationListController.state.map[nextConversationIndex];
-    if (nextConversation == null) return;
+    if (nextConversationIndex < 0 ||
+        nextConversationIndex >= conversations.length) {
+      return;
+    }
+    final nextConversation = conversations[nextConversationIndex];
     nextConversationId = nextConversation.conversationId;
   }
 

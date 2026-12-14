@@ -24,7 +24,7 @@ import 'storage/mixin_session_store.dart';
 import 'storage/mixin_signal_protocol_store.dart';
 
 class SignalProtocol {
-  SignalProtocol(this._accountId);
+  new(this._accountId);
 
   static const int defaultDeviceId = 1;
 
@@ -74,7 +74,7 @@ class SignalProtocol {
   Future<SenderKeyDistributionMessageWrapper> getSenderKeyDistribution(
     String groupId,
     String senderId,
-  ) async {
+  ) {
     final senderKeyName = SenderKeyName(
       groupId,
       SignalProtocolAddress(senderId, defaultDeviceId),
@@ -116,7 +116,7 @@ class SignalProtocol {
     Uint8List content,
     String destination,
     int deviceId,
-  ) async {
+  ) {
     final remoteAddress = SignalProtocolAddress(destination, deviceId);
     final sessionCipher = SessionCipher.fromStore(
       mixinSignalProtocolStore,
@@ -203,7 +203,7 @@ class SignalProtocol {
   Future<bool> containsSession(
     String recipientId, {
     int deviceId = defaultDeviceId,
-  }) async {
+  }) {
     final signalProtocolAddress = SignalProtocolAddress(recipientId, deviceId);
     return mixinSignalProtocolStore.containsSession(signalProtocolAddress);
   }
@@ -326,7 +326,7 @@ class SignalProtocol {
     SignalProtocolAddress address,
     Uint8List cipherText,
     DecryptionCallback callback,
-  ) async {
+  ) {
     final senderKeyName = SenderKeyName(groupId, address);
     final groupCipher = GroupCipher(senderKeyStore, senderKeyName);
     return groupCipher.decryptWithCallback(cipherText, callback);
@@ -387,7 +387,7 @@ class SignalProtocol {
 }
 
 class ComposeMessageData {
-  ComposeMessageData(this.keyType, this.cipher, {this.resendMessageId});
+  new(this.keyType, this.cipher, {this.resendMessageId});
 
   final int keyType;
   final Uint8List cipher;

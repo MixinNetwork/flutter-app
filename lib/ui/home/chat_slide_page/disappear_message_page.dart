@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../../constants/constants.dart';
 import '../../../constants/resources.dart';
@@ -20,7 +22,7 @@ import '../../../widgets/toast.dart';
 import '../../provider/conversation_provider.dart';
 
 class DisappearMessagePage extends StatelessWidget {
-  const DisappearMessagePage(this.conversationState, {super.key});
+  const new(this.conversationState, {super.key});
 
   final ConversationState conversationState;
 
@@ -34,6 +36,7 @@ class DisappearMessagePage extends StatelessWidget {
           const SizedBox(height: 30),
           SvgPicture.asset(
             Resources.assetsImagesDisappearingMessageSvg,
+            renderingStrategy: RenderingStrategy.raster,
             width: 70,
             height: 70,
           ),
@@ -65,7 +68,7 @@ class DisappearMessagePage extends StatelessWidget {
 }
 
 class _Options extends StatelessWidget {
-  const _Options({required this.conversationId, required this.expireDuration});
+  const new({required this.conversationId, required this.expireDuration});
 
   final String conversationId;
   final Duration expireDuration;
@@ -79,6 +82,7 @@ class _Options extends StatelessWidget {
           trailing: expireDuration < const Duration(seconds: 1)
               ? SvgPicture.asset(
                   Resources.assetsImagesCheckedSvg,
+                  renderingStrategy: RenderingStrategy.raster,
                   width: 24,
                   height: 24,
                 )
@@ -136,7 +140,7 @@ class _Options extends StatelessWidget {
 }
 
 class _DurationOptionItem extends StatelessWidget {
-  const _DurationOptionItem({
+  const new({
     required this.duration,
     required this.current,
     required this.label,
@@ -154,6 +158,7 @@ class _DurationOptionItem extends StatelessWidget {
     trailing: duration == current
         ? SvgPicture.asset(
             Resources.assetsImagesCheckedSvg,
+            renderingStrategy: RenderingStrategy.raster,
             width: 24,
             height: 24,
           )
@@ -228,7 +233,7 @@ extension _CustomExpireTimeUnitExtension on _CustomExpireTimeUnit {
 }
 
 class _CustomExpireTimeDialog extends HookConsumerWidget {
-  const _CustomExpireTimeDialog({required this.conversationId});
+  const new({required this.conversationId});
 
   final String conversationId;
 
@@ -259,13 +264,12 @@ class _CustomExpireTimeDialog extends HookConsumerWidget {
                   textAlign: TextAlign.center,
                   maxLength: 2,
                   style: TextStyle(color: context.theme.text, fontSize: 16),
-                  buildCounter:
-                      (
-                        context, {
-                        required currentLength,
-                        required maxLength,
-                        required isFocused,
-                      }) => null,
+                  buildCounter: (
+                    context, {
+                    required currentLength,
+                    required maxLength,
+                    required isFocused,
+                  }) => null,
                   decoration: InputDecoration(
                     fillColor: context.theme.sidebarSelected,
                     filled: true,
@@ -281,9 +285,7 @@ class _CustomExpireTimeDialog extends HookConsumerWidget {
                     contentPadding: const EdgeInsets.symmetric(vertical: 17),
                   ),
                   contextMenuBuilder: (context, state) =>
-                      MixinAdaptiveSelectionToolbar(
-                        editableTextState: state,
-                      ),
+                      MixinAdaptiveSelectionToolbar(editableTextState: state),
                 ),
               ),
               const SizedBox(width: 16),
@@ -341,7 +343,7 @@ class _CustomExpireTimeDialog extends HookConsumerWidget {
 }
 
 class _CustomExpireUnitSelection extends StatelessWidget {
-  const _CustomExpireUnitSelection({required this.unit});
+  const new({required this.unit});
 
   final ValueNotifier<_CustomExpireTimeUnit> unit;
 
@@ -395,10 +397,7 @@ class _CustomExpireUnitSelection extends StatelessWidget {
                 Expanded(
                   child: Text(
                     text,
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: context.theme.text,
-                    ),
+                    style: TextStyle(fontSize: 16, color: context.theme.text),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -406,6 +405,7 @@ class _CustomExpireUnitSelection extends StatelessWidget {
                   quarterTurns: 9,
                   child: SvgPicture.asset(
                     Resources.assetsImagesIcArrowRightSvg,
+                    renderingStrategy: RenderingStrategy.raster,
                     width: 30,
                     height: 30,
                     colorFilter: ColorFilter.mode(

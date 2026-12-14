@@ -1,7 +1,7 @@
 import '../hive_key_values.dart';
 
 class DownloadKeyValue extends HiveKeyValue<String> {
-  DownloadKeyValue._() : super(_hiveName);
+  new _() : super(_hiveName);
 
   static DownloadKeyValue? _instance;
 

@@ -6,6 +6,8 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 import 'package:visibility_detector/visibility_detector.dart';
 
 import '../constants/resources.dart';
@@ -13,7 +15,7 @@ import '../utils/extension/extension.dart';
 import '../utils/hook.dart';
 
 class MessageStatusIcon extends StatelessWidget {
-  const MessageStatusIcon({required this.status, super.key, this.color});
+  const new({required this.status, super.key, this.color});
 
   final MessageStatus? status;
 
@@ -39,13 +41,14 @@ class MessageStatusIcon extends StatelessWidget {
     }
     return SvgPicture.asset(
       icon,
+      renderingStrategy: RenderingStrategy.raster,
       colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
     );
   }
 }
 
 class _VisibilityAwareAnimatedSendingIcon extends HookConsumerWidget {
-  const _VisibilityAwareAnimatedSendingIcon({required this.color});
+  const new({required this.color});
 
   final Color color;
 
@@ -69,7 +72,7 @@ class _VisibilityAwareAnimatedSendingIcon extends HookConsumerWidget {
 }
 
 class _AnimatedMessageSendingIcon extends HookConsumerWidget {
-  const _AnimatedMessageSendingIcon({required this.color, required this.play});
+  const new({required this.color, required this.play});
 
   final Color color;
   final bool play;
@@ -108,11 +111,7 @@ class _AnimatedMessageSendingIcon extends HookConsumerWidget {
 }
 
 class _MessageSendingIconPainter extends CustomPainter {
-  _MessageSendingIconPainter({
-    required this.color,
-    required this.hour,
-    required this.minute,
-  });
+  new({required this.color, required this.hour, required this.minute});
 
   final Color color;
 

@@ -7,7 +7,7 @@ import '../dao/sender_key_dao.dart';
 import '../signal_database.dart';
 
 class MixinSenderKeyStore extends SenderKeyStore {
-  MixinSenderKeyStore(SignalDatabase db) : super() {
+  new(SignalDatabase db) : super() {
     senderKeyDao = SenderKeyDao(db);
   }
 

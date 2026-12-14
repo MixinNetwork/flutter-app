@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:equatable/equatable.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart' hide ChangeNotifierProvider;
+import 'package:material_ui/material_ui.dart';
 import 'package:ogg_opus_player/ogg_opus_player.dart';
 import 'package:provider/provider.dart';
 
@@ -26,11 +26,7 @@ import 'chat_send_outcome.dart';
 part 'voice_recorder_state.dart';
 
 class VoiceRecorderBarOverlayComposition extends HookConsumerWidget {
-  const VoiceRecorderBarOverlayComposition({
-    required this.child,
-    required this.layoutWidth,
-    super.key,
-  });
+  const new({required this.child, required this.layoutWidth, super.key});
 
   final Widget child;
 
@@ -46,14 +42,7 @@ class VoiceRecorderBarOverlayComposition extends HookConsumerWidget {
 
     final overlay = Navigator.of(context).overlay ?? Overlay.of(context);
 
-    final recorderBottomBarEntry = useRef<OverlayEntry?>(null);
-
     useEffect(() {
-      final previousEntry = recorderBottomBarEntry.value;
-      if (previousEntry?.mounted ?? false) {
-        previousEntry?.remove();
-      }
-      recorderBottomBarEntry.value = null;
       if (!isRecorderMode) {
         return null;
       }
@@ -77,19 +66,17 @@ class VoiceRecorderBarOverlayComposition extends HookConsumerWidget {
               ),
             ),
       );
-      recorderBottomBarEntry.value = entry;
       var disposed = false;
+      var inserted = false;
       WidgetsBinding.instance.scheduleFrameCallback((timeStamp) {
         if (disposed) return;
         overlay.insert(entry);
+        inserted = true;
       });
       return () {
         disposed = true;
-        if (entry.mounted) {
+        if (inserted) {
           entry.remove();
-        }
-        if (recorderBottomBarEntry.value == entry) {
-          recorderBottomBarEntry.value = null;
         }
       };
     }, [isRecorderMode, layoutWidth]);
@@ -99,7 +86,7 @@ class VoiceRecorderBarOverlayComposition extends HookConsumerWidget {
 }
 
 class _RecordingInterceptor extends HookConsumerWidget {
-  const _RecordingInterceptor({required this.child});
+  const new({required this.child});
 
   final Widget child;
 
@@ -208,7 +195,7 @@ void _showDiscardRecordingWarningAlertOverlay(
 }
 
 class VoiceRecorderBottomBar extends HookConsumerWidget {
-  const VoiceRecorderBottomBar({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -349,7 +336,7 @@ class VoiceRecorderBottomBar extends HookConsumerWidget {
 }
 
 class _RecordedResultPreviewLayout extends HookConsumerWidget {
-  const _RecordedResultPreviewLayout({required this.result});
+  const new({required this.result});
 
   final RecordedData result;
 
@@ -412,7 +399,7 @@ class _RecordedResultPreviewLayout extends HookConsumerWidget {
 }
 
 class _TickRefreshContainer extends HookConsumerWidget {
-  const _TickRefreshContainer({required this.builder, required this.active});
+  const new({required this.builder, required this.active});
 
   final WidgetBuilder builder;
   final bool active;
@@ -442,7 +429,7 @@ class _TickRefreshContainer extends HookConsumerWidget {
 }
 
 class _RecordingLayout extends StatelessWidget {
-  const _RecordingLayout({required this.startTime});
+  const new({required this.startTime});
 
   final DateTime startTime;
 
@@ -462,7 +449,7 @@ class _RecordingLayout extends StatelessWidget {
 }
 
 class _RecorderDurationText extends StatelessWidget {
-  const _RecorderDurationText({required this.duration});
+  const new({required this.duration});
 
   final Duration duration;
 

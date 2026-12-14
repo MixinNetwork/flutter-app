@@ -8,13 +8,11 @@ import '../../db/mixin_database.dart';
 const kStickerReadModelThrottleDuration = Duration(seconds: 3);
 
 class StickerReadModel {
-  StickerReadModel({
-    required StickerDao stickerDao,
-    required StickerAlbumDao stickerAlbumDao,
+  new({
+    required this._stickerDao,
+    required this._stickerAlbumDao,
     DataBaseEventBus? eventBus,
-  }) : _stickerDao = stickerDao,
-       _stickerAlbumDao = stickerAlbumDao,
-       _eventBus = eventBus ?? DataBaseEventBus.instance;
+  }) : _eventBus = eventBus ?? DataBaseEventBus.instance;
 
   final StickerDao _stickerDao;
   final StickerAlbumDao _stickerAlbumDao;
@@ -24,13 +22,11 @@ class StickerReadModel {
     fetch: () => _stickerAlbumDao.systemAddedAlbums().get(),
   );
 
-  Stream<List<Sticker>> recentUsedStickers() => _watchStickerChanges(
-    fetch: () => _stickerDao.recentUsedStickers().get(),
-  );
+  Stream<List<Sticker>> recentUsedStickers() =>
+      _watchStickerChanges(fetch: () => _stickerDao.recentUsedStickers().get());
 
-  Stream<List<Sticker>> personalStickers() => _watchStickerChanges(
-    fetch: () => _stickerDao.personalStickers().get(),
-  );
+  Stream<List<Sticker>> personalStickers() =>
+      _watchStickerChanges(fetch: () => _stickerDao.personalStickers().get());
 
   Stream<List<Sticker>> albumStickers(String albumId) => _watchStickerChanges(
     albumIds: [albumId],

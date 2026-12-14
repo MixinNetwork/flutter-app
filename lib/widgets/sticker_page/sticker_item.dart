@@ -8,10 +8,12 @@ import 'package:lottie/lottie.dart';
 import '../../app.dart';
 import '../../db/extension/job.dart';
 import '../../utils/app_lifecycle.dart';
+import '../../utils/cache_client.dart';
 import '../../utils/extension/extension.dart';
 import '../../utils/hook.dart';
-import '../cache_lottie.dart';
 import '../mixin_image.dart';
+
+const _cacheLottieFolderName = 'cache_lottie';
 
 void _triggerRefreshJob(BuildContext context, String? stickerId) {
   if (stickerId == null || stickerId.isEmpty) return;
@@ -25,7 +27,7 @@ void _triggerRefreshJob(BuildContext context, String? stickerId) {
 }
 
 class StickerItem extends HookConsumerWidget {
-  const StickerItem({
+  const new({
     required this.assetUrl,
     required this.assetType,
     super.key,
@@ -84,9 +86,12 @@ class StickerItem extends HookConsumerWidget {
 
     final child = isJson
         ? LottieBuilder(
-            lottie: CachedNetworkLottie(
+            lottie: NetworkLottie(
               assetUrl,
-              proxyConfig: context.database.settingProperties.activatedProxy,
+              client: CacheClient(
+                context.database.settingProperties.activatedProxy,
+                _cacheLottieFolderName,
+              ),
             ),
             controller: controller,
             height: height,
@@ -106,7 +111,6 @@ class StickerItem extends HookConsumerWidget {
             height: height,
             width: width,
             fit: BoxFit.contain,
-            normalizeGif: assetType?.toLowerCase() == 'gif',
             errorBuilder: (context, error, stackTrace) {
               _triggerRefreshJob(context, stickerId);
               return errorWidget ?? const SizedBox();
@@ -122,11 +126,7 @@ class StickerItem extends HookConsumerWidget {
 }
 
 class StickerGroupIcon extends StatelessWidget {
-  const StickerGroupIcon({
-    required this.iconUrl,
-    required this.size,
-    super.key,
-  });
+  const new({required this.iconUrl, required this.size, super.key});
 
   final String iconUrl;
   final double size;

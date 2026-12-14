@@ -1,6 +1,7 @@
 import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
 
 const kAuthTokenDelayThreshold = Duration(seconds: 60);
+const kClockSkewThreshold = Duration(minutes: 1);
 
 DateTime? bearerTokenIssuedAt(String? authorizationHeader) {
   final token = _extractBearerToken(authorizationHeader);
@@ -37,6 +38,15 @@ bool isBearerTokenDelayed(
 
   final currentTime = (now ?? DateTime.now()).toUtc();
   return currentTime.difference(issuedAt).abs() > threshold;
+}
+
+/// [serverTime] is the `x-server-time` header, in nanoseconds. Without it
+/// the session cannot be told apart from a clock error, so like the mobile
+/// clients this does not sign out.
+bool isClockSkewed(int? serverTime, {required DateTime now}) {
+  if (serverTime == null) return true;
+  final time = DateTime.fromMicrosecondsSinceEpoch(serverTime ~/ 1000);
+  return time.difference(now).abs() > kClockSkewThreshold;
 }
 
 String? _extractBearerToken(String? authorizationHeader) {

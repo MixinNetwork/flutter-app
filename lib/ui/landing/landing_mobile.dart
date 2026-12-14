@@ -3,11 +3,12 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:ed25519_edwards/ed25519_edwards.dart' as ed;
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:provider/provider.dart' as provider;
@@ -20,9 +21,11 @@ import '../../utils/extension/extension.dart';
 import '../../utils/hook.dart';
 import '../../utils/logger.dart';
 import '../../utils/platform.dart';
+import '../../utils/proxy.dart';
 import '../../utils/system/package_info.dart';
 import '../../widgets/action_button.dart';
 import '../../widgets/dialog.dart';
+import '../../widgets/pin_field.dart';
 import '../../widgets/toast.dart';
 import '../../widgets/user/captcha_web_view_dialog.dart';
 import '../../widgets/user/phone_number_input.dart';
@@ -31,14 +34,51 @@ import '../provider/multi_auth_provider.dart';
 import 'landing.dart';
 
 class LoginWithMobileWidget extends HookConsumerWidget {
-  const LoginWithMobileWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = useMemoized(() => Localizations.localeOf(context));
-    final userAgent = useMemoizedFuture(generateUserAgent, null).data;
-    final deviceId = useMemoizedFuture(getDeviceId, null).data;
+    final retryKey = useState(0);
+    final userAgentSnapshot = useMemoizedFuture(
+      generateUserAgent,
+      null,
+      keys: [retryKey.value],
+    );
+    final deviceIdSnapshot = useMemoizedFuture(
+      getDeviceId,
+      null,
+      keys: [retryKey.value],
+    );
 
+    if (userAgentSnapshot.hasError || deviceIdSnapshot.hasError) {
+      return Column(
+        children: [
+          const Spacer(),
+          Text(
+            context.l10n.unknowError,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: context.theme.red,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 16),
+          MixinButton(
+            onTap: () => retryKey.value++,
+            child: Text(context.l10n.retry),
+          ),
+          const Spacer(),
+          const SizedBox(height: 30),
+          const LandingModeSwitchButton(),
+          const SizedBox(height: 40),
+        ],
+      );
+    }
+
+    final userAgent = userAgentSnapshot.data;
+    final deviceId = deviceIdSnapshot.data;
     if (userAgent == null || deviceId == null) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -51,7 +91,9 @@ class LoginWithMobileWidget extends HookConsumerWidget {
             'Mixin-Device-Id': deviceId,
           },
         ),
-      ),
+        // ignore: avoid_redundant_argument_values
+        httpLogLevel: kReleaseMode ? null : HttpLogLevel.all,
+      )..dio.applyProxy(null),
       [locale, userAgent, deviceId],
     );
     return provider.Provider<Client>.value(
@@ -65,7 +107,7 @@ class LoginWithMobileWidget extends HookConsumerWidget {
 }
 
 class _PhoneNumberInputScene extends StatelessWidget {
-  const _PhoneNumberInputScene();
+  const new();
 
   @override
   Widget build(BuildContext context) => Column(
@@ -137,7 +179,7 @@ class _PhoneNumberInputScene extends StatelessWidget {
 }
 
 class _CodeInputScene extends HookConsumerWidget {
-  const _CodeInputScene({
+  const new({
     required this.phoneNumber,
     required this.initialVerificationResponse,
   });
@@ -148,6 +190,9 @@ class _CodeInputScene extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final codeInputController = useTextEditingController();
+    final pinController = usePinInputController(
+      textController: codeInputController,
+    );
 
     final verification = useRef<VerificationResponse>(
       initialVerificationResponse,
@@ -241,24 +286,20 @@ class _CodeInputScene extends HookConsumerWidget {
           const SizedBox(height: 20),
           SizedBox(
             width: 135,
-            child: PinCodeTextField(
+            child: MaterialPinField(
               autoFocus: true,
               length: 4,
-              autoDisposeControllers: false,
-              controller: codeInputController,
-              appContext: context,
+              pinController: pinController,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              keyboardType: TextInputType.number,
               onCompleted: performLogin,
-              useHapticFeedback: true,
-              pinTheme: PinTheme(
-                activeColor: context.theme.accent,
-                inactiveColor: context.theme.secondaryText,
-                fieldWidth: 15,
+              theme: borderPinTheme(
+                borderColor: context.theme.secondaryText,
+                focusedBorderColor: context.theme.accent,
+                filledBorderColor: context.theme.accent,
                 borderWidth: 2,
+                spacing: 25,
+                textStyle: TextStyle(fontSize: 18, color: context.theme.text),
               ),
-              textStyle: TextStyle(fontSize: 18, color: context.theme.text),
-              onChanged: (value) {},
             ),
           ),
           const SizedBox(height: 0),
@@ -328,8 +369,8 @@ Future<VerificationResponse> _requestVerificationCode({
         assert(result.length == 2, 'Invalid result length');
         final type = result.first as CaptchaType;
         final token = result[1] as String;
-        d('Captcha type: $type, token: $token');
-        return _requestVerificationCode(
+        d('Captcha type: $type');
+        return await _requestVerificationCode(
           phone: phone,
           context: context,
           captcha: (type, token),

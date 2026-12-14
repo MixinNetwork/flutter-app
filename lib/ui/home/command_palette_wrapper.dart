@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../utils/platform.dart';
 import '../../widgets/actions/actions.dart';
 
 class CommandPaletteWrapper extends StatelessWidget {
-  const CommandPaletteWrapper({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 

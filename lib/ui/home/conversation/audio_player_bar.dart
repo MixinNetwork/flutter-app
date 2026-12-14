@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../../constants/resources.dart';
 import '../../../db/dao/conversation_dao.dart';
@@ -17,7 +19,7 @@ import '../../provider/conversation_provider.dart';
 import 'conversation_focus.dart';
 
 class AudioPlayerBar extends HookConsumerWidget {
-  const AudioPlayerBar({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -121,7 +123,7 @@ class AudioPlayerBar extends HookConsumerWidget {
 }
 
 class _PlaybackSpeedButton extends HookConsumerWidget {
-  const _PlaybackSpeedButton();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -151,7 +153,7 @@ class _PlaybackSpeedButton extends HookConsumerWidget {
 }
 
 class _Icon extends StatelessWidget {
-  const _Icon({required this.conversation});
+  const new({required this.conversation});
 
   final ConversationItem? conversation;
 
@@ -166,15 +168,13 @@ class _Icon extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: conversation == null
               ? const SizedBox.square(dimension: 32)
-              : ConversationAvatarWidget(
-                  conversation: conversation,
-                  size: 32,
-                ),
+              : ConversationAvatarWidget(conversation: conversation, size: 32),
         ),
         Align(
           alignment: Alignment.bottomRight,
           child: SvgPicture.asset(
             Resources.assetsImagesAudioSvg,
+            renderingStrategy: RenderingStrategy.raster,
             colorFilter: ColorFilter.mode(context.theme.icon, BlendMode.srcIn),
             width: 16,
             height: 16,
@@ -186,7 +186,7 @@ class _Icon extends StatelessWidget {
 }
 
 class _ProgressBar extends HookConsumerWidget {
-  const _ProgressBar({required this.message});
+  const new({required this.message});
 
   final MessageItem? message;
 

@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../../constants/resources.dart';
 import '../../../db/dao/message_dao.dart';
@@ -21,6 +23,7 @@ import '../../../utils/color_utils.dart';
 import '../../../utils/extension/extension.dart';
 import '../../../utils/hook.dart';
 import '../../../utils/logger.dart';
+import '../../../utils/message_optimize.dart';
 import '../../../utils/sticker_watch.dart';
 import '../../avatar_view/avatar_view.dart';
 import '../../conversation/badges_widget.dart';
@@ -35,7 +38,7 @@ import 'action_card/action_card_data.dart';
 
 // ignore_for_file: avoid_dynamic_calls
 class QuoteMessage extends HookConsumerWidget {
-  const QuoteMessage({
+  const new({
     super.key,
     this.quoteContent,
     this.quoteMessageId,
@@ -84,6 +87,8 @@ class QuoteMessage extends HookConsumerWidget {
       String? sharedUserFullName;
       String? sharedUserAvatarUrl;
       String? sharedUserIdentityNumber;
+      String? participantUserId;
+      String? participantFullName;
       switch (quote) {
         case final quote when quote is QuoteMessageItem:
           type = quote.type;
@@ -99,6 +104,8 @@ class QuoteMessage extends HookConsumerWidget {
           sharedUserFullName = quote.sharedUserFullName;
           sharedUserAvatarUrl = quote.sharedUserAvatarUrl;
           sharedUserIdentityNumber = quote.sharedUserIdentityNumber;
+          participantUserId = quote.participantUserId;
+          participantFullName = quote.participantFullName;
         case final quote when quote is MessageItem:
           type = quote.type;
           userId = quote.userId;
@@ -113,19 +120,18 @@ class QuoteMessage extends HookConsumerWidget {
           sharedUserFullName = quote.sharedUserFullName;
           sharedUserAvatarUrl = quote.sharedUserAvatarUrl;
           sharedUserIdentityNumber = quote.sharedUserIdentityNumber;
+          participantUserId = quote.participantUserId;
+          participantFullName = quote.participantFullName;
       }
 
-      final quoteSticker = useMemoizedStream(
-        () {
-          if (!type.isSticker) return const Stream<Sticker?>.empty();
-          if (stickerId == null || stickerId.isEmpty) {
-            return const Stream<Sticker?>.empty();
-          }
+      final quoteSticker = useMemoizedStream(() {
+        if (!type.isSticker) return const Stream<Sticker?>.empty();
+        if (stickerId == null || stickerId.isEmpty) {
+          return const Stream<Sticker?>.empty();
+        }
 
-          return watchStickerById(context.database, stickerId);
-        },
-        keys: [type, stickerId],
-      ).data;
+        return watchStickerById(context.database, stickerId);
+      }, keys: [type, stickerId]).data;
 
       if (quoteContent != null &&
           (type == null || type.isIllegalMessageCategory)) {
@@ -136,10 +142,32 @@ class QuoteMessage extends HookConsumerWidget {
           description: context.l10n.messageNotSupport,
           icon: SvgPicture.asset(
             Resources.assetsImagesRecallSvg,
+            renderingStrategy: RenderingStrategy.raster,
             colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
           ),
           inputMode: inputMode,
           onTap: () {},
+        );
+      }
+      if (type.isRecall) {
+        return _QuoteMessageBase(
+          messageId: messageId,
+          quoteMessageId: quoteMessageId!,
+          userId: userId,
+          name: userFullName,
+          description: recalledMessageText(
+            participantUserId: participantUserId,
+            participantFullName: participantFullName,
+            senderId: userId,
+            senderFullName: userFullName,
+            isCurrentUser: (actorId) => actorId == context.accountServer.userId,
+          ),
+          icon: SvgPicture.asset(
+            Resources.assetsImagesRecallSvg,
+            renderingStrategy: RenderingStrategy.raster,
+            colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
+          ),
+          inputMode: inputMode,
         );
       }
       if (type.isText) {
@@ -184,6 +212,7 @@ class QuoteMessage extends HookConsumerWidget {
           ),
           icon: SvgPicture.asset(
             Resources.assetsImagesImageSvg,
+            renderingStrategy: RenderingStrategy.raster,
             colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
           ),
           description: context.l10n.image,
@@ -199,6 +228,7 @@ class QuoteMessage extends HookConsumerWidget {
           image: ImageByBlurHashOrBase64(imageData: thumbImage!),
           icon: SvgPicture.asset(
             Resources.assetsImagesVideoSvg,
+            renderingStrategy: RenderingStrategy.raster,
             colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
           ),
           description: context.l10n.video,
@@ -222,6 +252,7 @@ class QuoteMessage extends HookConsumerWidget {
           ),
           icon: SvgPicture.asset(
             Resources.assetsImagesLiveSvg,
+            renderingStrategy: RenderingStrategy.raster,
             colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
           ),
           description: context.l10n.live,
@@ -236,6 +267,7 @@ class QuoteMessage extends HookConsumerWidget {
           name: userFullName,
           icon: SvgPicture.asset(
             Resources.assetsImagesFileSvg,
+            renderingStrategy: RenderingStrategy.raster,
             colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
           ),
           description: mediaName ?? context.l10n.file,
@@ -250,6 +282,7 @@ class QuoteMessage extends HookConsumerWidget {
           name: userFullName,
           icon: SvgPicture.asset(
             Resources.assetsImagesFileSvg,
+            renderingStrategy: RenderingStrategy.raster,
             colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
           ),
           description: context.l10n.transcript,
@@ -264,6 +297,7 @@ class QuoteMessage extends HookConsumerWidget {
           name: userFullName,
           icon: SvgPicture.asset(
             Resources.assetsImagesFileSvg,
+            renderingStrategy: RenderingStrategy.raster,
             colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
           ),
           description: (content ?? '').postOptimizeMarkdown,
@@ -278,6 +312,7 @@ class QuoteMessage extends HookConsumerWidget {
           name: userFullName,
           icon: SvgPicture.asset(
             Resources.assetsImagesLocationSvg,
+            renderingStrategy: RenderingStrategy.raster,
             colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
           ),
           description: context.l10n.location,
@@ -292,6 +327,7 @@ class QuoteMessage extends HookConsumerWidget {
           name: userFullName,
           icon: SvgPicture.asset(
             Resources.assetsImagesAudioSvg,
+            renderingStrategy: RenderingStrategy.raster,
             colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
           ),
           description: context.l10n.audio,
@@ -313,6 +349,7 @@ class QuoteMessage extends HookConsumerWidget {
           ),
           icon: SvgPicture.asset(
             Resources.assetsImagesStickerSvg,
+            renderingStrategy: RenderingStrategy.raster,
             colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
           ),
           description: context.l10n.sticker,
@@ -336,6 +373,7 @@ class QuoteMessage extends HookConsumerWidget {
           ),
           icon: SvgPicture.asset(
             Resources.assetsImagesContactSvg,
+            renderingStrategy: RenderingStrategy.raster,
             colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
           ),
           description: sharedUserIdentityNumber ?? '',
@@ -353,9 +391,8 @@ class QuoteMessage extends HookConsumerWidget {
                 .map((e) => '[${e.label}]')
                 .join();
           case MessageCategory.appCard:
-            description = AppCardData.fromJson(
-              json as Map<String, dynamic>,
-            ).title;
+            description = AppCardData.fromJson(json as Map<String, dynamic>)
+                .title;
           default:
             break;
         }
@@ -367,6 +404,7 @@ class QuoteMessage extends HookConsumerWidget {
           name: userFullName,
           icon: SvgPicture.asset(
             Resources.assetsImagesAppButtonSvg,
+            renderingStrategy: RenderingStrategy.raster,
             colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
           ),
           description: description ?? context.l10n.bots,
@@ -384,6 +422,7 @@ class QuoteMessage extends HookConsumerWidget {
       description: context.l10n.messageNotFound,
       icon: SvgPicture.asset(
         Resources.assetsImagesRecallSvg,
+        renderingStrategy: RenderingStrategy.raster,
         colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
       ),
       inputMode: inputMode,
@@ -393,7 +432,7 @@ class QuoteMessage extends HookConsumerWidget {
 }
 
 class _QuoteImage extends HookWidget {
-  const _QuoteImage({
+  const new({
     required this.quote,
     required this.type,
     required this.isTranscriptPage,
@@ -450,7 +489,7 @@ class _QuoteImage extends HookWidget {
 }
 
 class _QuoteMessageBase extends HookConsumerWidget {
-  const _QuoteMessageBase({
+  const new({
     required this.messageId,
     required this.quoteMessageId,
     required this.userId,

@@ -4,7 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 class MessageLayout extends MultiChildRenderObjectWidget {
-  MessageLayout({
+  new({
     required Widget content,
     required Widget dateAndStatus,
     super.key,
@@ -31,10 +31,7 @@ class _RenderMessageLayout extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, MultiChildLayoutParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, MultiChildLayoutParentData> {
-  _RenderMessageLayout({
-    List<RenderBox>? children,
-    double spacing = 0.0,
-  }) : _spacing = spacing {
+  new({List<RenderBox>? children, this._spacing = 0.0}) {
     addAll(children);
   }
 

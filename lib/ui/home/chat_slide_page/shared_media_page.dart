@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:super_context_menu/super_context_menu.dart';
+
 import '../../../constants/icon_fonts.dart';
 import '../../../utils/extension/extension.dart';
 import '../../../widgets/app_bar.dart';
@@ -15,7 +16,7 @@ import 'share_media/media_page.dart';
 import 'share_media/post_page.dart';
 
 class SharedMediaPage extends HookConsumerWidget {
-  const SharedMediaPage(this.conversationState, {super.key});
+  const new(this.conversationState, {super.key});
 
   final ConversationState conversationState;
 
@@ -24,6 +25,10 @@ class SharedMediaPage extends HookConsumerWidget {
     final conversationId = conversationState.conversationId;
 
     final selectedIndex = useState(0);
+    // A tab builds when it first shows: the post tab lays out every post of
+    // its first page, which took tens of milliseconds behind the media tab.
+    final shownTabs = useRef(<int>{});
+    shownTabs.value.add(selectedIndex.value);
     return Scaffold(
       backgroundColor: context.theme.primary,
       appBar: MixinAppBar(title: Text(context.l10n.sharedMedia)),
@@ -34,18 +39,24 @@ class SharedMediaPage extends HookConsumerWidget {
               builder: (context, constraints) => IndexedStack(
                 index: selectedIndex.value,
                 children: [
-                  MediaPage(
-                    conversationId: conversationId,
-                    maxHeight: constraints.maxHeight,
-                  ),
-                  PostPage(
-                    conversationId: conversationId,
-                    maxHeight: constraints.maxHeight,
-                  ),
-                  FilePage(
-                    conversationId: conversationId,
-                    maxHeight: constraints.maxHeight,
-                  ),
+                  for (final (index, page) in [
+                    MediaPage(
+                      conversationId: conversationId,
+                      maxHeight: constraints.maxHeight,
+                    ),
+                    PostPage(
+                      conversationId: conversationId,
+                      maxHeight: constraints.maxHeight,
+                    ),
+                    FilePage(
+                      conversationId: conversationId,
+                      maxHeight: constraints.maxHeight,
+                    ),
+                  ].indexed)
+                    if (shownTabs.value.contains(index))
+                      page
+                    else
+                      const SizedBox.shrink(),
                 ],
               ),
             ),
@@ -84,11 +95,7 @@ class SharedMediaPage extends HookConsumerWidget {
 }
 
 class ShareMediaItemMenuWrapper extends StatelessWidget {
-  const ShareMediaItemMenuWrapper({
-    required this.child,
-    required this.messageId,
-    super.key,
-  });
+  const new({required this.child, required this.messageId, super.key});
 
   final Widget child;
   final String messageId;
@@ -103,10 +110,7 @@ class ShareMediaItemMenuWrapper extends StatelessWidget {
           title: context.l10n.locateToChat,
           callback: () {
             unawaited(
-              context.jumpToMessageInChat(
-                messageId,
-                closeSideAfterJump: true,
-              ),
+              context.jumpToMessageInChat(messageId, closeSideAfterJump: true),
             );
           },
         ),

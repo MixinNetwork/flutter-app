@@ -8,6 +8,7 @@ import 'package:ansicolor/ansicolor.dart';
 import 'package:dio/dio.dart';
 import 'package:ed25519_edwards/ed25519_edwards.dart' as ed;
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:rhttp/rhttp.dart';
@@ -16,6 +17,7 @@ import 'package:stream_channel/isolate_channel.dart';
 
 import '../blaze/blaze.dart';
 import '../crypto/signal/signal_protocol.dart';
+import '../db/dao/expired_message_dao.dart';
 import '../db/database.dart';
 import '../db/database_event_bus.dart';
 import '../db/fts_database.dart';
@@ -24,6 +26,7 @@ import '../utils/extension/extension.dart';
 import '../utils/file.dart';
 import '../utils/logger.dart';
 import '../utils/mixin_api_client.dart';
+import '../utils/platform.dart';
 import '../utils/system/package_info.dart';
 import 'decrypt_message.dart';
 import 'device_transfer.dart';
@@ -42,7 +45,7 @@ import 'job/update_token_job.dart';
 import 'sender.dart';
 
 class IsolateInitParams {
-  IsolateInitParams({
+  new({
     required this.sendPort,
     required this.identityNumber,
     required this.userId,
@@ -72,6 +75,7 @@ Future<void> startMessageProcessIsolate(IsolateInitParams params) async {
   mixinDocumentsDirectory = Directory(params.mixinDocumentDirectory);
   await Rhttp.init();
   BackgroundIsolateBinaryMessenger.ensureInitialized(params.rootIsolateToken);
+  ui.DartPluginRegistrant.ensureInitialized();
   final isolateChannel = IsolateChannel<IsolateEvent>.connectSend(
     params.sendPort,
   );
@@ -84,6 +88,13 @@ Future<void> startMessageProcessIsolate(IsolateInitParams params) async {
     eventSink: isolateChannel.sink,
     sendPort: params.sendPort,
   );
+  try {
+    await runner.init(params);
+  } catch (error, stacktrace) {
+    e('message worker isolate init failed: $error, stacktrace: $stacktrace');
+    await runner.dispose();
+    Isolate.exit();
+  }
   isolateChannel.stream.listen((event) {
     assert(event is MainIsolateEvent, 'event is not MainIsolateEvent');
     if (event is! MainIsolateEvent) {
@@ -95,15 +106,38 @@ Future<void> startMessageProcessIsolate(IsolateInitParams params) async {
       e('error: $error, stacktrace: $stacktrace');
     }
   });
-  await runner.init(params);
   runner._start();
   isolateChannel.sink.add(WorkerIsolateEventType.onIsolateReady.toEvent());
 }
 
 final Map<String, MessageStatus> pendingMessageStatusMap = {};
 
+@visibleForTesting
+Future<Timer?> runExpiredMessageScheduler({
+  required ExpiredMessageDao expiredMessageDao,
+  required Future<void> Function(ExpiredMessage message) expireMessage,
+  required void Function() onTimer,
+  Timer? previousTimer,
+}) async {
+  final messages = await expiredMessageDao.getCurrentExpiredMessages();
+  for (final message in messages) {
+    await expireMessage(message);
+  }
+
+  final firstExpiredMessage = await expiredMessageDao
+      .getFirstExpiredMessage()
+      .getSingleOrNull();
+  previousTimer?.cancel();
+  if (firstExpiredMessage == null) return null;
+
+  final delaySeconds =
+      firstExpiredMessage.expireAt! -
+      DateTime.now().millisecondsSinceEpoch ~/ 1000;
+  return Timer(Duration(seconds: delaySeconds > 0 ? delaySeconds : 0), onTimer);
+}
+
 class _MessageProcessRunner {
-  _MessageProcessRunner({
+  new({
     required this.identityNumber,
     required this.userId,
     required this.sessionId,
@@ -130,6 +164,10 @@ class _MessageProcessRunner {
   late Blaze blaze;
   late Sender _sender;
   late SignalProtocol signalProtocol;
+  late final _upgradeGate = ApiUpgradeGate(onRequired: _onUpgradeRequired);
+  var _databaseReady = false;
+  var _blazeReady = false;
+  var _jobsReady = false;
 
   late SendingJob _sendingJob;
   late AckJob _ackJob;
@@ -150,6 +188,7 @@ class _MessageProcessRunner {
       await connectToDatabase(identityNumber, readCount: 4),
       await FtsDatabase.connect(identityNumber),
     );
+    _databaseReady = true;
 
     client = createClient(
       userId: userId,
@@ -158,15 +197,19 @@ class _MessageProcessRunner {
       interceptors: [
         InterceptorsWrapper(
           onError: (e, handler) async {
-            _sendEventToMainIsolate(
-              WorkerIsolateEventType.onApiRequestedError,
-              e,
-            );
+            final apiError = WorkerApiError.fromDioException(e);
+            if (apiError != null) {
+              _sendEventToMainIsolate(
+                WorkerIsolateEventType.onApiRequestedError,
+                apiError,
+              );
+            }
             handler.next(e);
           },
         ),
       ],
       loginByPhoneNumber: initParams.loginByPhoneNumber,
+      upgradeGate: _upgradeGate,
     )..configProxySetting(database.settingProperties);
 
     _ackJob = AckJob(database: database, client: client);
@@ -183,9 +226,13 @@ class _MessageProcessRunner {
       database,
       client,
       await generateUserAgent(),
+      await getDeviceId(),
       _ackJob,
       _floodJob,
+      loginByPhoneNumber: initParams.loginByPhoneNumber,
+      upgradeGate: _upgradeGate,
     );
+    _blazeReady = true;
 
     blaze.connectedStateStream.listen((event) {
       _sendEventToMainIsolate(
@@ -203,6 +250,7 @@ class _MessageProcessRunner {
       sessionId,
       userId,
       database,
+      upgradeGate: _upgradeGate,
     );
 
     _sendingJob = SendingJob(
@@ -212,6 +260,10 @@ class _MessageProcessRunner {
       sessionId: sessionId,
       privateKey: privateKey,
       signalProtocol: signalProtocol,
+      deleteAttachment: (message) => _sendEventToMainIsolate(
+        WorkerIsolateEventType.requestDownloadAttachment,
+        AttachmentDeleteRequest(message: message),
+      ),
     );
 
     _sessionAckJob = SessionAckJob(
@@ -228,6 +280,8 @@ class _MessageProcessRunner {
       database: database,
       client: client,
     );
+    _jobsReady = true;
+    if (_upgradeGate.isRequired) _stopJobs();
 
     MigrateFtsJob(database: database);
     DeleteOldFtsRecordJob(database: database);
@@ -237,7 +291,7 @@ class _MessageProcessRunner {
       _deviceTransfer = await startTransferIsolate(
         userId: userId,
         messageDeliver: (message) async {
-          d('device_transfer: send message: $message');
+          d('device_transfer: send message');
           final result = await _sender.deliver(message);
           if (!result.success) {
             w('device_transfer: send message failed: $result');
@@ -277,6 +331,27 @@ class _MessageProcessRunner {
     _floodJob.start();
   }
 
+  void _onUpgradeRequired() {
+    if (_blazeReady) blaze.stopForUpgrade();
+    _stopJobs();
+    _sendEventToMainIsolate(WorkerIsolateEventType.onUpgradeRequired);
+  }
+
+  void _stopJobs() {
+    if (_jobsReady) {
+      _ackJob.stop();
+      _floodJob.stop();
+      _sendingJob.stop();
+      _sessionAckJob.stop();
+      _updateAssetJob.stop();
+      _updateTokenJob.stop();
+      _updateStickerJob.stop();
+      _syncInscriptionMessageJob.stop();
+    }
+    _nextExpiredMessageRunner?.cancel();
+    _nextExpiredMessageRunner = null;
+  }
+
   Function(FloodMessage floodMessage)? getProcessFloodJob() =>
       _decryptMessage?.process;
 
@@ -308,49 +383,32 @@ class _MessageProcessRunner {
 
   Future<void> _scheduleExpiredJob() async {
     d('_scheduleExpiredJob');
-    final messages = await database.expiredMessageDao
-        .getCurrentExpiredMessages();
-    if (messages.isEmpty) return;
-
-    for (final em in messages) {
-      // cancel attachment download.
-      final message = await database.messageDao.findMessageByMessageId(
-        em.messageId,
-      );
-      if (message == null) {
-        e('message is null, messageId: ${em.messageId} ${em.expireAt}');
-        await database.expiredMessageDao.deleteByMessageId(em.messageId);
-        continue;
-      }
-      await database.messageDao.deleteMessage(
-        message.conversationId,
-        em.messageId,
-      );
-      unawaited(database.ftsDatabase.deleteByMessageId(em.messageId));
-      if (message.category.isAttachment || message.category.isTranscript) {
-        _sendEventToMainIsolate(
-          WorkerIsolateEventType.requestDownloadAttachment,
-          AttachmentDeleteRequest(message: message),
+    _nextExpiredMessageRunner = await runExpiredMessageScheduler(
+      expiredMessageDao: database.expiredMessageDao,
+      previousTimer: _nextExpiredMessageRunner,
+      onTimer: DataBaseEventBus.instance.updateExpiredMessageTable,
+      expireMessage: (em) async {
+        // cancel attachment download.
+        final message = await database.messageDao.findMessageByMessageId(
+          em.messageId,
         );
-      }
-    }
-
-    final firstExpiredMessage = await database.expiredMessageDao
-        .getFirstExpiredMessage()
-        .getSingleOrNull();
-    if (firstExpiredMessage == null) {
-      _nextExpiredMessageRunner?.cancel();
-      _nextExpiredMessageRunner = null;
-      return;
-    }
-    _nextExpiredMessageRunner?.cancel();
-    _nextExpiredMessageRunner = Timer(
-      Duration(
-        seconds:
-            firstExpiredMessage.expireAt! -
-            DateTime.now().millisecondsSinceEpoch ~/ 1000,
-      ),
-      _scheduleExpiredJob,
+        if (message == null) {
+          e('message is null, messageId: ${em.messageId} ${em.expireAt}');
+          await database.expiredMessageDao.deleteByMessageId(em.messageId);
+          return;
+        }
+        await database.messageDao.deleteMessage(
+          message.conversationId,
+          em.messageId,
+        );
+        unawaited(database.ftsDatabase.deleteByMessageId(em.messageId));
+        if (message.category.isAttachment || message.category.isTranscript) {
+          _sendEventToMainIsolate(
+            WorkerIsolateEventType.requestDownloadAttachment,
+            AttachmentDeleteRequest(message: message),
+          );
+        }
+      },
     );
   }
 
@@ -361,7 +419,10 @@ class _MessageProcessRunner {
         _decryptMessage?.conversationId = conversationId;
       case MainIsolateEventType.disconnectBlazeWithTime:
         blaze.waitSyncTime();
+      case MainIsolateEventType.requireUpgrade:
+        _upgradeGate.require();
       case MainIsolateEventType.reconnectBlaze:
+        if (_upgradeGate.isRequired) return;
         i('message worker isolate: reconnect blaze');
         blaze.reconnect();
       case MainIsolateEventType.addAckJobs:
@@ -379,15 +440,21 @@ class _MessageProcessRunner {
       case MainIsolateEventType.addSyncInscriptionMessageJob:
         _syncInscriptionMessageJob.add(event.argument as Job);
       case MainIsolateEventType.exit:
-        dispose();
-        Isolate.exit();
+        unawaited(dispose().whenComplete(Isolate.exit));
     }
   }
 
-  void dispose() {
-    blaze.dispose();
-    database.dispose();
-    jobSubscribers.forEach((subscription) => subscription.cancel());
+  Future<void> dispose() async {
+    _stopJobs();
+    if (_blazeReady) {
+      blaze.dispose();
+    }
+    if (_databaseReady) {
+      await database.dispose();
+    }
+    for (final subscription in jobSubscribers) {
+      await subscription.cancel();
+    }
     _deviceTransfer?.dispose();
   }
 }

@@ -1,6 +1,7 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import 'intl/messages_all.dart';
 
 // **************************************************************************
@@ -407,6 +408,16 @@ class Localization {
   /// `Change`
   String get change {
     return Intl.message('Change', name: 'change', desc: '', args: []);
+  }
+
+  /// `Change Group Photo`
+  String get changeGroupPhoto {
+    return Intl.message(
+      'Change Group Photo',
+      name: 'changeGroupPhoto',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Change Number`
@@ -1103,6 +1114,16 @@ class Localization {
     return Intl.message(
       'Do you want to delete the $arg0 circle?',
       name: 'deleteTheCircle',
+      desc: '',
+      args: [arg0],
+    );
+  }
+
+  /// `{arg0} deleted this message.`
+  String deletedThisMessage(Object arg0) {
+    return Intl.message(
+      '$arg0 deleted this message.',
+      name: 'deletedThisMessage',
       desc: '',
       args: [arg0],
     );
@@ -2736,6 +2757,16 @@ class Localization {
     return Intl.message(
       'Open Homepage',
       name: 'openHomePage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open in Browser`
+  String get openInBrowser {
+    return Intl.message(
+      'Open in Browser',
+      name: 'openInBrowser',
       desc: '',
       args: [],
     );

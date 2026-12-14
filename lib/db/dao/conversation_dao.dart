@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:drift/drift.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart'
     hide Conversation, User;
@@ -8,7 +6,6 @@ import '../../enum/encrypt_category.dart';
 import '../../ui/provider/slide_category_provider.dart';
 import '../../utils/extension/extension.dart';
 import '../converter/conversation_status_type_converter.dart';
-import '../converter/millis_date_converter.dart';
 import '../database_event_bus.dart';
 import '../mixin_database.dart';
 import '../util/util.dart';
@@ -20,29 +17,36 @@ part 'conversation_dao.g.dart';
 @DriftAccessor(include: {'../moor/dao/conversation.drift'})
 class ConversationDao extends DatabaseAccessor<MixinDatabase>
     with _$ConversationDaoMixin {
-  ConversationDao(super.db);
+  new(super.db);
 
-  late Stream<int> allUnseenIgnoreMuteMessageCountEvent = DataBaseEventBus
-      .instance
-      .updateConversationIdStream
-      .asyncMap((event) => allUnseenIgnoreMuteMessageCount().getSingle());
+  void sortConversationItems(List<ConversationItem> items) {
+    items.sort((a, b) {
+      final pin = _compareNullableDateDescending(a.pinTime, b.pinTime);
+      if (pin != 0) return pin;
+      if (_hasDraft(a) != _hasDraft(b)) return _hasDraft(a) ? -1 : 1;
+      final lastMessage = _compareNullableDateDescending(
+        a.lastMessageCreatedAt,
+        b.lastMessageCreatedAt,
+      );
+      if (lastMessage != 0) return lastMessage;
+      final createdAt = b.createdAt.compareTo(a.createdAt);
+      if (createdAt != 0) return createdAt;
+      return a.conversationId.compareTo(b.conversationId);
+    });
+  }
 
-  Selectable<int> allUnseenIgnoreMuteMessageCount() =>
-      _baseUnseenMessageCount((conversation, owner, _) {
-        final now = const MillisDateConverter().toSql(DateTime.now());
-        final groupExpression =
-            conversation.category.equalsValue(ConversationCategory.group) &
-            conversation.muteUntil.isSmallerOrEqualValue(now);
-        final userExpression =
-            conversation.category.equalsValue(ConversationCategory.contact) &
-            owner.muteUntil.isSmallerOrEqualValue(now);
-        return groupExpression | userExpression;
-      });
+  static bool _hasDraft(ConversationItem item) =>
+      item.status != ConversationStatus.quit && item.draft?.isNotEmpty == true;
 
-  Future<int> insert(Conversation conversation) =>
-      into(
-        db.conversations,
-      ).insertOnConflictUpdate(conversation).then((value) {
+  static int _compareNullableDateDescending(DateTime? a, DateTime? b) {
+    if (a == null) return b == null ? 0 : 1;
+    if (b == null) return -1;
+    return b.compareTo(a);
+  }
+
+  Future<int> insert(Conversation conversation) => into(db.conversations)
+      .insertOnConflictUpdate(conversation)
+      .then((value) {
         if (value > 0) {
           DataBaseEventBus.instance.updateConversation(
             conversation.conversationId,
@@ -56,18 +60,17 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
       (select(db.conversations)
         ..where((tbl) => tbl.conversationId.equals(conversationId)));
 
-  List<OrderingTerm> _baseConversationOrderTerms(
-    Conversations conversation,
-  ) => [
-    OrderingTerm.desc(conversation.pinTime),
-    OrderingTerm.desc(
-      conversation.status.equalsValue(ConversationStatus.quit).not() &
-          conversation.draft.isNotNull() &
-          conversation.draft.length.isBiggerThanValue(0),
-    ),
-    OrderingTerm.desc(conversation.lastMessageCreatedAt),
-    OrderingTerm.desc(conversation.createdAt),
-  ];
+  List<OrderingTerm> _baseConversationOrderTerms(Conversations conversation) =>
+      [
+        OrderingTerm.desc(conversation.pinTime),
+        OrderingTerm.desc(
+          conversation.status.equalsValue(ConversationStatus.quit).not() &
+              conversation.draft.isNotNull() &
+              conversation.draft.length.isBiggerThanValue(0),
+        ),
+        OrderingTerm.desc(conversation.lastMessageCreatedAt),
+        OrderingTerm.desc(conversation.createdAt),
+      ];
 
   OrderBy _baseConversationItemOrder(Conversations conversation) =>
       OrderBy(_baseConversationOrderTerms(conversation));
@@ -146,6 +149,82 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
             .map((row) => row.read(conversations.conversationId))
             .get();
     return rows.nonNulls.toList();
+  }
+
+  Future<List<String>> conversationIdsAffectedByUsers(
+    Iterable<String> userIds,
+  ) async {
+    final ids = userIds.toSet().toList();
+    if (ids.isEmpty) return const [];
+
+    final result = <String>{};
+    for (final chunk in ids.slices(300)) {
+      result.addAll(await _conversationIdsAffectedByUsers(chunk));
+    }
+    return result.toList();
+  }
+
+  Future<List<String>> _conversationIdsAffectedByUsers(List<String> ids) async {
+    final conversations = db.conversations;
+    final lastMessage = alias(db.messages, 'affectedUserLastMessage');
+    final rows =
+        await (selectOnly(conversations, distinct: true)
+              ..addColumns([conversations.conversationId])
+              ..join([
+                leftOuterJoin(
+                  lastMessage,
+                  lastMessage.messageId.equalsExp(conversations.lastMessageId),
+                  useColumns: false,
+                ),
+              ])
+              ..where(
+                conversations.ownerId.isIn(ids) |
+                    lastMessage.userId.isIn(ids) |
+                    lastMessage.participantId.isIn(ids),
+              ))
+            .map((row) => row.read(conversations.conversationId))
+            .get();
+    return rows.nonNulls.toList();
+  }
+
+  Future<List<ConversationItem>> conversationItemsByIds(
+    Iterable<String> conversationIds,
+  ) async {
+    final result = <ConversationItem>[];
+    for (final ids in conversationIds.toSet().slices(300)) {
+      result.addAll(
+        await _baseConversationItems(
+          (
+            conversation,
+            owner,
+            lastMessage,
+            lastMessageSender,
+            snapshot,
+            participant,
+            em,
+          ) => conversation.conversationId.isIn(ids),
+          (
+            conversation,
+            owner,
+            lastMessage,
+            lastMessageSender,
+            snapshot,
+            participant,
+            em,
+          ) => _baseConversationItemOrder(conversation),
+          (
+            conversation,
+            owner,
+            lastMessage,
+            lastMessageSender,
+            snapshot,
+            participant,
+            em,
+          ) => maxLimit,
+        ).get(),
+      );
+    }
+    return result;
   }
 
   Future<List<String>> conversationIdsByCircleId(
@@ -359,9 +438,8 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
           });
 
   Future<int> unpin(String conversationId) =>
-      (update(db.conversations)..where(
-            (tbl) => tbl.conversationId.equals(conversationId),
-          ))
+      (update(db.conversations)
+            ..where((tbl) => tbl.conversationId.equals(conversationId)))
           .write(const ConversationsCompanion(pinTime: Value(null)))
           .then((value) {
             if (value > 0) {
@@ -371,9 +449,8 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
           });
 
   Future<int> deleteConversation(String conversationId) =>
-      (delete(db.conversations)..where(
-            (tbl) => tbl.conversationId.equals(conversationId),
-          ))
+      (delete(db.conversations)
+            ..where((tbl) => tbl.conversationId.equals(conversationId)))
           .go()
           .then((value) {
             if (value > 0) {
@@ -394,7 +471,7 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
     );
     if (already) return -1;
 
-    return (db.update(db.conversations)..where(
+    return await (db.update(db.conversations)..where(
           (tbl) =>
               tbl.conversationId.equals(conversationId) &
               tbl.status
@@ -426,35 +503,37 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
         (conversation, owner, message, _, cc, _) => Limit(limit, null),
       );
     }
-    return _fuzzySearchConversation(
-      query.trim().escapeSql(),
-      (conversation, owner, message, _, _) {
-        Expression<bool> predicate = ignoreWhere;
-        switch (category?.type) {
-          case SlideCategoryType.contacts:
-          case SlideCategoryType.groups:
-          case SlideCategoryType.bots:
-          case SlideCategoryType.strangers:
-            predicate = _conversationPredicateByCategory(
-              category!.type,
-              conversation,
-              owner,
-            );
+    return _fuzzySearchConversation(query.trim().escapeSql(), (
+      conversation,
+      owner,
+      message,
+      _,
+      _,
+    ) {
+      Expression<bool> predicate = ignoreWhere;
+      switch (category?.type) {
+        case SlideCategoryType.contacts:
+        case SlideCategoryType.groups:
+        case SlideCategoryType.bots:
+        case SlideCategoryType.strangers:
+          predicate &= _conversationPredicateByCategory(
+            category!.type,
+            conversation,
+            owner,
+          );
 
-          case SlideCategoryType.circle:
-          case SlideCategoryType.setting:
-            assert(false, 'Invalid category type: ${category!.type}');
-          case null:
-          case SlideCategoryType.chats:
-            break;
-        }
-        if (filterUnseen) {
-          predicate &= conversation.unseenMessageCount.isBiggerThanValue(0);
-        }
-        return predicate;
-      },
-      (conversation, owner, message, _, _) => Limit(limit, null),
-    );
+        case SlideCategoryType.circle:
+        case SlideCategoryType.setting:
+          assert(false, 'Invalid category type: ${category!.type}');
+        case null:
+        case SlideCategoryType.chats:
+          break;
+      }
+      if (filterUnseen) {
+        predicate &= conversation.unseenMessageCount.isBiggerThanValue(0);
+      }
+      return predicate;
+    }, (conversation, owner, message, _, _) => Limit(limit, null));
   }
 
   Selectable<SearchConversationItem> searchConversationItemByIn(
@@ -478,10 +557,7 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
       db.fuzzySearchConversationItem(
         keyword.trim(),
         (conversation, user) =>
-            (conversation.category.equalsValue(ConversationCategory.group))
-            //
-            |
-            //
+            conversation.category.equalsValue(ConversationCategory.group) |
             (conversation.category.equalsValue(ConversationCategory.contact) &
                 user.relationship.equalsValue(UserRelationship.stranger)),
         (conversation, user) => maxLimit,
@@ -574,9 +650,8 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
           db.conversations.codeUrl.equals(codeUrl),
     );
     if (already) return -1;
-    return (update(db.conversations)..where(
-          (tbl) => tbl.conversationId.equals(conversationId),
-        ))
+    return await (update(db.conversations)
+          ..where((tbl) => tbl.conversationId.equals(conversationId)))
         .write(ConversationsCompanion(codeUrl: Value(codeUrl)))
         .then((value) {
           if (value > 0) {
@@ -611,9 +686,8 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
 
     if (already) return -1;
 
-    return (update(db.conversations)..where(
-          (tbl) => tbl.conversationId.equals(conversationId),
-        ))
+    return await (update(db.conversations)
+          ..where((tbl) => tbl.conversationId.equals(conversationId)))
         .write(ConversationsCompanion(draft: Value(draft)))
         .then((value) {
           if (value > 0) {
@@ -631,9 +705,8 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
   );
 
   Future<int> updateConversationExpireIn(String conversationId, int expireIn) =>
-      (update(db.conversations)..where(
-            (tbl) => tbl.conversationId.equals(conversationId),
-          ))
+      (update(db.conversations)
+            ..where((tbl) => tbl.conversationId.equals(conversationId)))
           .write(ConversationsCompanion(expireIn: Value(expireIn)))
           .then((value) {
             if (value > 0) {

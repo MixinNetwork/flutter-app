@@ -9,7 +9,7 @@ part 'transfer_data_conversation.g.dart';
 @ConversationCategoryJsonConverter()
 @ConversationStatusJsonConverter()
 class TransferDataConversation {
-  TransferDataConversation({
+  new({
     required this.conversationId,
     required this.createdAt,
     required this.status,
@@ -28,27 +28,26 @@ class TransferDataConversation {
     this.expireIn,
   });
 
-  factory TransferDataConversation.fromDbConversation(db.Conversation c) =>
-      TransferDataConversation(
-        conversationId: c.conversationId,
-        ownerId: c.ownerId,
-        category: c.category,
-        name: c.name,
-        announcement: c.announcement,
-        codeUrl: c.codeUrl,
-        payType: c.payType,
-        createdAt: c.createdAt,
-        pinTime: c.pinTime,
-        lastMessageId: c.lastMessageId,
-        lastMessageCreatedAt: c.lastMessageCreatedAt,
-        lastReadMessageId: c.lastReadMessageId,
-        unseenMessageCount: c.unseenMessageCount,
-        status: c.status,
-        muteUntil: c.muteUntil,
-        expireIn: c.expireIn,
-      );
+  factory fromDbConversation(db.Conversation c) => TransferDataConversation(
+    conversationId: c.conversationId,
+    ownerId: c.ownerId,
+    category: c.category,
+    name: c.name,
+    announcement: c.announcement,
+    codeUrl: c.codeUrl,
+    payType: c.payType,
+    createdAt: c.createdAt,
+    pinTime: c.pinTime,
+    lastMessageId: c.lastMessageId,
+    lastMessageCreatedAt: c.lastMessageCreatedAt,
+    lastReadMessageId: c.lastReadMessageId,
+    unseenMessageCount: c.unseenMessageCount,
+    status: c.status,
+    muteUntil: c.muteUntil,
+    expireIn: c.expireIn,
+  );
 
-  factory TransferDataConversation.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TransferDataConversationFromJson(json);
 
   @JsonKey(name: 'conversation_id')

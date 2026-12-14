@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../db/mixin_database.dart';
 import '../../utils/extension/extension.dart';
@@ -15,7 +15,7 @@ import 'actions.dart';
 
 class CreateGroupConversationAction
     extends Action<CreateGroupConversationIntent> {
-  CreateGroupConversationAction(this.context);
+  new(this.context);
 
   final BuildContext context;
 
@@ -49,7 +49,7 @@ class CreateGroupConversationAction
 }
 
 class _NewConversationConfirm extends HookConsumerWidget {
-  const _NewConversationConfirm(this.userIds);
+  const new(this.userIds);
 
   final List<String> userIds;
 

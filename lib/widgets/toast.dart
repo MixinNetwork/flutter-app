@@ -1,18 +1,20 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:overlay_support/overlay_support.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../constants/resources.dart';
 import '../utils/extension/extension.dart';
 import '../utils/logger.dart';
 
 class Toast {
-  factory Toast() => _singleton;
+  factory() => _singleton;
 
-  Toast._internal();
+  new _internal();
 
   static final Toast _singleton = Toast._internal();
 
@@ -42,7 +44,7 @@ class Toast {
 }
 
 class ToastWidget extends StatelessWidget {
-  const ToastWidget({
+  const new({
     required this.text,
     super.key,
     this.barrierColor = const Color(0x80000000),
@@ -99,12 +101,12 @@ void showToastSuccessful({BuildContext? context}) => Toast.createView(
 );
 
 class ToastError extends Error {
-  factory ToastError(String message) => ToastError._internal(message: message);
+  factory(String message) => ToastError._internal(message: message);
 
-  factory ToastError.builder(String Function(BuildContext context)? builder) =>
+  factory builder(String Function(BuildContext context)? builder) =>
       ToastError._internal(messageBuilder: builder);
 
-  ToastError._internal({this.message, this.messageBuilder});
+  new _internal({this.message, this.messageBuilder});
 
   static String errorToString(BuildContext context, Object? error) {
     if (error is ToastError) {
@@ -157,7 +159,7 @@ void showToastLoading({BuildContext? context}) => Toast.createView(
 );
 
 class _Loading extends StatelessWidget {
-  const _Loading();
+  const new();
 
   @override
   Widget build(BuildContext context) => const CircularProgressIndicator(
@@ -167,19 +169,23 @@ class _Loading extends StatelessWidget {
 }
 
 class _Failed extends StatelessWidget {
-  const _Failed();
+  const new();
 
   @override
-  Widget build(BuildContext context) =>
-      SvgPicture.asset(Resources.assetsImagesFailedSvg);
+  Widget build(BuildContext context) => SvgPicture.asset(
+    Resources.assetsImagesFailedSvg,
+    renderingStrategy: RenderingStrategy.raster,
+  );
 }
 
 class _Successful extends StatelessWidget {
-  const _Successful();
+  const new();
 
   @override
-  Widget build(BuildContext context) =>
-      SvgPicture.asset(Resources.assetsImagesSuccessfulSvg);
+  Widget build(BuildContext context) => SvgPicture.asset(
+    Resources.assetsImagesSuccessfulSvg,
+    renderingStrategy: RenderingStrategy.raster,
+  );
 }
 
 Future<bool> runFutureWithToast(Future<dynamic> future) async {

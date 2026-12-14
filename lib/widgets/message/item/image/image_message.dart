@@ -1,15 +1,16 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 import '../../../../enum/media_status.dart';
 import '../../../../utils/extension/extension.dart';
 import '../../../image.dart';
 import '../../../interactive_decorated_box.dart';
+import '../../../media_image_pipeline.dart';
 import '../../../mixin_image.dart';
 import '../../../status.dart';
 import '../../message.dart';
@@ -23,7 +24,7 @@ import '../unknown_message.dart';
 import 'image_preview_page.dart';
 
 class ImageMessageWidget extends HookConsumerWidget {
-  const ImageMessageWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,10 +54,7 @@ class ImageMessageWidget extends HookConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              MessageImage(
-                size: Size(width, height),
-                showStatus: !hasCaption,
-              ),
+              MessageImage(size: Size(width, height), showStatus: !hasCaption),
               if (hasCaption) ImageCaption(caption: caption),
             ],
           ),
@@ -67,7 +65,7 @@ class ImageMessageWidget extends HookConsumerWidget {
 }
 
 class MessageImage extends HookConsumerWidget {
-  const MessageImage({required this.showStatus, super.key, this.size});
+  const new({required this.showStatus, super.key, this.size});
 
   final Size? size;
   final bool showStatus;
@@ -75,6 +73,8 @@ class MessageImage extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isTranscriptPage = useIsTranscriptPage();
+    final transcriptId = TranscriptPage.of(context)?.messageId;
+    final isPinnedPage = useIsPinnedPage();
     final type = useMessageConverter(converter: (state) => state.type);
     final conversationId = useMessageConverter(
       converter: (state) => state.conversationId,
@@ -141,13 +141,13 @@ class MessageImage extends HookConsumerWidget {
               conversationId: message.conversationId,
               messageId: message.messageId,
               isTranscriptPage: isTranscriptPage,
+              isPinnedPage: isPinnedPage,
             );
           case MediaStatus.canceled:
             if (message.mediaUrl?.isNotEmpty == true && isMessageSentOut) {
               if (isTranscriptPage) {
-                final transcriptMessageId = TranscriptPage.of(
-                  context,
-                )?.messageId;
+                final transcriptMessageId = TranscriptPage.of(context)
+                    ?.messageId;
                 assert(
                   transcriptMessageId != null,
                   'transcriptMessageId is null',
@@ -163,11 +163,15 @@ class MessageImage extends HookConsumerWidget {
                 context.accountServer.reUploadAttachment(message);
               }
             } else {
-              context.accountServer.downloadAttachment(message.messageId);
+              context.accountServer.downloadAttachment(
+                message.messageId,
+                transcriptId: transcriptId,
+              );
             }
           case MediaStatus.pending:
             context.accountServer.cancelProgressAttachmentJob(
               message.messageId,
+              transcriptId: transcriptId,
             );
           case null:
           case MediaStatus.expired:
@@ -180,17 +184,30 @@ class MessageImage extends HookConsumerWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            MixinImage.file(
-              File(
-                context.accountServer.convertAbsolutePath(
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final path = context.accountServer.convertAbsolutePath(
                   type,
                   conversationId,
                   mediaUrl,
                   isTranscriptPage,
-                ),
-              ),
-              placeholder: () => thumbWidget,
-              errorBuilder: (_, _, _) => thumbWidget,
+                );
+                return MixinImage(
+                  // A cell that a list reuses for another photo starts again,
+                  // so only a new decode size of this photo keeps the old frame.
+                  key: ValueKey(path),
+                  image: coverDecodeImage(
+                    FileImage(File(path)),
+                    box: constraints.biggest,
+                    devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+                  ),
+                  // A resize can change the decode size; the old image stays
+                  // until the new one is ready.
+                  gaplessPlayback: true,
+                  placeholder: () => thumbWidget,
+                  errorBuilder: (_, _, _) => thumbWidget,
+                );
+              },
             ),
             Center(
               child: HookBuilder(
@@ -205,7 +222,7 @@ class MessageImage extends HookConsumerWidget {
                           ? const StatusUpload()
                           : const StatusDownload();
                     case MediaStatus.pending:
-                      return const StatusPending();
+                      return StatusPending(transcriptId: transcriptId);
                     case MediaStatus.expired:
                       return const StatusWarning();
                     case MediaStatus.done:
@@ -245,8 +262,11 @@ class MessageImage extends HookConsumerWidget {
 }
 
 /// The signature of the [ImageMessageLayout] builder function.
-typedef ImageLayoutBuilder =
-    Widget Function(BuildContext context, double width, double height);
+typedef ImageLayoutBuilder = Widget Function(
+  BuildContext context,
+  double width,
+  double height,
+);
 
 /// Measure layout constraints and image actual size.
 /// calculate a suitable size to layout image.
@@ -255,7 +275,7 @@ typedef ImageLayoutBuilder =
 /// equals the aspectRatio of origin image. because some image might too long
 /// or too short.
 class ImageMessageLayout extends StatelessWidget {
-  const ImageMessageLayout({
+  const new({
     required this.builder,
     required this.imageWidthInPixel,
     required this.imageHeightInPixel,
@@ -291,7 +311,7 @@ class ImageMessageLayout extends StatelessWidget {
 }
 
 class ImageCaption extends StatelessWidget {
-  const ImageCaption({required this.caption, super.key});
+  const new({required this.caption, super.key});
 
   final String caption;
 

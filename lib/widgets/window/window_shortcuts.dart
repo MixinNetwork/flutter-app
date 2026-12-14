@@ -1,9 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:window_manager/window_manager.dart';
+
+import '../../utils/system/main_window.dart';
 
 class WindowShortcuts extends StatelessWidget {
-  const WindowShortcuts({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 
@@ -16,7 +17,7 @@ class WindowShortcuts extends StatelessWidget {
     actions: {
       _CloseWindowIntent: CallbackAction(
         onInvoke: (intent) {
-          windowManager.hide();
+          mainWindow?.hide();
         },
       ),
     },
@@ -25,5 +26,5 @@ class WindowShortcuts extends StatelessWidget {
 }
 
 class _CloseWindowIntent extends Intent {
-  const _CloseWindowIntent() : super();
+  const new() : super();
 }

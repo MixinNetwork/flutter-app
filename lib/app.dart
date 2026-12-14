@@ -1,12 +1,16 @@
 import 'dart:io';
 
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show GlobalCupertinoLocalizations;
 import 'package:drift/isolate.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart' hide AnimatedTheme;
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     hide ChangeNotifierProvider, Consumer, FutureProvider, Provider;
+import 'package:material_ui/material_ui.dart' hide AnimatedTheme;
+import 'package:nativeapi/nativeapi.dart' as nativeapi;
 import 'package:provider/provider.dart';
 
 import 'account/account_key_value.dart';
@@ -25,13 +29,12 @@ import 'ui/provider/mention_cache_provider.dart';
 import 'ui/provider/multi_auth_provider.dart';
 import 'ui/provider/setting_provider.dart';
 import 'ui/provider/slide_category_provider.dart';
-import 'utils/app_lifecycle.dart';
 import 'utils/extension/extension.dart';
 import 'utils/logger.dart';
 import 'utils/platform.dart';
 import 'utils/system/system_fonts.dart';
-import 'utils/system/text_input.dart';
 import 'utils/system/tray.dart';
+import 'utils/web_view/desktop/bot_window_popup.dart';
 import 'widgets/actions/actions.dart';
 import 'widgets/auth.dart';
 import 'widgets/brightness_observer.dart';
@@ -44,7 +47,7 @@ import 'widgets/window/window_shortcuts.dart';
 final rootRouteObserver = RouteObserver<ModalRoute>();
 
 class App extends HookConsumerWidget {
-  const App({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,7 +69,7 @@ class App extends HookConsumerWidget {
 }
 
 class _LoginApp extends HookConsumerWidget {
-  const _LoginApp({required this.authState});
+  const new({required this.authState});
 
   final AuthState authState;
 
@@ -102,7 +105,7 @@ class _LoginApp extends HookConsumerWidget {
 }
 
 class _Providers extends HookConsumerWidget {
-  const _Providers({required this.app});
+  const new({required this.app});
 
   final Widget app;
 
@@ -117,6 +120,7 @@ class _Providers extends HookConsumerWidget {
         ref.read(slideCategoryStateProvider.notifier),
         accountServer.database,
         ref.read(mentionCacheProvider),
+        accountServer.conversationListStore,
       ),
       child: Provider<NotificationService>(
         create: (context) => NotificationService(context: context),
@@ -129,78 +133,94 @@ class _Providers extends HookConsumerWidget {
 }
 
 class _App extends HookConsumerWidget {
-  const _App({required this.home});
+  const new({required this.home});
+
+  final Widget home;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      BotWindowPopupHost(child: _MainWindow(home: home));
+}
+
+class _MainWindow extends HookConsumerWidget {
+  const new({required this.home});
 
   final Widget home;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final appActive = useValueListenable(appActiveListener);
-
-    return TickerMode(
-      enabled: appActive,
-      child: WindowShortcuts(
-        child: GlobalMoveWindow(
-          child: MaterialApp(
-            title: 'Mixin',
-            navigatorObservers: [rootRouteObserver],
-            debugShowCheckedModeBanner: false,
-            localizationsDelegates: const [
-              Localization.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-            ],
-            supportedLocales: [...Localization.delegate.supportedLocales],
-            theme: ThemeData(
-              colorScheme: ColorScheme.light(
-                primary: lightBrightnessThemeData.text,
-              ),
-              textSelectionTheme: TextSelectionThemeData(
-                cursorColor: lightBrightnessThemeData.accent,
-              ),
-              useMaterial3: true,
-            ).withFallbackFonts(),
-            darkTheme: ThemeData(
-              colorScheme: ColorScheme.dark(
-                primary: darkBrightnessThemeData.text,
-              ),
-              textSelectionTheme: TextSelectionThemeData(
-                cursorColor: darkBrightnessThemeData.accent,
-              ),
-              useMaterial3: true,
-            ).withFallbackFonts(),
-            themeMode: ref.watch(settingProvider).themeMode,
-            builder: (context, child) {
-              try {
-                context.accountServer.language = Localizations.localeOf(
-                  context,
-                ).languageCode;
-              } catch (_) {}
-              final mediaQueryData = MediaQuery.of(context);
-              return BrightnessObserver(
-                lightThemeData: lightBrightnessThemeData,
-                darkThemeData: darkBrightnessThemeData,
-                forceBrightness: ref.watch(settingProvider).brightness,
-                child: MediaQuery(
-                  data: mediaQueryData.copyWith(
-                    // Different linux distro change the value, e.g. 1.2
-                    textScaler: Platform.isLinux
-                        ? TextScaler.noScaling
-                        : mediaQueryData.textScaler,
-                  ),
-                  child: SystemTrayWidget(
-                    child: TextInputActionHandler(
-                      child: _WindowsTitleBarDivider(
-                        child: AuthGuard(child: child!),
-                      ),
-                    ),
+    final brightness =
+        ref.watch(settingProvider).brightness ??
+        MediaQuery.platformBrightnessOf(context);
+    useEffect(() {
+      // GTK applies it to every window: the title bars, and WebKitGTK's
+      // prefers-color-scheme in bot windows.
+      if (Platform.isLinux) {
+        nativeapi.Application.instance.setBrightness(
+          brightness == Brightness.dark
+              ? nativeapi.Brightness.dark
+              : nativeapi.Brightness.light,
+        );
+      }
+    }, [brightness]);
+    return WindowShortcuts(
+      child: GlobalMoveWindow(
+        child: MaterialApp(
+          title: 'Mixin',
+          navigatorObservers: [rootRouteObserver],
+          debugShowCheckedModeBanner: false,
+          localizationsDelegates: const [
+            Localization.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          supportedLocales: [...Localization.delegate.supportedLocales],
+          theme: ThemeData(
+            colorScheme: ColorScheme.light(
+              primary: lightBrightnessThemeData.text,
+            ),
+            textSelectionTheme: TextSelectionThemeData(
+              cursorColor: lightBrightnessThemeData.accent,
+            ),
+            useMaterial3: true,
+          ).withFallbackFonts(),
+          darkTheme: ThemeData(
+            colorScheme: ColorScheme.dark(
+              primary: darkBrightnessThemeData.text,
+            ),
+            textSelectionTheme: TextSelectionThemeData(
+              cursorColor: darkBrightnessThemeData.accent,
+            ),
+            useMaterial3: true,
+          ).withFallbackFonts(),
+          themeMode: ref.watch(settingProvider).themeMode,
+          builder: (context, child) {
+            try {
+              context.accountServer.language = Localizations.localeOf(context)
+                  .languageCode;
+            } catch (_) {}
+            final mediaQueryData = MediaQuery.of(context);
+            return BrightnessObserver(
+              lightThemeData: lightBrightnessThemeData,
+              darkThemeData: darkBrightnessThemeData,
+              forceBrightness: ref.watch(settingProvider).brightness,
+              child: MediaQuery(
+                data: mediaQueryData.copyWith(
+                  // Different linux distro change the value, e.g. 1.2
+                  textScaler: Platform.isLinux
+                      ? TextScaler.noScaling
+                      : mediaQueryData.textScaler,
+                ),
+                child: SystemTrayWidget(
+                  child: _WindowsTitleBarDivider(
+                    child: AuthGuard(child: child!),
                   ),
                 ),
-              );
-            },
-            home: MixinAppActions(child: MacosMenuBar(child: home)),
-          ),
+              ),
+            );
+          },
+          home: MixinAppActions(child: MacosMenuBar(child: home)),
         ),
       ),
     );
@@ -208,7 +228,7 @@ class _App extends HookConsumerWidget {
 }
 
 class _WindowsTitleBarDivider extends StatelessWidget {
-  const _WindowsTitleBarDivider({required this.child});
+  const new({required this.child});
 
   final Widget child;
 
@@ -216,19 +236,14 @@ class _WindowsTitleBarDivider extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       if (Platform.isWindows && context.brightness == Brightness.light)
-        Container(
-          height: 1,
-          color: context.theme.divider,
-        ),
-      Expanded(
-        child: child,
-      ),
+        Container(height: 1, color: context.theme.divider),
+      Expanded(child: child),
     ],
   );
 }
 
 class _Home extends HookConsumerWidget {
-  const _Home();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -260,9 +275,7 @@ class _Home extends HookConsumerWidget {
           }
 
           if (deviceId.toLowerCase() != currentDeviceId.toLowerCase()) {
-            final multiAuthNotifier = context.multiAuthChangeNotifier;
             await accountServer.signOutAndClear();
-            multiAuthNotifier.signOut();
           }
         } catch (e) {
           w('checkDeviceId error: $e');

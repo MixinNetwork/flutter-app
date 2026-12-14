@@ -6,9 +6,9 @@ part 'pre_key_dao.g.dart';
 
 @DriftAccessor()
 class PreKeyDao extends DatabaseAccessor<SignalDatabase> with _$PreKeyDaoMixin {
-  PreKeyDao(super.db);
+  new(super.db);
 
-  Future<Prekey?> getPreKeyById(int preKeyId) async => (select(
+  Future<Prekey?> getPreKeyById(int preKeyId) => (select(
     db.prekeys,
   )..where((tbl) => tbl.prekeyId.equals(preKeyId))).getSingleOrNull();
 
@@ -18,7 +18,7 @@ class PreKeyDao extends DatabaseAccessor<SignalDatabase> with _$PreKeyDaoMixin {
   Future insert(Prekey preKey) =>
       into(db.prekeys).insert(preKey, mode: InsertMode.insertOrReplace);
 
-  Future insertList(List<PrekeysCompanion> list) async => batch(
+  Future insertList(List<PrekeysCompanion> list) => batch(
     (batch) =>
         batch.insertAll(db.prekeys, list, mode: InsertMode.insertOrReplace),
   );

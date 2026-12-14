@@ -34,7 +34,7 @@ part 'signal_database.g.dart';
   ],
 )
 class SignalDatabase extends _$SignalDatabase {
-  SignalDatabase._() : super(_openConnection());
+  new _() : super(_openConnection());
 
   static SignalDatabase? _instance;
 

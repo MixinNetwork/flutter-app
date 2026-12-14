@@ -1,8 +1,8 @@
 import 'package:equatable/equatable.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart'
     hide Asset, Snapshot, Token, User;
 
@@ -20,7 +20,7 @@ Future<void> showTransferDialog(BuildContext context, String snapshotId) =>
     showMixinDialog(context: context, child: _TransferPage(snapshotId));
 
 class _TransferPage extends HookConsumerWidget {
-  const _TransferPage(this.snapshotId);
+  const new(this.snapshotId);
 
   final String snapshotId;
 
@@ -51,9 +51,7 @@ class _TransferPage extends HookConsumerWidget {
             .userById(opponentId)
             .watchSingleOrNullWithStream(
               eventStreams: [
-                DataBaseEventBus.instance.watchUpdateUserStream([
-                  opponentId,
-                ]),
+                DataBaseEventBus.instance.watchUpdateUserStream([opponentId]),
               ],
               duration: kSlowThrottleDuration,
             );
@@ -136,7 +134,7 @@ class _TransferPage extends HookConsumerWidget {
 bool _isPositive(String amount) => (double.tryParse(amount) ?? 0) > 0;
 
 class SnapshotDetailHeader extends HookConsumerWidget {
-  const SnapshotDetailHeader({
+  const new({
     required this.symbolIconUrl,
     required this.chainIconUrl,
     required this.amount,
@@ -197,7 +195,7 @@ class SnapshotDetailHeader extends HookConsumerWidget {
 }
 
 class _ValuesDescription extends HookConsumerWidget {
-  const _ValuesDescription({required this.snapshot});
+  const new({required this.snapshot});
 
   final SnapshotItem snapshot;
 
@@ -263,7 +261,7 @@ class _ValuesDescription extends HookConsumerWidget {
 }
 
 class TransactionDetailInfo extends StatelessWidget {
-  const TransactionDetailInfo({
+  const new({
     required this.snapshot,
     required this.opponentFullName,
     super.key,
@@ -406,7 +404,7 @@ class TransactionDetailInfo extends StatelessWidget {
 }
 
 class TransactionInfoTile extends StatelessWidget {
-  const TransactionInfoTile({
+  const new({
     required this.title,
     required this.subtitle,
     super.key,
@@ -446,7 +444,7 @@ class TransactionInfoTile extends StatelessWidget {
 }
 
 class SymbolIconWithBorder extends StatelessWidget {
-  const SymbolIconWithBorder({
+  const new({
     required this.symbolUrl,
     super.key,
     this.chainUrl,
@@ -491,8 +489,8 @@ class SymbolIconWithBorder extends StatelessWidget {
   );
 }
 
-class _SymbolCustomClipper extends CustomClipper<Path> with EquatableMixin {
-  _SymbolCustomClipper({this.chainPlaceholderSize = 12});
+class _SymbolCustomClipper extends CustomClipper<Path> with Equatable {
+  new({this.chainPlaceholderSize = 12});
 
   final double chainPlaceholderSize;
 

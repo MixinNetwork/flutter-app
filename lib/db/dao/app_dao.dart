@@ -11,21 +11,21 @@ extension IsEncryptedExtension on App {
 
 @DriftAccessor()
 class AppDao extends DatabaseAccessor<MixinDatabase> with _$AppDaoMixin {
-  AppDao(super.db);
+  new(super.db);
 
   Future<int> insert(App app, {bool updateIfConflict = true}) =>
       into(db.apps).simpleInsert(app, updateIfConflict: updateIfConflict);
 
   Future deleteApp(App app) => delete(db.apps).delete(app);
 
-  Future<App?> findAppById(String appId) async => (select(
+  Future<App?> findAppById(String appId) => (select(
     db.apps,
   )..where((tbl) => tbl.appId.equals(appId))).getSingleOrNull();
 
   SimpleSelectStatement<Apps, App> appInIds(Iterable<String> ids) =>
       select(db.apps)..where((tbl) => tbl.appId.isIn(ids));
 
-  Future<List<App>> getApps({required int offset, required int limit}) async =>
+  Future<List<App>> getApps({required int offset, required int limit}) =>
       (select(db.apps)
             ..orderBy([
               (t) => OrderingTerm(expression: t.rowId, mode: OrderingMode.desc),
@@ -33,7 +33,7 @@ class AppDao extends DatabaseAccessor<MixinDatabase> with _$AppDaoMixin {
             ..limit(limit, offset: offset))
           .get();
 
-  Future<int> getAppsCount() async => db
+  Future<int> getAppsCount() => db
       .customSelect('SELECT COUNT(1) as _result FROM apps')
       .map((p0) => p0.read<int>('_result'))
       .getSingle();

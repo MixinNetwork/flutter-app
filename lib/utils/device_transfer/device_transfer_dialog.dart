@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart' as provider;
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../constants/resources.dart';
 import '../../widgets/app_bar.dart';
@@ -14,14 +16,13 @@ import '../extension/extension.dart';
 import '../logger.dart';
 import 'device_transfer_widget.dart';
 
-Future<void> showDeviceTransferDialog(BuildContext context) async =>
-    showMixinDialog(
-      context: context,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
-        child: const Material(color: Colors.transparent, child: _Navigator()),
-      ),
-    );
+Future<void> showDeviceTransferDialog(BuildContext context) => showMixinDialog(
+  context: context,
+  child: ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 400),
+    child: const Material(color: Colors.transparent, child: _Navigator()),
+  ),
+);
 
 enum _DeviceTransferPageType {
   deviceTransfer,
@@ -66,7 +67,7 @@ class _DeviceTransferNavigator extends ChangeNotifier {
 }
 
 class _Navigator extends HookConsumerWidget {
-  const _Navigator();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -85,7 +86,7 @@ class _Navigator extends HookConsumerWidget {
 }
 
 class _DeviceTransferPage extends StatelessWidget {
-  const _DeviceTransferPage();
+  const new();
 
   @override
   Widget build(BuildContext context) => Column(
@@ -133,7 +134,7 @@ class _DeviceTransferPage extends StatelessWidget {
 }
 
 class _DialogBackButton extends HookConsumerWidget {
-  const _DialogBackButton({this.onTapped});
+  const new({this.onTapped});
 
   final VoidCallback? onTapped;
 
@@ -159,7 +160,7 @@ class _DialogBackButton extends HookConsumerWidget {
 }
 
 class _RestorePage extends StatelessWidget {
-  const _RestorePage();
+  const new();
 
   @override
   Widget build(BuildContext context) => Column(
@@ -176,7 +177,10 @@ class _RestorePage extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 32),
-      SvgPicture.asset(Resources.assetsImagesDeviceTransferSvg),
+      SvgPicture.asset(
+        Resources.assetsImagesDeviceTransferSvg,
+        renderingStrategy: RenderingStrategy.raster,
+      ),
       const SizedBox(height: 20),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 36),
@@ -208,7 +212,7 @@ class _RestorePage extends StatelessWidget {
 }
 
 class _RestoreWaitingConnectPage extends HookConsumerWidget {
-  const _RestoreWaitingConnectPage();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -237,7 +241,10 @@ class _RestoreWaitingConnectPage extends HookConsumerWidget {
           ],
         ),
         const SizedBox(height: 32),
-        SvgPicture.asset(Resources.assetsImagesTransferFromPhoneSvg),
+        SvgPicture.asset(
+          Resources.assetsImagesTransferFromPhoneSvg,
+          renderingStrategy: RenderingStrategy.raster,
+        ),
         const SizedBox(height: 20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 36),
@@ -262,7 +269,7 @@ class _RestoreWaitingConnectPage extends HookConsumerWidget {
 }
 
 class _BackupPage extends StatelessWidget {
-  const _BackupPage();
+  const new();
 
   @override
   Widget build(BuildContext context) => Column(
@@ -281,6 +288,7 @@ class _BackupPage extends StatelessWidget {
       const SizedBox(height: 32),
       SvgPicture.asset(
         Resources.assetsImagesDeviceTransferSvg,
+        renderingStrategy: RenderingStrategy.raster,
         colorFilter: ColorFilter.mode(
           context.theme.secondaryText,
           BlendMode.srcIn,
@@ -317,7 +325,7 @@ class _BackupPage extends StatelessWidget {
 }
 
 class _BackupWaitingConnectPage extends HookConsumerWidget {
-  const _BackupWaitingConnectPage();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -346,7 +354,10 @@ class _BackupWaitingConnectPage extends HookConsumerWidget {
           ],
         ),
         const SizedBox(height: 32),
-        SvgPicture.asset(Resources.assetsImagesTransferToPhoneSvg),
+        SvgPicture.asset(
+          Resources.assetsImagesTransferToPhoneSvg,
+          renderingStrategy: RenderingStrategy.raster,
+        ),
         const SizedBox(height: 20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 36),

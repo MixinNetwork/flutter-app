@@ -25,9 +25,9 @@ enum JsonTransferDataType {
 
 @JsonSerializable()
 class JsonTransferData {
-  JsonTransferData({required this.data, required this.type});
+  new({required this.data, required this.type});
 
-  factory JsonTransferData.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$JsonTransferDataFromJson(json);
 
   final Map<String, dynamic> data;

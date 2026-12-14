@@ -2,35 +2,27 @@
 // ignore_for_file: deprecated_member_use_from_same_package
 
 import 'package:equatable/equatable.dart';
-import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../utils/local_state_storage.dart';
 import '../../utils/logger.dart';
 
 @Deprecated('Use settingProvider instead')
 class _SettingState extends Equatable {
-  const _SettingState({
-    int? brightness,
-    bool? messageShowAvatar,
-    bool? messagePreview,
-    bool? photoAutoDownload,
-    bool? videoAutoDownload,
-    bool? fileAutoDownload,
-    bool? collapsedSidebar,
-    double? chatFontSizeDelta,
-    bool? messageShowIdentityNumber,
-  }) : _brightness = brightness,
-       _messageShowAvatar = messageShowAvatar,
-       _messagePreview = messagePreview,
-       _photoAutoDownload = photoAutoDownload,
-       _videoAutoDownload = videoAutoDownload,
-       _fileAutoDownload = fileAutoDownload,
-       _collapsedSidebar = collapsedSidebar,
-       _chatFontSizeDelta = chatFontSizeDelta,
-       _messageShowIdentityNumber = messageShowIdentityNumber;
+  const new({
+    this._brightness,
+    this._messageShowAvatar,
+    this._messagePreview,
+    this._photoAutoDownload,
+    this._videoAutoDownload,
+    this._fileAutoDownload,
+    this._collapsedSidebar,
+    this._chatFontSizeDelta,
+    this._messageShowIdentityNumber,
+  });
 
-  factory _SettingState.fromMap(Map<String, dynamic> map) => _SettingState(
+  factory fromMap(Map<String, dynamic> map) => _SettingState(
     brightness: map['brightness'] as int?,
     messageShowAvatar: map['messageShowAvatar'] as bool?,
     messagePreview: map['messagePreview'] as bool?,
@@ -120,25 +112,17 @@ class _SettingState extends Equatable {
 }
 
 class SettingChangeNotifier extends ChangeNotifier {
-  SettingChangeNotifier({
-    int? brightness,
-    bool? messageShowAvatar,
-    bool? messagePreview,
-    bool? photoAutoDownload,
-    bool? videoAutoDownload,
-    bool? fileAutoDownload,
-    bool? collapsedSidebar,
-    double? chatFontSizeDelta,
-    bool? messageShowIdentityNumber,
-  }) : _brightness = brightness,
-       _messageShowAvatar = messageShowAvatar,
-       _messagePreview = messagePreview,
-       _photoAutoDownload = photoAutoDownload,
-       _videoAutoDownload = videoAutoDownload,
-       _fileAutoDownload = fileAutoDownload,
-       _collapsedSidebar = collapsedSidebar,
-       _chatFontSizeDelta = chatFontSizeDelta,
-       _messageShowIdentityNumber = messageShowIdentityNumber;
+  new({
+    this._brightness,
+    this._messageShowAvatar,
+    this._messagePreview,
+    this._photoAutoDownload,
+    this._videoAutoDownload,
+    this._fileAutoDownload,
+    this._collapsedSidebar,
+    this._chatFontSizeDelta,
+    this._messageShowIdentityNumber,
+  });
 
   /// The brightness of theme.
   /// 0 : follow system

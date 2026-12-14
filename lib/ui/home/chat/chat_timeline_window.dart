@@ -4,8 +4,9 @@ import '../notifier/message_controller.dart';
 import 'chat_scroll_coordinator.dart';
 
 class ChatTimelineWindow {
-  ChatTimelineWindow(this.state)
+  new(this.state)
     : anchorUnreadSeparator =
+          state.anchor is UnreadMessageWindowAnchor &&
           state.center != null &&
           state.center!.messageId == state.lastReadMessageId &&
           state.bottom.isNotEmpty {

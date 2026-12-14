@@ -96,10 +96,10 @@ part 'mixin_database.g.dart';
   ],
 )
 class MixinDatabase extends _$MixinDatabase {
-  MixinDatabase(super.e);
+  new(super.e);
 
   @override
-  int get schemaVersion => 28;
+  int get schemaVersion => 29;
 
   final eventBus = DataBaseEventBus.instance;
 
@@ -194,9 +194,8 @@ class MixinDatabase extends _$MixinDatabase {
         )) {
           await m.addColumn(stickerAlbums, stickerAlbums.added);
         }
-        await update(
-          stickerAlbums,
-        ).write(const StickerAlbumsCompanion(added: Value(true)));
+        await update(stickerAlbums)
+            .write(const StickerAlbumsCompanion(added: Value(true)));
       }
       if (from <= 10) {
         await m.createTable(favoriteApps);
@@ -277,6 +276,9 @@ class MixinDatabase extends _$MixinDatabase {
       }
       if (from <= 27) {
         await _addColumnIfNotExists(m, tokens, tokens.precision);
+      }
+      if (from <= 28) {
+        await m.createIndex(indexExpiredMessagesExpireAt);
       }
     },
     beforeOpen: (details) async {

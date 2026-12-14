@@ -13,7 +13,7 @@ extension FileExtension on File {
   XFile get xFile =>
       XFile(path, mimeType: lookupMimeType(path), name: basename(path));
 
-  Future<String> encodeBlurHash() async => _encodeBlurHash(path);
+  Future<String> encodeBlurHash() => _encodeBlurHash(path);
 }
 
 Future<String> _encodeBlurHash(String path) async {

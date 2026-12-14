@@ -11,8 +11,8 @@ import '../mixin_database.dart';
 
 part 'job_dao.g.dart';
 
-class MiniJobItem with EquatableMixin {
-  const MiniJobItem({required this.jobId, required this.action});
+class MiniJobItem with Equatable {
+  const new({required this.jobId, required this.action});
 
   final String jobId;
   final String action;
@@ -23,20 +23,23 @@ class MiniJobItem with EquatableMixin {
 
 @DriftAccessor()
 class JobDao extends DatabaseAccessor<MixinDatabase> with _$JobDaoMixin {
-  JobDao(super.db);
+  new(super.db);
 
   static const messageIdKey = 'message_id';
   static const recipientIdKey = 'recipient_id';
   static const silentKey = 'silent';
   static const expireInKey = 'expireIn';
+  static const resendUserIdKey = 'resend_user_id';
+  static const resendSessionIdKey = 'resend_session_id';
 
-  Future<int> insert(Job job) => into(db.jobs)
-      .insertOnConflictUpdate(job)
-      .whenComplete(
-        () => DataBaseEventBus.instance.addJob(
-          MiniJobItem(jobId: job.jobId, action: job.action),
-        ),
-      );
+  Future<int> insert(Job job) =>
+      into(db.jobs)
+          .insertOnConflictUpdate(job)
+          .whenComplete(
+            () => DataBaseEventBus.instance.addJob(
+              MiniJobItem(jobId: job.jobId, action: job.action),
+            ),
+          );
 
   Future<Job> createSendingJob(
     String messageId,
@@ -44,6 +47,8 @@ class JobDao extends DatabaseAccessor<MixinDatabase> with _$JobDaoMixin {
     String? recipientId,
     bool silent = false,
     int? expireIn,
+    String? resendUserId,
+    String? resendSessionId,
   }) async {
     Future<int> getConversationExpireIn() async {
       final conversation = await db.conversationDao
@@ -63,6 +68,8 @@ class JobDao extends DatabaseAccessor<MixinDatabase> with _$JobDaoMixin {
         recipientIdKey: recipientId,
         silentKey: silent,
         expireInKey: expireIn ?? (await getConversationExpireIn()),
+        resendUserIdKey: ?resendUserId,
+        resendSessionIdKey: ?resendSessionId,
       }),
       conversationId: conversationId,
       createdAt: DateTime.now(),
@@ -70,17 +77,14 @@ class JobDao extends DatabaseAccessor<MixinDatabase> with _$JobDaoMixin {
     );
   }
 
-  Future<void> deleteJobs(List<String> jobIds) => batch(
-    (b) => b.deleteWhere(db.jobs, (row) => row.jobId.isIn(jobIds)),
-  );
+  Future<void> deleteJobs(List<String> jobIds) =>
+      batch((b) => b.deleteWhere(db.jobs, (row) => row.jobId.isIn(jobIds)));
 
-  Future<void> deleteJobById(String jobId) => batch(
-    (b) => b.deleteWhere(db.jobs, (row) => row.jobId.equals(jobId)),
-  );
+  Future<void> deleteJobById(String jobId) =>
+      batch((b) => b.deleteWhere(db.jobs, (row) => row.jobId.equals(jobId)));
 
-  Future<void> deleteJobByAction(String action) => batch(
-    (b) => b.deleteWhere(db.jobs, (row) => row.action.equals(action)),
-  );
+  Future<void> deleteJobByAction(String action) =>
+      batch((b) => b.deleteWhere(db.jobs, (row) => row.action.equals(action)));
 
   SimpleSelectStatement<Jobs, Job> ackJobs() => select(db.jobs)
     ..where(

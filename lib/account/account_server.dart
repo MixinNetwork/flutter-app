@@ -7,6 +7,8 @@ import 'package:cross_file/cross_file.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/services.dart';
+import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart'
+    show InvalidKeyException;
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:stream_channel/isolate_channel.dart';
@@ -15,6 +17,7 @@ import 'package:uuid/uuid.dart';
 import '../blaze/blaze.dart';
 import '../blaze/vo/pin_message_minimal.dart';
 import '../constants/constants.dart';
+import '../core/conversation/conversation_list_store.dart';
 import '../crypto/privacy_key_value.dart';
 import '../crypto/signal/signal_database.dart';
 import '../crypto/signal/signal_key_util.dart';
@@ -41,6 +44,7 @@ import '../utils/logger.dart';
 import '../utils/mixin_api_client.dart';
 import '../utils/web_view/web_view_interface.dart';
 import '../widgets/message/item/action_card/action_card_data.dart';
+import '../widgets/toast.dart';
 import '../workers/injector.dart';
 import '../workers/isolate_event.dart';
 import '../workers/message_worker_isolate.dart';
@@ -48,17 +52,35 @@ import 'account_key_value.dart';
 import 'send_message_helper.dart';
 import 'show_pin_message_key_value.dart';
 
+enum AccountStartupState {
+  loading,
+  retryRequired,
+  clockError,
+  checkingClock,
+  ready,
+  signedOut,
+  upgradeRequired,
+  stopped,
+}
+
 class AccountServer {
-  AccountServer({
+  new({
     required this.multiAuthNotifier,
     required this.settingChangeNotifier,
     required this.database,
     required this.currentConversationId,
     this.userAgent,
     this.deviceId,
+    this._workerEntryPoint = startMessageProcessIsolate,
   });
 
+  final Future<void> Function(IsolateInitParams) _workerEntryPoint;
   static String? sid;
+  late final _upgradeGate = ApiUpgradeGate(
+    onRequired: _onUpgradeRequired,
+    canRequire: () =>
+        !_stopped && _startupState.value != AccountStartupState.signedOut,
+  );
 
   set language(String language) =>
       client.dio.options.headers['Accept-Language'] = language;
@@ -67,7 +89,21 @@ class AccountServer {
   final SettingChangeNotifier settingChangeNotifier;
   final Database database;
   final GetCurrentConversationId currentConversationId;
+  late final ConversationListStore conversationListStore =
+      ConversationListStore(database.mixinDatabase);
   Timer? checkSignalKeyTimer;
+  Future<void>? _initializationRetry;
+  Map<String, dynamic>? _pendingSignalKeys;
+  final _startupState = BehaviorSubject.seeded(AccountStartupState.loading);
+
+  ValueStream<AccountStartupState> get startupState => _startupState;
+
+  bool get _stopped => _startupState.value == AccountStartupState.stopped;
+
+  bool get _canStartWorker => switch (_startupState.value) {
+    AccountStartupState.loading || AccountStartupState.checkingClock => true,
+    _ => false,
+  };
 
   bool get _loginByPhoneNumber =>
       AccountKeyValue.instance.primarySessionId == null;
@@ -90,79 +126,192 @@ class AccountServer {
 
     await initKeyValues(identityNumber);
 
+    if (_stopped) return;
     await _initClient();
+    await _finishInitialization();
+  }
 
-    checkSignalKeyTimer = Timer.periodic(const Duration(days: 1), (timer) {
-      i('refreshSignalKeys periodic');
-      unawaited(() async {
-        try {
-          await checkSignalKey(client);
-        } catch (e, s) {
-          w('refreshSignalKeys periodic failed: $e, $s');
+  Future<void> retryInitialization() async {
+    if (_startupState.value != AccountStartupState.retryRequired) return;
+    _startupState.value = AccountStartupState.loading;
+    await _finishInitialization();
+  }
+
+  Future<void> _finishInitialization({
+    bool continuingAfterClockError = false,
+  }) async {
+    const retryDelay = Duration(seconds: 2);
+    while (_canStartWorker) {
+      try {
+        await checkSignalKeys(retryDelayedToken: !continuingAfterClockError);
+        break;
+      } catch (error, stackTrace) {
+        if (!_canStartWorker) return;
+        if (error is InvalidKeyException) {
+          await signOutAndClear();
+          if (!continuingAfterClockError) rethrow;
+          return;
         }
-      }());
-    });
-
-    try {
-      await checkSignalKeys();
-    } on MixinApiError catch (e) {
-      final err = e.error;
-      if (err is MixinError && err.code == oldVersion) {
-        _isUpdateRequired.value = true;
+        if (error is DioException && _apiError(error)?.code == authentication) {
+          // A delayed token can still need the clock recovery screen.
+          _notifyBlazeWaitSyncTime();
+          return;
+        }
+        w('Signal key upload failed: $error, $stackTrace');
+        if (continuingAfterClockError) {
+          _startupState.value = AccountStartupState.clockError;
+          rethrow;
+        }
+        if (_isPermanentSignalKeyRejection(error)) {
+          _startupState.value = AccountStartupState.retryRequired;
+          return;
+        }
+        await Future<void>.delayed(retryDelay);
       }
-      return;
-    } catch (e, s) {
-      w('$e, $s');
-      await signOutAndClear();
-      multiAuthNotifier.signOut();
-      rethrow;
     }
 
+    if (!_canStartWorker) return;
+    _startupState.value = AccountStartupState.ready;
+
+    checkSignalKeyTimer = Timer.periodic(const Duration(days: 1), (_) {
+      unawaited(_refreshSignalKeys());
+    });
+    unawaited(conversationListStore.start());
     unawaited(_start());
 
-    DownloadKeyValue.instance.messageIds.forEach((messageId) {
-      attachmentUtil.downloadAttachment(messageId: messageId);
-    });
-    appActiveListener.addListener(onActive);
+    for (final jobKey in DownloadKeyValue.instance.messageIds.toList()) {
+      final separator = jobKey.indexOf('|');
+      if (separator == -1) {
+        final message = await database.messageDao.findMessageByMessageId(
+          jobKey,
+        );
+        final transcripts = await database.transcriptMessageDao
+            .transcriptMessageByMessageId(jobKey)
+            .get();
+        if (message != null) {
+          unawaited(attachmentUtil.downloadAttachment(messageId: jobKey));
+        } else if (transcripts.length == 1) {
+          unawaited(
+            attachmentUtil.downloadAttachment(
+              messageId: jobKey,
+              transcriptId: transcripts.single.transcriptId,
+            ),
+          );
+        } else {
+          unawaited(DownloadKeyValue.instance.removeMessageId(jobKey));
+        }
+        continue;
+      }
+      final transcriptId = jobKey.substring(0, separator);
+      final messageId = jobKey.substring(separator + 1);
+      final transcriptMessage = await database.transcriptMessageDao
+          .transcriptMessageByIds(transcriptId, messageId)
+          .getSingleOrNull();
+      if (transcriptMessage == null) {
+        await DownloadKeyValue.instance.removeMessageId(jobKey);
+        continue;
+      }
+      unawaited(
+        attachmentUtil.downloadAttachment(
+          messageId: messageId,
+          transcriptId: transcriptId,
+        ),
+      );
+    }
+    final pendingTranscriptMessages = await database.transcriptMessageDao
+        .pendingTranscriptMessages()
+        .get();
+    for (final message in pendingTranscriptMessages) {
+      if (!message.category.isAttachment) continue;
+      final parent = await database.messageDao.findMessageByMessageId(
+        message.transcriptId,
+      );
+      if (parent == null ||
+          parent.userId == userId ||
+          parent.status == MessageStatus.sending) {
+        continue;
+      }
+      unawaited(
+        attachmentUtil.downloadAttachment(
+          messageId: message.messageId,
+          transcriptId: message.transcriptId,
+        ),
+      );
+    }
+
+    if (!_stopped) appActiveListener.addListener(onActive);
   }
+
+  bool _isPermanentSignalKeyRejection(Object error) {
+    if (error is! DioException || _didResponseBodyReadFail(error)) return false;
+    final apiError = error.error;
+    if (apiError is MixinError && apiError.code == badData) return true;
+    final status = apiError is MixinError
+        ? apiError.status ?? apiError.code
+        : error.response?.statusCode;
+    return status != null &&
+        status >= 400 &&
+        status < 500 &&
+        status != authentication &&
+        status != 408 &&
+        status != 425 &&
+        status != 429;
+  }
+
+  bool _didResponseBodyReadFail(DioException error) =>
+      error.response?.extra[kResponseBodyReadFailedKey] == true;
+
+  WorkerApiError? _apiError(DioException error) =>
+      _canStartWorker &&
+          error.response?.statusCode != authentication &&
+          _didResponseBodyReadFail(error)
+      ? null
+      : WorkerApiError.fromDioException(error);
 
   final BehaviorSubject<bool> _isUpdateRequired = BehaviorSubject<bool>();
 
   ValueStream<bool> get isUpdateRequired => _isUpdateRequired;
 
+  void _onUpgradeRequired() {
+    checkSignalKeyTimer?.cancel();
+    checkSignalKeyTimer = null;
+    _setTerminalState(AccountStartupState.upgradeRequired);
+    _isUpdateRequired.value = true;
+    if (_isolateChannel != null) {
+      _sendEventToWorkerIsolate(MainIsolateEventType.requireUpgrade);
+    }
+  }
+
   Future<void> _onClientRequestError(DioException e) async {
-    if (e is MixinApiError) {
-      final mixinError = e.error! as MixinError;
-      if (mixinError.code == authentication) {
-        final authorizationHeaderValue =
-            e.requestOptions.headers['Authorization'];
-        final authorizationHeader = authorizationHeaderValue is String
-            ? authorizationHeaderValue
-            : authorizationHeaderValue is Iterable
-            ? authorizationHeaderValue.whereType<String>().firstOrNull
-            : null;
-        if (isBearerTokenDelayed(authorizationHeader)) {
-          i('ignore authentication error for delayed auth token');
-          return;
-        }
-        final serverTime = int.tryParse(
-          e.response?.headers.value('x-server-time') ?? '',
-        );
-        if (serverTime != null) {
-          final time = DateTime.fromMicrosecondsSinceEpoch(serverTime ~/ 1000);
-          final deviceTime =
-              e.requestOptions.extra[kRequestTimeStampKey] as DateTime?;
-          final difference = time.difference(deviceTime ?? DateTime.now());
-          if (difference.abs() >= const Duration(minutes: 5)) {
-            _notifyBlazeWaitSyncTime();
-            return;
-          }
-        }
-        await signOutAndClear();
-        multiAuthNotifier.signOut();
-      } else if (mixinError.code == oldVersion) {
-        _isUpdateRequired.value = true;
+    final apiError = _apiError(e);
+    if (apiError != null) {
+      await _handleApiError(apiError);
+    }
+  }
+
+  Future<void> _handleApiError(WorkerApiError error) async {
+    if (_stopped || _signOutFuture != null || _upgradeGate.isRequired) return;
+    if (error.code == authentication) {
+      if (isBearerTokenDelayed(
+        error.authorizationHeader,
+        now: error.responseTime,
+      )) {
+        i('ignore authentication error for delayed auth token');
+        return;
       }
+      if (isClockSkewed(
+        error.serverTime,
+        now: error.responseTime ?? DateTime.now(),
+      )) {
+        // The awaited upload decides whether Continue needs the clock screen.
+        if (_startupState.value != AccountStartupState.checkingClock) {
+          _notifyBlazeWaitSyncTime();
+        }
+        return;
+      }
+      await signOutAndClear(revokeSession: false);
+    } else if (error.code == oldVersion) {
+      _upgradeGate.require();
     }
   }
 
@@ -186,13 +335,33 @@ class AccountServer {
           },
         ),
       ],
+      upgradeGate: _upgradeGate,
     )..configProxySetting(database.settingProperties);
+    client.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          if (_stopped &&
+              options.method == 'POST' &&
+              options.path == '/signal/keys') {
+            handler.reject(
+              DioException.requestCancelled(
+                requestOptions: options,
+                reason: 'Account server stopped',
+              ),
+            );
+            return;
+          }
+          handler.next(options);
+        },
+      ),
+    );
 
     attachmentUtil = AttachmentUtil.init(client, database, identityNumber);
     _sendMessageHelper = SendMessageHelper(
       database,
       attachmentUtil,
       addSendingJob,
+      onImagePreparationFailed: () => showToastFailed(null),
     );
 
     _injector = Injector(userId, database, client);
@@ -217,10 +386,33 @@ class AccountServer {
       _connectedStateBehaviorSubject;
 
   Future<void> reconnectBlaze() async {
-    _sendEventToWorkerIsolate(MainIsolateEventType.reconnectBlaze);
+    final retry = _initializationRetry;
+    if (retry != null) return await retry;
+    if (_startupState.value == AccountStartupState.clockError) {
+      _startupState.value = AccountStartupState.checkingClock;
+      final nextRetry = _finishInitialization(continuingAfterClockError: true)
+          .whenComplete(() => _initializationRetry = null);
+      _initializationRetry = nextRetry;
+      return await nextRetry;
+    }
+    if (!_stopped && _isolateChannel != null) {
+      _sendEventToWorkerIsolate(MainIsolateEventType.reconnectBlaze);
+    }
+  }
+
+  void _setTerminalState(AccountStartupState state) {
+    _startupState.value = state;
+    if (connectedStateStream.valueOrNull == ConnectedState.hasLocalTimeError) {
+      _connectedStateBehaviorSubject.add(ConnectedState.disconnected);
+    }
   }
 
   void _notifyBlazeWaitSyncTime() {
+    if (_isolateChannel == null) {
+      _startupState.value = AccountStartupState.clockError;
+      _connectedStateBehaviorSubject.add(ConnectedState.hasLocalTimeError);
+      return;
+    }
     _sendEventToWorkerIsolate(MainIsolateEventType.disconnectBlazeWithTime);
   }
 
@@ -232,7 +424,7 @@ class AccountServer {
     final exitReceivePort = ReceivePort();
     final errorReceivePort = ReceivePort();
     await Isolate.spawn(
-      startMessageProcessIsolate,
+      _workerEntryPoint,
       IsolateInitParams(
         sendPort: receivePort.sendPort,
         identityNumber: identityNumber,
@@ -280,9 +472,13 @@ class AccountServer {
       case WorkerIsolateEventType.onIsolateReady:
         d('message process service ready');
       case WorkerIsolateEventType.onBlazeConnectStateChanged:
-        _connectedStateBehaviorSubject.add(event.argument as ConnectedState);
+        if (_startupState.value == AccountStartupState.ready) {
+          _connectedStateBehaviorSubject.add(event.argument as ConnectedState);
+        }
       case WorkerIsolateEventType.onApiRequestedError:
-        _onClientRequestError(event.argument as DioException);
+        _handleApiError(event.argument as WorkerApiError);
+      case WorkerIsolateEventType.onUpgradeRequired:
+        _upgradeGate.require();
       case WorkerIsolateEventType.requestDownloadAttachment:
         final request = event.argument as AttachmentRequest;
         _onAttachmentDownloadRequest(request);
@@ -323,27 +519,42 @@ class AccountServer {
         'request download transcript: ${request.message.messageId} ${request.message.category}',
       );
       final messageId = request.message.messageId;
+      final transcriptId = request.message.transcriptId;
       if (needDownload(request.message.category)) {
         await attachmentUtil.downloadAttachment(
-          messageId: request.message.messageId,
+          messageId: messageId,
+          transcriptId: transcriptId,
         );
       } else {
-        await attachmentUtil.checkSyncMessageMedia(messageId);
+        await attachmentUtil.checkSyncMessageMedia(
+          messageId,
+          transcriptId: transcriptId,
+        );
       }
     } else if (request is AttachmentDeleteRequest) {
-      await attachmentUtil.removeAttachmentJob(request.message.messageId);
-      await _deleteMessageAttachment(request.message);
+      await _deleteRecalledAttachment(request.message);
     } else {
       assert(false, 'unexpected request: $request');
     }
   }
 
-  Future<void> signOutAndClear() async {
+  Future<void>? _signOutFuture;
+
+  Future<void> signOutAndClear({bool revokeSession = true}) {
+    if (_stopped && _signOutFuture == null) return Future.value();
+    return _signOutFuture ??= _signOutAndClear(revokeSession: revokeSession);
+  }
+
+  Future<void> _signOutAndClear({required bool revokeSession}) async {
+    _setTerminalState(AccountStartupState.signedOut);
     _sendEventToWorkerIsolate(MainIsolateEventType.exit);
-    try {
-      await client.accountApi.logout(LogoutRequest(sessionId));
-    } catch (error, stacktrace) {
-      e('logout api error: $error, $stacktrace');
+    checkSignalKeyTimer?.cancel();
+    if (revokeSession) {
+      try {
+        await client.accountApi.logout(LogoutRequest(sessionId));
+      } catch (error, stacktrace) {
+        e('logout api error: $error, $stacktrace');
+      }
     }
     await Future.wait(jobSubscribers.map((s) => s.cancel()));
     jobSubscribers.clear();
@@ -364,6 +575,9 @@ class AccountServer {
     }
 
     MixinWebView.instance.clearWebViewCacheAndCookies();
+    if (multiAuthNotifier.current?.account.sessionId == sessionId) {
+      multiAuthNotifier.signOut();
+    }
   }
 
   Future<void> sendTextMessage(
@@ -409,7 +623,7 @@ class AccountServer {
     int? width,
     int? height,
     bool defaultGifMimeType = true,
-  }) async => _sendMessageHelper.sendImageMessageByUrl(
+  }) async => await _sendMessageHelper.sendImageMessageByUrl(
     await _initConversation(conversationId, recipientId),
     userId,
     encryptCategory.toCategory(
@@ -434,7 +648,7 @@ class AccountServer {
     bool silent = false,
     bool compress = false,
     String? caption,
-  }) async => _sendMessageHelper.sendImageMessage(
+  }) async => await _sendMessageHelper.sendImageMessage(
     conversationId: await _initConversation(conversationId, recipientId),
     senderId: userId,
     file: file,
@@ -488,7 +702,7 @@ class AccountServer {
     String? conversationId,
     String? recipientId,
     String? quoteMessageId,
-  }) async => _sendMessageHelper.sendAudioMessage(
+  }) async => await _sendMessageHelper.sendAudioMessage(
     await _initConversation(conversationId, recipientId),
     userId,
     audio,
@@ -509,7 +723,7 @@ class AccountServer {
     String? recipientId,
     String? quoteMessageId,
     bool silent = false,
-  }) async => _sendMessageHelper.sendDataMessage(
+  }) async => await _sendMessageHelper.sendDataMessage(
     await _initConversation(conversationId, recipientId),
     userId,
     file,
@@ -528,7 +742,7 @@ class AccountServer {
     EncryptCategory encryptCategory, {
     String? conversationId,
     String? recipientId,
-  }) async => _sendMessageHelper.sendStickerMessage(
+  }) async => await _sendMessageHelper.sendStickerMessage(
     await _initConversation(conversationId, recipientId),
     userId,
     StickerMessage(stickerId, albumId, null),
@@ -551,7 +765,7 @@ class AccountServer {
         shareUserFullName ??
         (await database.userDao.userById(shareUserId).getSingleOrNull())
             ?.fullName;
-    return _sendMessageHelper.sendContactMessage(
+    return await _sendMessageHelper.sendContactMessage(
       await _initConversation(conversationId, recipientId),
       userId,
       ContactMessage(shareUserId),
@@ -561,26 +775,33 @@ class AccountServer {
     );
   }
 
+  /// Recalls [messageIds] locally at once and queues the recall, as the
+  /// mobile clients do.
   Future<void> sendRecallMessage(
     List<String> messageIds, {
     String? conversationId,
     String? recipientId,
   }) async {
-    await Future.forEach(
-      messageIds,
-      (id) => attachmentUtil.cancelProgressAttachmentJob(id),
-    );
-    return _sendMessageHelper.sendRecallMessage(
-      await _initConversation(conversationId, recipientId),
-      messageIds,
-    );
+    final id = await _initConversation(conversationId, recipientId);
+    for (final messageId in messageIds) {
+      final message = await database.messageDao.findMessageByMessageId(
+        messageId,
+      );
+      if (message != null) await _deleteRecalledAttachment(message);
+    }
+    await _sendMessageHelper.sendRecallMessage(id, messageIds, userId);
+  }
+
+  Future<void> _deleteRecalledAttachment(db.Message message) async {
+    await attachmentUtil.removeAttachmentJobsByParentId(message.messageId);
+    await _deleteMessageAttachment(message);
   }
 
   Future<void> sendAppCardMessage({
     required AppCardData data,
     String? conversationId,
     String? recipientId,
-  }) async => _sendMessageHelper.sendAppCardMessage(
+  }) async => await _sendMessageHelper.sendAppCardMessage(
     await _initConversation(conversationId, recipientId),
     userId,
     json.encode(data.toJson()),
@@ -682,7 +903,7 @@ class AccountServer {
     EncryptCategory encryptCategory, {
     String? conversationId,
     String? recipientId,
-  }) async => _sendMessageHelper.forwardMessage(
+  }) async => await _sendMessageHelper.forwardMessage(
     await _initConversation(conversationId, recipientId),
     userId,
     forwardMessageId,
@@ -745,7 +966,7 @@ class AccountServer {
 
     if (ids.isEmpty) return;
 
-    final chunked = ids.chunked(kMarkLimit);
+    final chunked = ids.slices(kMarkLimit);
 
     for (final ids in chunked) {
       final expireAt = await database.expiredMessageDao.getMessageExpireAt(ids);
@@ -790,9 +1011,12 @@ class AccountServer {
   }
 
   Future<void> stop() async {
+    _setTerminalState(AccountStartupState.stopped);
     appActiveListener.removeListener(onActive);
     checkSignalKeyTimer?.cancel();
     _sendEventToWorkerIsolate(MainIsolateEventType.exit);
+    await conversationListStore.close();
+    await _signOutFuture;
   }
 
   void release() {
@@ -827,24 +1051,57 @@ class AccountServer {
     await _injector.insertUpdateUsers(friends);
   }
 
-  Future<void> checkSignalKeys() async {
-    final hasPushSignalKeys = PrivacyKeyValue.instance.hasPushSignalKeys;
-    if (hasPushSignalKeys) {
-      unawaited(checkSignalKey(client));
-    } else {
-      await refreshSignalKeys(client);
-      PrivacyKeyValue.instance.hasPushSignalKeys = true;
+  Future<void> _refreshSignalKeys() async {
+    try {
+      await checkSignalKey(client);
+    } catch (error, stackTrace) {
+      w('Signal key refresh failed: $error, $stackTrace');
     }
   }
 
-  Future<void> refreshSticker({bool force = false}) async {
-    final refreshStickerLastTime =
-        AccountKeyValue.instance.refreshStickerLastTime;
-    final now = DateTime.now().millisecondsSinceEpoch;
-    if (!force && now - refreshStickerLastTime < hours24) {
+  Future<void> checkSignalKeys({bool retryDelayedToken = true}) async {
+    if (PrivacyKeyValue.instance.hasPushSignalKeys) {
+      unawaited(_refreshSignalKeys());
       return;
     }
 
+    // Generating keys persists a new batch of prekeys on disk.
+    final keys = _pendingSignalKeys ??= (await generateKeys()).toJson();
+    if (!_canStartWorker) return;
+    try {
+      await client.accountApi.pushSignalKeys(keys);
+    } on DioException catch (e) {
+      final error = _apiError(e);
+      if (!retryDelayedToken ||
+          !_canStartWorker ||
+          error?.code != authentication ||
+          !isBearerTokenDelayed(
+            error?.authorizationHeader,
+            now: error?.responseTime,
+          )) {
+        rethrow;
+      }
+      await client.accountApi.pushSignalKeys(keys);
+    }
+    if (_canStartWorker) PrivacyKeyValue.instance.hasPushSignalKeys = true;
+    _pendingSignalKeys = null;
+  }
+
+  Future<void>? _refreshStickerInFlight;
+
+  /// Refreshes the sticker albums at most once a day, or now with [force].
+  /// Concurrent calls share the refresh that is already running.
+  Future<void> refreshSticker({bool force = false}) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (!force &&
+        now - AccountKeyValue.instance.refreshStickerLastTime < hours24) {
+      return;
+    }
+    return await (_refreshStickerInFlight ??= _refreshSticker(now)
+        .whenComplete(() => _refreshStickerInFlight = null));
+  }
+
+  Future<void> _refreshSticker(int now) async {
     final res = await client.accountApi.getStickerAlbums();
     final albums = res.data..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
@@ -951,6 +1208,37 @@ class AccountServer {
     }
   }
 
+  /// Saves a sticker just added to favorites. Without a local personal album,
+  /// fetches only the sticker's album, as the iOS client does.
+  Future<void> saveFavoriteSticker(Sticker sticker) async {
+    var albumId =
+        (await database.stickerAlbumDao.personalAlbum().getSingleOrNull())
+            ?.albumId;
+    if (albumId == null) {
+      albumId = sticker.albumId;
+      if (albumId == null || albumId.isEmpty) {
+        return unawaited(refreshSticker(force: true));
+      }
+      try {
+        final album = (await client.accountApi.getStickerAlbum(albumId)).data;
+        await database.stickerAlbumDao.insert(album.asStickerAlbumsCompanion);
+      } catch (e, s) {
+        w('Fetch sticker album error: $e, stack: $s');
+        return unawaited(refreshSticker(force: true));
+      }
+    }
+    final personalAlbumId = albumId;
+    await database.mixinDatabase.transaction(() async {
+      await database.stickerDao.insert(sticker.asStickersCompanion);
+      await database.stickerRelationshipDao.insert(
+        db.StickerRelationship(
+          albumId: personalAlbumId,
+          stickerId: sticker.stickerId,
+        ),
+      );
+    });
+  }
+
   Future<void> updateStickerAlbums(String albumId) async {
     try {
       final response = await client.accountApi.getStickersByAlbumId(albumId);
@@ -977,8 +1265,11 @@ class AccountServer {
     }
   }
 
-  Future<void> downloadAttachment(String messageId) async =>
-      attachmentUtil.downloadAttachment(messageId: messageId);
+  Future<void> downloadAttachment(String messageId, {String? transcriptId}) =>
+      attachmentUtil.downloadAttachment(
+        messageId: messageId,
+        transcriptId: transcriptId,
+      );
 
   Future<void> reUploadGiphyGif(db.MessageItem message) {
     assert(
@@ -1337,6 +1628,7 @@ class AccountServer {
     String conversationId, {
     String? announcement,
     String? name,
+    String? iconBase64,
   }) async {
     final response = await client.conversationApi.update(
       conversationId,
@@ -1344,6 +1636,7 @@ class AccountServer {
         conversationId: conversationId,
         announcement: announcement,
         name: name,
+        iconBase64: iconBase64,
       ),
     );
 
@@ -1410,8 +1703,13 @@ class AccountServer {
     multiAuthNotifier.updateAccount(user.data);
   }
 
-  Future<bool> cancelProgressAttachmentJob(String messageId) =>
-      attachmentUtil.cancelProgressAttachmentJob(messageId);
+  Future<bool> cancelProgressAttachmentJob(
+    String messageId, {
+    String? transcriptId,
+  }) => attachmentUtil.cancelProgressAttachmentJob(
+    messageId,
+    transcriptId: transcriptId,
+  );
 
   Future<void> _deleteMessageAttachment(db.Message message) async {
     if (message.category.isAttachment) {
@@ -1467,7 +1765,7 @@ class AccountServer {
   Future<void> deleteMessage(String messageId) async {
     final message = await database.messageDao.findMessageByMessageId(messageId);
     if (message == null) return;
-    await attachmentUtil.cancelProgressAttachmentJob(messageId);
+    await attachmentUtil.removeAttachmentJobsByParentId(messageId);
     await database.messageDao.deleteMessage(message.conversationId, messageId);
     unawaited(database.ftsDatabase.deleteByMessageId(messageId));
     unawaited(_deleteMessageAttachment(message));
@@ -1475,14 +1773,14 @@ class AccountServer {
 
   Future<void> deleteMessagesByConversationId(String conversationId) async {
     final miniMessageIds = await database.messageDao
-        .miniMessageByIds(attachmentUtil.downloadingIds.toList())
+        .miniMessageByIds(attachmentUtil.downloadingParentIds.toList())
         .get();
     await Future.forEach(
       miniMessageIds.where(
         (message) => message.conversationId == conversationId,
       ),
       (message) =>
-          attachmentUtil.cancelProgressAttachmentJob(message.messageId),
+          attachmentUtil.removeAttachmentJobsByParentId(message.messageId),
     );
 
     await database.messageDao.deleteMessagesByConversationId(conversationId);
@@ -1589,7 +1887,7 @@ class AccountServer {
         await checkAsset(assetId: assetId, force: true);
       }
     }
-    return database.assetDao.assetItem(assetId).getSingleOrNull();
+    return await database.assetDao.assetItem(assetId).getSingleOrNull();
   }
 
   Future<void> updateFiats() async {
@@ -1597,8 +1895,7 @@ class AccountServer {
     await database.fiatDao.insertAllSdkFiat(data.data);
   }
 
-  Future<db.App?> findOrSyncApp(String id) async =>
-      getAppAndCheckUser(id, null);
+  Future<db.App?> findOrSyncApp(String id) => getAppAndCheckUser(id, null);
 
   Future<db.App?> getAppAndCheckUser(String id, DateTime? updatedAt) async {
     final app = await database.appDao.findAppById(id);
@@ -1614,7 +1911,7 @@ class AccountServer {
     try {
       final user = await client.userApi.getUserById(id);
       await _injector.insertUpdateUsers([user.data]);
-      return database.appDao.findAppById(id);
+      return await database.appDao.findAppById(id);
     } catch (error, stackTrace) {
       d('get app and check user error: $error, $stackTrace');
       return null;

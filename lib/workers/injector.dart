@@ -11,7 +11,7 @@ import '../utils/extension/extension.dart';
 import '../utils/logger.dart';
 
 class Injector {
-  Injector(this.accountId, this.database, this.client);
+  new(this.accountId, this.database, this.client);
 
   String accountId;
   Database database;
@@ -86,6 +86,7 @@ class Injector {
           ownerId: ownerId,
           category: response.data.category,
           name: response.data.name,
+          iconUrl: response.data.iconUrl,
           announcement: response.data.announcement,
           createdAt: response.data.createdAt,
           status: status,
@@ -151,12 +152,12 @@ class Injector {
       return null;
     }
     if (force) {
-      return _fetchUsers(ids);
+      return await _fetchUsers(ids);
     }
 
     final existsUsers = await database.userDao.usersByIn(ids).get();
     if (existsUsers.isEmpty) {
-      return _fetchUsers(ids);
+      return await _fetchUsers(ids);
     }
 
     if (existsUsers.length == ids.length) {
@@ -174,10 +175,10 @@ class Injector {
     try {
       if (ids.length == 1) {
         final response = await client.userApi.getUserById(ids.first);
-        return insertUpdateUsers([response.data]);
+        return await insertUpdateUsers([response.data]);
       } else {
         final response = await client.userApi.getUsers(ids);
-        return insertUpdateUsers(response.data);
+        return await insertUpdateUsers(response.data);
       }
     } catch (e, s) {
       w('_fetchUsers error $e, stack: $s');

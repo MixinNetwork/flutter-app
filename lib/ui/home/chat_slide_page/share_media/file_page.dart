@@ -12,11 +12,7 @@ import '../shared_media_page.dart';
 import 'shared_media_list.dart';
 
 class FilePage extends HookConsumerWidget {
-  const FilePage({
-    required this.maxHeight,
-    required this.conversationId,
-    super.key,
-  });
+  const new({required this.maxHeight, required this.conversationId, super.key});
 
   final double maxHeight;
   final String conversationId;
@@ -29,10 +25,7 @@ class FilePage extends HookConsumerWidget {
     return SharedMediaList(
       conversationId: conversationId,
       pageSize: size,
-      categories: const {
-        MessageCategory.plainData,
-        MessageCategory.signalData,
-      },
+      categories: const {MessageCategory.plainData, MessageCategory.signalData},
       emptyAsset: Resources.assetsImagesEmptyFileSvg,
       emptyText: context.l10n.noFiles,
       reloadData: (pageSize) =>
@@ -45,7 +38,7 @@ class FilePage extends HookConsumerWidget {
 }
 
 class _Item extends StatelessWidget {
-  const _Item({required this.message});
+  const new({required this.message});
 
   final MessageItem message;
 

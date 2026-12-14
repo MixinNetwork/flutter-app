@@ -9,7 +9,7 @@ import '../crypto_util.dart';
 final _kInfo = Uint8List.fromList(utf8.encode('Mixin Device Transfer'));
 
 class TransferSecretKey {
-  TransferSecretKey(this.secretKey)
+  new(this.secretKey)
     : aesKey = Uint8List.sublistView(secretKey, 0, 32),
       hMacKey = Uint8List.sublistView(secretKey, 32, 64);
 

@@ -70,15 +70,17 @@ extension MessageItemExtension on MessageItem {
         (type.isTranscript && mediaStatus == MediaStatus.done);
   }
 
-  bool get canRecall =>
-      [
-        MessageStatus.sent,
-        MessageStatus.delivered,
-        MessageStatus.read,
-      ].contains(status) &&
-      relationship == UserRelationship.me &&
+  /// Whether the current user with participant [role] can recall this
+  /// message: their own messages, any message outside a group, and any group
+  /// message for group owners and admins.
+  bool canRecallByRole(ParticipantRole? role) =>
+      status != MessageStatus.sending &&
       type.canRecall &&
-      DateTime.now().isBefore(createdAt.add(const Duration(minutes: 60)));
+      DateTime.now().isBefore(createdAt.add(const Duration(days: 30))) &&
+      (relationship == UserRelationship.me ||
+          conversionCategory != ConversationCategory.group ||
+          role == ParticipantRole.owner ||
+          role == ParticipantRole.admin);
 }
 
 extension QuoteMessageItemExtension on QuoteMessageItem {
@@ -116,6 +118,8 @@ extension QuoteMessageItemExtension on QuoteMessageItem {
     'shared_user_avatar_url': sharedUserAvatarUrl,
     'shared_user_is_verified': sharedUserIsVerified,
     'shared_user_app_id': sharedUserAppId,
+    'participant_user_id': participantUserId,
+    'participant_full_name': participantFullName,
   });
 }
 
@@ -160,6 +164,8 @@ QuoteMessageItem mapToQuoteMessage(Map<String, dynamic> map) {
     sharedUserAvatarUrl: map['shared_user_avatar_url'] as String?,
     sharedUserIsVerified: map['shared_user_is_verified'] as bool?,
     sharedUserAppId: map['shared_user_app_id'] as String?,
+    participantUserId: map['participant_user_id'] as String?,
+    participantFullName: map['participant_full_name'] as String?,
   );
 }
 

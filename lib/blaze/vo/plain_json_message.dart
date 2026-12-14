@@ -5,7 +5,7 @@ part 'plain_json_message.g.dart';
 
 @JsonSerializable()
 class PlainJsonMessage {
-  PlainJsonMessage(
+  new(
     this.action,
     this.messages,
     this.userId,
@@ -15,7 +15,7 @@ class PlainJsonMessage {
     this.content,
   });
 
-  factory PlainJsonMessage.create({
+  factory create({
     required String action,
     List<String>? messages,
     String? userId,
@@ -33,7 +33,7 @@ class PlainJsonMessage {
     content: content,
   );
 
-  factory PlainJsonMessage.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$PlainJsonMessageFromJson(json);
 
   @JsonKey(name: 'action')

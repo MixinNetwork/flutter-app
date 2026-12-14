@@ -4,9 +4,9 @@ part 'pin_message_payload.g.dart';
 
 @JsonSerializable()
 class PinMessagePayload {
-  PinMessagePayload({required this.action, required this.messageIds});
+  new({required this.action, required this.messageIds});
 
-  factory PinMessagePayload.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$PinMessagePayloadFromJson(json);
 
   @JsonKey(name: 'action')

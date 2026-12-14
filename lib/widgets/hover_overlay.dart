@@ -11,7 +11,7 @@ import 'package:provider/provider.dart';
 import 'interactive_decorated_box.dart';
 
 class _HoverOverlayForceHiddenTool {
-  _HoverOverlayForceHiddenTool(this.hidden, this.duration);
+  new(this.hidden, this.duration);
 
   final List<ValueNotifier<bool>> hidden;
   final Duration duration;
@@ -27,16 +27,15 @@ class _HoverOverlayForceHiddenTool {
   }
 }
 
-typedef PortalBuilder<T> =
-    Widget Function(
-      BuildContext context,
-      T value,
-      Widget Function(Widget child) portalHoverWrapper,
-      Widget? child,
-    );
+typedef PortalBuilder<T> = Widget Function(
+  BuildContext context,
+  T value,
+  Widget Function(Widget child) portalHoverWrapper,
+  Widget? child,
+);
 
 class HoverOverlay extends HookConsumerWidget {
-  const HoverOverlay({
+  const new({
     required this.closeDuration,
     required this.child,
     required this.portal,

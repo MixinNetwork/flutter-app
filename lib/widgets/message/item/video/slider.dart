@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 mixin _UnboundedTrackShapeMixin implements BaseSliderTrackShape {
   @override
@@ -29,14 +29,12 @@ mixin _UnboundedTrackShapeMixin implements BaseSliderTrackShape {
 
 class UnboundedRectangularSliderTrackShape extends RectangularSliderTrackShape
     with _UnboundedTrackShapeMixin {
-  const UnboundedRectangularSliderTrackShape();
+  const new();
 }
 
 class UnboundedRoundedRectSliderTrackShape extends RoundedRectSliderTrackShape
     with _UnboundedTrackShapeMixin {
-  const UnboundedRoundedRectSliderTrackShape({
-    this.removeAdditionalActiveTrackHeight = false,
-  });
+  const new({this.removeAdditionalActiveTrackHeight = false});
 
   final bool removeAdditionalActiveTrackHeight;
 

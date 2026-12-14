@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'command_palette_action.dart';
 import 'create_circle_action.dart';
@@ -6,27 +6,27 @@ import 'create_conversation_action.dart';
 import 'create_group_conversation_action.dart';
 
 class EscapeIntent extends Intent {
-  const EscapeIntent();
+  const new();
 }
 
 class CreateConversationIntent extends Intent {
-  const CreateConversationIntent();
+  const new();
 }
 
 class CreateGroupConversationIntent extends Intent {
-  const CreateGroupConversationIntent();
+  const new();
 }
 
 class CreateCircleIntent extends Intent {
-  const CreateCircleIntent();
+  const new();
 }
 
 class ToggleCommandPaletteIntent extends Intent {
-  const ToggleCommandPaletteIntent();
+  const new();
 }
 
 class MixinAppActions extends StatelessWidget {
-  const MixinAppActions({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 

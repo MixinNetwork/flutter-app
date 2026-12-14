@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../utils/extension/extension.dart';
 import '../../widgets/app_bar.dart';
@@ -8,7 +8,7 @@ import '../../widgets/user/change_number_dialog.dart';
 import '../provider/major_navigation_provider.dart';
 
 class AccountPage extends HookConsumerWidget {
-  const AccountPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
@@ -33,9 +33,7 @@ class AccountPage extends HookConsumerWidget {
                 title: Text(context.l10n.deleteMyAccount),
                 onTap: () => ref
                     .read(majorNavigationProvider.notifier)
-                    .open(
-                      MajorNavigationDestination.accountDeletePage,
-                    ),
+                    .open(MajorNavigationDestination.accountDeletePage),
               ),
             ),
           ],

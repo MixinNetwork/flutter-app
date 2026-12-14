@@ -1,9 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:rxdart/rxdart.dart' hide ThrottleExtensions;
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
@@ -25,11 +25,10 @@ import '../../provider/conversation_provider.dart';
 import '../chat/message_jump.dart';
 import '../conversation/search_list.dart';
 import '../notifier/chat_side_notifier.dart';
-import '../notifier/conversation_list_controller.dart';
 import '../notifier/search_message_controller.dart';
 
 class SearchMessagePage extends HookConsumerWidget {
-  const SearchMessagePage(this.conversationState, {super.key});
+  const new(this.conversationState, {super.key});
 
   final ConversationState conversationState;
 
@@ -256,7 +255,7 @@ class SearchMessagePage extends HookConsumerWidget {
 }
 
 class _SearchMessageList extends HookConsumerWidget {
-  const _SearchMessageList({
+  const new({
     required this.conversationId,
     this.selectedUserId,
     this.categories,
@@ -286,16 +285,14 @@ class _SearchMessageList extends HookConsumerWidget {
       () => SearchMessageController.conversation(
         database: context.database,
         keyword: keyword,
-        limit: context.read<ConversationListController>().limit,
+        limit: kSearchMessagePageSize,
         categories: categories,
         userId: selectedUserId,
         conversationId: conversationId,
       ),
       [keyword, categories, selectedUserId, conversationId],
     );
-    useEffect(() => searchMessageController.dispose, [
-      searchMessageController,
-    ]);
+    useEffect(() => searchMessageController.dispose, [searchMessageController]);
 
     final pageState = useValueListenable(searchMessageController);
 
@@ -321,7 +318,7 @@ class _SearchMessageList extends HookConsumerWidget {
 }
 
 class _SearchParticipantList extends HookConsumerWidget {
-  const _SearchParticipantList({
+  const new({
     required this.onSelected,
     required this.editingController,
     required this.conversationId,
@@ -456,7 +453,7 @@ class _SearchParticipantList extends HookConsumerWidget {
 }
 
 class _CategoryItem extends StatelessWidget {
-  const _CategoryItem({
+  const new({
     required this.name,
     required this.categories,
     required this.selectedCategories,
@@ -498,7 +495,7 @@ class _CategoryItem extends StatelessWidget {
 }
 
 class _Category extends Equatable {
-  const _Category(this.name, this.categories);
+  const new(this.name, this.categories);
 
   final String name;
   final List<String> categories;
@@ -508,5 +505,5 @@ class _Category extends Equatable {
 }
 
 class _ResetModeIntent extends Intent {
-  const _ResetModeIntent();
+  const new();
 }

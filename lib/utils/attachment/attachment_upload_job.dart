@@ -11,7 +11,7 @@ extension _CiphertextLengthExtension on int {
 }
 
 class _AttachmentUploadJobOption {
-  _AttachmentUploadJobOption({
+  new({
     required this.path,
     required this.url,
     required this.keys,
@@ -29,12 +29,7 @@ class _AttachmentUploadJobOption {
 }
 
 class _AttachmentUploadJob extends _AttachmentJobBase {
-  _AttachmentUploadJob({
-    required this.path,
-    required this.url,
-    this.keys,
-    this.iv,
-  });
+  new({required this.path, required this.url, this.keys, this.iv});
 
   final String path;
   final String url;
@@ -83,7 +78,7 @@ class _AttachmentUploadJob extends _AttachmentJobBase {
       ),
     );
 
-    return completer.future;
+    return await completer.future;
   }
 
   @override

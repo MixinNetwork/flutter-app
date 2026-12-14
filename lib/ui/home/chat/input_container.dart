@@ -5,17 +5,19 @@ import 'dart:ui' as ui show BoxHeightStyle;
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart' hide ChangeNotifierProvider;
 import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart' hide Consumer;
 import 'package:rxdart/rxdart.dart';
 import 'package:simple_animations/simple_animations.dart';
 import 'package:super_context_menu/super_context_menu.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../../constants/constants.dart';
 import '../../../constants/icon_fonts.dart';
@@ -37,7 +39,9 @@ import '../../../widgets/hover_overlay.dart';
 import '../../../widgets/mention_panel.dart';
 import '../../../widgets/menu.dart';
 import '../../../widgets/message/item/quote_message.dart';
+import '../../../widgets/sticker_page/emoji_page.dart' show warmEmojiPage;
 import '../../../widgets/sticker_page/sticker_page.dart';
+import '../../../widgets/text_field_hint.dart';
 import '../../../widgets/toast.dart';
 import '../../../widgets/user_selector/conversation_selector.dart';
 import '../../provider/conversation_provider.dart';
@@ -45,6 +49,7 @@ import '../../provider/mention_cache_provider.dart';
 import '../../provider/mention_provider.dart';
 import '../../provider/quote_message_provider.dart';
 import '../../provider/recall_message_reedit_provider.dart';
+import '../../provider/setting_provider.dart';
 import '../notifier/chat_side_notifier.dart';
 import 'chat_send_outcome.dart';
 import 'files_preview.dart';
@@ -53,7 +58,7 @@ import 'voice_recorder_bottom_bar.dart';
 part 'input_highlight_controller.dart';
 
 class InputContainer extends HookConsumerWidget {
-  const InputContainer({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -84,7 +89,7 @@ class InputContainer extends HookConsumerWidget {
       child: LayoutBuilder(
         builder: (context, constraints) => VoiceRecorderBarOverlayComposition(
           layoutWidth: constraints.maxWidth,
-          child: const _InputContainer(),
+          child: const AppActiveTickerMode(child: _InputContainer()),
         ),
       ),
     );
@@ -92,7 +97,7 @@ class InputContainer extends HookConsumerWidget {
 }
 
 class _InputContainer extends HookConsumerWidget {
-  const _InputContainer();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -237,7 +242,7 @@ class _InputContainer extends HookConsumerWidget {
 }
 
 class _AnimatedSendOrVoiceButton extends HookConsumerWidget {
-  const _AnimatedSendOrVoiceButton({
+  const new({
     required this.textEditingValueStream,
     required this.textEditingController,
   });
@@ -342,11 +347,7 @@ void showMaxLengthReachedToast(BuildContext context) =>
 void _sendPostMessage(
   BuildContext context,
   TextEditingController textEditingController,
-) => _sendTextMessage(
-  context,
-  textEditingController,
-  post: true,
-);
+) => _sendTextMessage(context, textEditingController, post: true);
 
 void _sendMessage(
   BuildContext context,
@@ -398,7 +399,7 @@ void _sendTextMessage(
 }
 
 class _SendTextField extends HookConsumerWidget {
-  const _SendTextField({
+  const new({
     required this.focusNode,
     required this.textEditingController,
     required this.mentionProviderInstance,
@@ -446,6 +447,9 @@ class _SendTextField extends HookConsumerWidget {
         (value) => value?.encryptCategory.isEncrypt == true,
       ),
     );
+    final fontSize =
+        14.0 +
+        ref.watch(settingProvider.select((value) => value.chatFontSizeDelta));
 
     final hasInputText =
         useMemoizedStream(
@@ -502,7 +506,7 @@ class _SendTextField extends HookConsumerWidget {
               minLines: 1,
               focusNode: focusNode,
               controller: textEditingController,
-              style: TextStyle(color: context.theme.text, fontSize: 14),
+              style: TextStyle(color: context.theme.text, fontSize: fontSize),
               inputFormatters: [
                 LengthLimitingTextInputFormatter(kMaxTextLength),
               ],
@@ -523,13 +527,13 @@ class _SendTextField extends HookConsumerWidget {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: IgnorePointer(
-                    child: Text(
+                    child: TextFieldHint(
                       isEncryptConversation
                           ? context.l10n.chatHintE2e
                           : context.l10n.typeMessage,
                       style: TextStyle(
                         color: context.theme.secondaryText,
-                        fontSize: 14,
+                        fontSize: fontSize,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -545,7 +549,7 @@ class _SendTextField extends HookConsumerWidget {
 }
 
 class _QuoteMessage extends HookConsumerWidget {
-  const _QuoteMessage();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -587,6 +591,7 @@ class _QuoteMessage extends HookConsumerWidget {
                     padding: const EdgeInsets.all(14),
                     child: SvgPicture.asset(
                       Resources.assetsImagesCloseOvalSvg,
+                      renderingStrategy: RenderingStrategy.raster,
                       height: 22,
                       width: 22,
                     ),
@@ -602,7 +607,7 @@ class _QuoteMessage extends HookConsumerWidget {
 }
 
 class _SendActionTypeButton extends HookConsumerWidget {
-  const _SendActionTypeButton();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -647,9 +652,7 @@ class _SendActionTypeButton extends HookConsumerWidget {
                     .getSingleOrNull();
                 if (user == null) throw Exception('User not found');
 
-                final quoteMessage = ref.read(
-                  quoteMessageProvider.notifier,
-                );
+                final quoteMessage = ref.read(quoteMessageProvider.notifier);
 
                 await context.accountServer.sendContactMessage(
                   userId,
@@ -693,9 +696,7 @@ class _SendActionTypeButton extends HookConsumerWidget {
                   source: ImageSource.gallery,
                 );
                 if (image == null) return;
-                await showFilesPreviewDialog(context, [
-                  image.withMineType(),
-                ]);
+                await showFilesPreviewDialog(context, [image.withMineType()]);
               },
             ),
           if (!isDesktop)
@@ -707,9 +708,7 @@ class _SendActionTypeButton extends HookConsumerWidget {
                   source: ImageSource.gallery,
                 );
                 if (video == null) return;
-                await showFilesPreviewDialog(context, [
-                  video.withMineType(),
-                ]);
+                await showFilesPreviewDialog(context, [video.withMineType()]);
               },
             ),
         ],
@@ -720,7 +719,7 @@ class _SendActionTypeButton extends HookConsumerWidget {
 }
 
 class _AnimatedSendTypeButton extends StatelessWidget {
-  const _AnimatedSendTypeButton({required this.menuDisplayed});
+  const new({required this.menuDisplayed});
 
   final bool menuDisplayed;
 
@@ -772,13 +771,18 @@ class _AnimatedSendTypeButton extends StatelessWidget {
 }
 
 class _StickerButton extends HookConsumerWidget {
-  const _StickerButton({required this.textEditingController});
+  const new({required this.textEditingController});
 
   final TextEditingController textEditingController;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final key = useMemoized(GlobalKey.new);
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    useEffect(() {
+      warmEmojiPage(pixelRatio);
+      return null;
+    }, const []);
     final stickerReadModel = useMemoized(
       () => StickerReadModel(
         stickerDao: context.database.stickerDao,
@@ -820,8 +824,6 @@ class _StickerButton extends HookConsumerWidget {
           inCurve: Curves.easeOut,
           outCurve: Curves.easeOut,
           portalBuilder: (context, progress, _, child) {
-            context.accountServer.refreshSticker();
-
             final renderBox =
                 key.currentContext?.findRenderObject() as RenderBox?;
             final offset = renderBox?.localToGlobal(Offset.zero);
@@ -843,15 +845,22 @@ class _StickerButton extends HookConsumerWidget {
           },
           portal: Padding(
             padding: const EdgeInsets.all(8),
-            child: Builder(
-              builder: (context) => StickerPage(
-                tabController: DefaultTabController.of(context),
-                tabLength: tabLength,
-                presetStickerGroups: presetStickerGroups,
-                stickerAlbums: stickerAlbums,
-                readModel: stickerReadModel,
-                onStickerSent: context.completeOutgoingChatSend,
-              ),
+            child: HookBuilder(
+              builder: (context) {
+                // The portal mounts each time the sticker panel opens.
+                useEffect(() {
+                  unawaited(context.accountServer.refreshSticker());
+                  return null;
+                }, const []);
+                return StickerPage(
+                  tabController: DefaultTabController.of(context),
+                  tabLength: tabLength,
+                  presetStickerGroups: presetStickerGroups,
+                  stickerAlbums: stickerAlbums,
+                  readModel: stickerReadModel,
+                  onStickerSent: context.completeOutgoingChatSend,
+                );
+              },
             ),
           ),
           child: ActionButton(
@@ -866,7 +875,7 @@ class _StickerButton extends HookConsumerWidget {
 }
 
 class _StickerPagePositionedLayoutDelegate extends SingleChildLayoutDelegate {
-  _StickerPagePositionedLayoutDelegate({required this.position});
+  new({required this.position});
 
   final Offset position;
 
@@ -887,15 +896,15 @@ class _StickerPagePositionedLayoutDelegate extends SingleChildLayoutDelegate {
 }
 
 class _SendMessageIntent extends Intent {
-  const _SendMessageIntent();
+  const new();
 }
 
 class _SendPostMessageIntent extends Intent {
-  const _SendPostMessageIntent();
+  const new();
 }
 
 class _PasteContextAction extends Action<PasteTextIntent> {
-  _PasteContextAction(this.context);
+  new(this.context);
 
   final BuildContext context;
 

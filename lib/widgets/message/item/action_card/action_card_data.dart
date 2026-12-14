@@ -1,13 +1,12 @@
 import 'package:json_annotation/json_annotation.dart';
 
-import '../../../../utils/uri_utils.dart';
 import '../action/action_data.dart';
 
 part 'action_card_data.g.dart';
 
 @JsonSerializable()
 class AppCardData {
-  const AppCardData(
+  const new(
     this.appId,
     this.iconUrl,
     this.title,
@@ -20,8 +19,7 @@ class AppCardData {
     this.cover,
   );
 
-  factory AppCardData.fromJson(Map<String, dynamic> json) =>
-      _$AppCardDataFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$AppCardDataFromJson(json);
 
   @JsonKey(name: 'app_id')
   final String? appId;
@@ -70,7 +68,7 @@ class AppCardData {
 
 @JsonSerializable()
 class Cover {
-  const Cover({
+  const new({
     required this.url,
     required this.thumbnail,
     required this.mimeType,
@@ -78,7 +76,7 @@ class Cover {
     required this.height,
   });
 
-  factory Cover.fromJson(Map<String, dynamic> json) => _$CoverFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$CoverFromJson(json);
 
   final String url;
   final String? thumbnail;
@@ -92,18 +90,9 @@ class Cover {
 
 extension on ActionData {
   bool get isValidSharedAction {
-    try {
-      final uri = Uri.parse(action);
-      if (uri.isSendToUser) {
-        return true;
-      }
-      if ((uri.isScheme('http') || uri.isScheme('https')) &&
-          !uri.isHttpsSendUrl) {
-        return true;
-      }
-    } catch (err) {
-      return false;
-    }
-    return false;
+    final url = action.toLowerCase();
+    return !url.startsWith('mixin://send') &&
+        !url.startsWith('mixin://mixin.one/send') &&
+        !url.startsWith('https://mixin.one/send');
   }
 }

@@ -1,13 +1,13 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../utils/extension/extension.dart';
 import 'high_light_text.dart';
 
 class MoreExtendedText extends HookConsumerWidget {
-  const MoreExtendedText(this.text, {super.key, this.style});
+  const new(this.text, {super.key, this.style});
 
   final String text;
   final TextStyle? style;
@@ -20,7 +20,7 @@ class MoreExtendedText extends HookConsumerWidget {
 }
 
 class _MoreExtendedText extends HookConsumerWidget {
-  const _MoreExtendedText(this.text, {required this.constraints, this.style});
+  const new(this.text, {required this.constraints, this.style});
 
   final String text;
   final TextStyle? style;
@@ -29,13 +29,17 @@ class _MoreExtendedText extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final expand = useState(false);
+    // The measuring painter needs the inherited font fallback: without it
+    // Linux searches fontconfig for each emoji, about 7ms on first use.
+    final defaultStyle = DefaultTextStyle.of(context).style;
     final style = useMemoized(
-      () => this.style?.merge(const TextStyle(height: 1)),
+      () => defaultStyle.merge(this.style).merge(const TextStyle(height: 1)),
+      [defaultStyle, this.style],
     );
 
     final overflowTextSpan = TextSpan(
       text: '...${context.l10n.more}',
-      style: style?.merge(TextStyle(color: context.theme.accent)),
+      style: style.merge(TextStyle(color: context.theme.accent)),
       recognizer: TapGestureRecognizer()
         ..onTap = () {
           expand.value = true;

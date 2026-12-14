@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_logger/mixin_logger.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -17,19 +17,15 @@ Future<void> showLogPage(BuildContext context) => showGeneralDialog(
   barrierColor: Colors.transparent,
   barrierDismissible: true,
   barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-  pageBuilder:
-      (
-        buildContext,
-        animation,
-        secondaryAnimation,
-      ) => InheritedTheme.capture(
+  pageBuilder: (buildContext, animation, secondaryAnimation) =>
+      InheritedTheme.capture(
         from: context,
         to: Navigator.of(context, rootNavigator: true).context,
       ).wrap(const _LogPage()),
 );
 
 class _LogPage extends HookWidget {
-  const _LogPage();
+  const new();
 
   @override
   Widget build(BuildContext context) {

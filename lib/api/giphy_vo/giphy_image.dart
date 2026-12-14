@@ -4,8 +4,8 @@ import 'package:json_annotation/json_annotation.dart';
 part 'giphy_image.g.dart';
 
 @JsonSerializable()
-class GiphyImage with EquatableMixin {
-  GiphyImage({
+class GiphyImage with Equatable {
+  new({
     required this.url,
     required this.width,
     required this.height,
@@ -16,8 +16,7 @@ class GiphyImage with EquatableMixin {
     required this.webpSize,
   });
 
-  factory GiphyImage.fromJson(Map<String, dynamic> json) =>
-      _$GiphyImageFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$GiphyImageFromJson(json);
 
   @JsonKey(name: 'url', defaultValue: '')
   final String url;

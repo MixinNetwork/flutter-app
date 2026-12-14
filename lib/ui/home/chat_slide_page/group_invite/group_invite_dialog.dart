@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../../../constants/resources.dart';
 import '../../../../db/database_event_bus.dart';
@@ -27,7 +29,7 @@ Future<void> showGroupInviteByLinkDialog(
 }
 
 class _GroupInviteByLinkDialog extends HookConsumerWidget {
-  const _GroupInviteByLinkDialog({required this.conversationId});
+  const new({required this.conversationId});
 
   final String conversationId;
 
@@ -85,7 +87,7 @@ class _GroupInviteByLinkDialog extends HookConsumerWidget {
 }
 
 class _GroupInviteBody extends StatelessWidget {
-  const _GroupInviteBody({required this.conversation});
+  const new({required this.conversation});
 
   final Conversation conversation;
 
@@ -145,7 +147,7 @@ class _GroupInviteBody extends StatelessWidget {
 }
 
 class _ActionButtons extends StatelessWidget {
-  const _ActionButtons({required this.conversation});
+  const new({required this.conversation});
 
   final Conversation conversation;
 
@@ -199,7 +201,7 @@ class _ActionButtons extends StatelessWidget {
 }
 
 class _IconButton extends StatelessWidget {
-  const _IconButton({
+  const new({
     required this.label,
     required this.iconAssetName,
     required this.onTap,
@@ -224,6 +226,7 @@ class _IconButton extends StatelessWidget {
         children: [
           SvgPicture.asset(
             iconAssetName,
+            renderingStrategy: RenderingStrategy.raster,
             width: 24,
             height: 24,
             colorFilter: ColorFilter.mode(context.theme.icon, BlendMode.srcIn),

@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' hide Key;
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:rxdart/rxdart.dart';
+import 'package:uuid/uuid.dart';
 import 'package:web_socket_channel/io.dart';
 
 import '../constants/constants.dart';
@@ -14,6 +16,7 @@ import '../db/extension/job.dart';
 import '../db/mixin_database.dart';
 import '../utils/extension/extension.dart';
 import '../utils/logger.dart';
+import '../utils/mixin_api_client.dart';
 import '../utils/proxy.dart';
 import '../workers/job/ack_job.dart';
 import '../workers/job/flood_job.dart';
@@ -43,16 +46,20 @@ enum ConnectedState {
 }
 
 class Blaze {
-  Blaze(
+  new(
     this.userId,
     this.sessionId,
     this.privateKey,
     this.database,
     this.client,
     this.userAgent,
+    this.deviceId,
     this.ackJob,
-    this.floodJob,
-  ) {
+    this.floodJob, {
+    required this.loginByPhoneNumber,
+    required this.upgradeGate,
+    this.handshakeConfirmTimeout = const Duration(seconds: 10),
+  }) {
     database.settingProperties.addListener(_onProxySettingChanged);
     proxyConfig = database.settingProperties.activatedProxy;
 
@@ -69,13 +76,17 @@ class Blaze {
   final Client client;
   final AckJob ackJob;
   final FloodJob floodJob;
+  // Phone number login sessions sign with FULL, like the API client.
+  final bool loginByPhoneNumber;
+  final ApiUpgradeGate upgradeGate;
+  final Duration handshakeConfirmTimeout;
 
   final String? userAgent;
+  final String deviceId;
 
   ProxyConfig? proxyConfig;
 
   String _host = _wsHost1;
-  String? _token;
 
   final BehaviorSubject<ConnectedState> _connectedStateBehaviorSubject =
       BehaviorSubject<ConnectedState>();
@@ -113,6 +124,8 @@ class Blaze {
 
   Timer? _checkTimeoutTimer;
   Timer? _reconnectTimer;
+  bool _stoppedForUpgrade = false;
+  CancelToken? _handshakeConfirmCancelToken;
 
   // --- Event Stream ---
   final StreamController<_ConnectionEvent> _eventController =
@@ -124,6 +137,10 @@ class Blaze {
   // ==========================================================================
 
   void _handleConnectionEvent(_ConnectionEvent event) {
+    if (_stoppedForUpgrade) {
+      i('Ignoring connection event after upgrade requirement: $event');
+      return;
+    }
     i(
       '[_handleConnectionEvent] Received event: $event, Current state: $_connectedState',
     );
@@ -180,7 +197,9 @@ class Blaze {
   void _scheduleRetry() {
     _reconnectTimer?.cancel(); // Cancel previous timer
     // Ensure we're in a state that should retry
-    if (_connectedState != ConnectedState.reconnecting) {
+    if (_stoppedForUpgrade ||
+        upgradeGate.isRequired ||
+        _connectedState != ConnectedState.reconnecting) {
       i('Not scheduling retry, state is $_connectedState');
       return;
     }
@@ -196,32 +215,56 @@ class Blaze {
   }
 
   void _connect() {
+    if (_stoppedForUpgrade || upgradeGate.isRequired) return;
     i('reconnecting set false, ${StackTrace.current}');
     _connectedState = ConnectedState.connecting;
 
     try {
       i('ws connect');
-      _token ??= signAuthTokenWithEdDSA(
+      // Tokens expire 5 minutes after they are issued, so each connection
+      // signs its own. The server checks that the token's jti is the
+      // X-Request-Id of the connection.
+      final requestId = const Uuid().v4();
+      final token = signAuthTokenWithEdDSA(
         userId,
         sessionId,
         Key.fromBase64(privateKey),
-        scp,
+        loginByPhoneNumber ? scpFull : scp,
         'GET',
         '/',
         '',
+        requestId,
       );
-      i('ws _token?.isNotEmpty == true: ${_token?.isNotEmpty == true}');
+      i('ws token.isNotEmpty: ${token.isNotEmpty}');
       i('ws _userAgent: $userAgent');
 
       // Ensure previous resources are released before attempting new connection
       _closeChannelAndSubscription();
 
-      channel = IOWebSocketChannel.connect(
+      final currentChannel = IOWebSocketChannel.connect(
         _host,
         protocols: ['Mixin-Blaze-1'],
-        headers: {'User-Agent': userAgent, 'Authorization': 'Bearer $_token'},
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Mixin-Device-Id': deviceId,
+          'X-Request-Id': requestId,
+        },
         pingInterval: const Duration(seconds: 10),
-        customClient: HttpClient()..setProxy(proxyConfig),
+        // Set on the client: WebSocket.connect appends header values, which
+        // would join ours with the default "Dart/x (dart:io)" user agent.
+        customClient: HttpClient()
+          ..userAgent = userAgent
+          ..setProxy(proxyConfig),
+      );
+      channel = currentChannel;
+      unawaited(
+        currentChannel.ready.catchError((Object error, StackTrace s) {
+          w('ws ready error: $error');
+          if (_stoppedForUpgrade || upgradeGate.isRequired) return;
+          if (_isHandshakeAcceptedError(error)) {
+            unawaited(_confirmHandshakeRejection());
+          }
+        }),
       );
 
       subscription = channel?.stream
@@ -229,14 +272,26 @@ class Blaze {
           .asyncMap(parseBlazeMessage)
           .listen(
             (blazeMessage) async {
-              _connectedState = ConnectedState.connected;
-              d('blazeMessage receive: ${blazeMessage.toJson()}');
+              if (blazeMessage.action == kErrorAction &&
+                  blazeMessage.error?.code == oldVersion) {
+                final transaction = transactions.remove(blazeMessage.id);
+                transaction?.error(blazeMessage);
+                upgradeGate.require();
+                stopForUpgrade();
+                return;
+              }
 
               if (blazeMessage.action == kErrorAction &&
                   blazeMessage.error?.code == authentication) {
                 _disconnect();
+                // Confirm with a fresh HTTP token so the existing error handler
+                // can distinguish a revoked session from a local clock error.
+                unawaited(reconnect(delayRetry: true));
                 return;
               }
+
+              _connectedState = ConnectedState.connected;
+              d('blazeMessage receive: ${blazeMessage.action}');
 
               if (blazeMessage.error == null) {
                 final transaction = transactions[blazeMessage.id];
@@ -265,6 +320,9 @@ class Blaze {
             },
             onError: (error, s) {
               i('ws error: $error, s: $s');
+              if (_isHandshakeAcceptedError(error)) {
+                unawaited(_confirmHandshakeRejection());
+              }
               i('Triggering ERROR event: WebSocket stream error');
               _eventController.add(_ConnectionEvent.error);
             },
@@ -376,8 +434,10 @@ class Blaze {
         .messageStatusById(messageId)
         .getSingleOrNull();
 
-    if (currentStatus != null && status.index > currentStatus.index) {
-      await database.messageDao.updateMessageStatusById(messageId, status);
+    if (currentStatus != null) {
+      if (canUpdateMessageStatus(currentStatus, status)) {
+        await database.messageDao.updateMessageStatusById(messageId, status);
+      }
       return;
     }
 
@@ -402,7 +462,7 @@ class Blaze {
         .getLastBlazeMessageCreatedAt();
     final param = offset?.toIso8601String();
     final m = createPendingBlazeMessage(BlazeMessageParamOffset(offset: param));
-    d('blaze send: ${m.toJson()}');
+    d('blaze send: ${m.action}');
     await _sendGZip(m);
   }
 
@@ -412,6 +472,7 @@ class Blaze {
         .getSingleOrNull();
     var status = offset != null ? offset.epochNano : DateTime.now().epochNano;
     for (;;) {
+      if (_stoppedForUpgrade || upgradeGate.isRequired) return;
       final response = await client.messageApi.messageStatusOffset(status);
       final blazeMessages = response.data;
       if (blazeMessages.isEmpty) {
@@ -461,16 +522,19 @@ class Blaze {
   }
 
   Future<BlazeMessage?> sendMessage(BlazeMessage blazeMessage) async {
+    if (_stoppedForUpgrade || upgradeGate.isRequired) {
+      throw const ApiUpgradeRequiredException();
+    }
     if (_connectedState != ConnectedState.connected) {
       w('Cannot send message, not connected. State: $_connectedState');
       return null;
     }
 
-    d('blaze send: ${blazeMessage.toJson()}');
+    d('blaze send: ${blazeMessage.action}');
     final transaction = WebSocketTransaction<BlazeMessage>(blazeMessage.id);
     transactions[blazeMessage.id] = transaction;
     d('sendMessage transactions size: ${transactions.length}');
-    return transaction.run(
+    return await transaction.run(
       () => channel?.sink.add(
         const GZipEncoder().encode(
           Uint8List.fromList(jsonEncode(blazeMessage).codeUnits),
@@ -488,6 +552,7 @@ class Blaze {
 
   Future<void> connect() async {
     i('Public connect called. Current state: $_connectedState');
+    if (_stoppedForUpgrade || upgradeGate.isRequired) return;
     if (_connectedState == ConnectedState.connecting ||
         _connectedState == ConnectedState.reconnecting) {
       return;
@@ -496,8 +561,9 @@ class Blaze {
     _eventController.add(_ConnectionEvent.connect);
   }
 
-  Future<void> reconnect() async {
+  Future<void> reconnect({bool delayRetry = false}) async {
     i('Public reconnect called. Current state: $_connectedState');
+    if (_stoppedForUpgrade || upgradeGate.isRequired) return;
     if (_connectedState == ConnectedState.connecting ||
         _connectedState == ConnectedState.reconnecting) {
       return;
@@ -508,12 +574,27 @@ class Blaze {
     try {
       // Test HTTP connection
       await client.accountApi.getMe();
+      if (_eventController.isClosed ||
+          _stoppedForUpgrade ||
+          upgradeGate.isRequired) {
+        return;
+      }
       i('http ping successful');
+
+      if (delayRetry) {
+        _scheduleRetry();
+        return;
+      }
 
       i('Triggering CONNECT event: User requested reconnection');
       _eventController.add(_ConnectionEvent.connect);
     } catch (e) {
       w('ws ping error: $e');
+      if (_eventController.isClosed ||
+          _stoppedForUpgrade ||
+          upgradeGate.isRequired) {
+        return;
+      }
       if (e is MixinApiError &&
           e.error != null &&
           e.error is MixinError &&
@@ -526,12 +607,52 @@ class Blaze {
     }
   }
 
+  bool _isHandshakeAcceptedError(Object? error) =>
+      error.toString().contains('HTTP status code: 202');
+
+  Future<void> _confirmHandshakeRejection() async {
+    if (_handshakeConfirmCancelToken != null ||
+        _stoppedForUpgrade ||
+        upgradeGate.isRequired ||
+        _eventController.isClosed) {
+      return;
+    }
+    final cancelToken = CancelToken();
+    _handshakeConfirmCancelToken = cancelToken;
+    final timer = Timer(handshakeConfirmTimeout, () {
+      if (!cancelToken.isCancelled) {
+        cancelToken.cancel('ws handshake rejection confirm timeout');
+      }
+    });
+    try {
+      await client.dio.get<Map<String, dynamic>>(
+        '/me',
+        cancelToken: cancelToken,
+      );
+    } catch (e) {
+      w('ws handshake rejection confirm error: $e');
+    } finally {
+      timer.cancel();
+      if (identical(_handshakeConfirmCancelToken, cancelToken)) {
+        _handshakeConfirmCancelToken = null;
+      }
+    }
+  }
+
+  void stopForUpgrade() {
+    if (_stoppedForUpgrade) return;
+    _stoppedForUpgrade = true;
+    _handshakeConfirmCancelToken?.cancel();
+    _handshakeConfirmCancelToken = null;
+    _disconnect();
+  }
+
   void _onProxySettingChanged() {
     final url = database.settingProperties.activatedProxy;
     if (url == proxyConfig) {
       return;
     }
-    i('Proxy settings changed to: $url');
+    i('Proxy settings changed');
     proxyConfig = url;
 
     i('Triggering DISCONNECT event: Proxy settings changed');
@@ -547,6 +668,8 @@ class Blaze {
   void dispose() {
     i('Disposing Blaze...');
     database.settingProperties.removeListener(_onProxySettingChanged);
+    _handshakeConfirmCancelToken?.cancel();
+    _handshakeConfirmCancelToken = null;
     _eventStreamSubscription.cancel();
     _eventController.close();
     _disconnect();
@@ -566,7 +689,7 @@ BlazeMessage _parseBlazeMessageInternal(List<int> message) {
 }
 
 class WebSocketTransaction<T> {
-  WebSocketTransaction(this.tid);
+  new(this.tid);
 
   final String tid;
 
@@ -619,3 +742,15 @@ class WebSocketTransaction<T> {
     }
   }
 }
+
+/// Whether a delivery receipt moves a stored message from [current] to [next].
+///
+/// A message that failed to decrypt or is unknown keeps its status, as
+/// `MessageDao.markMessageRead` does. Its content is still the encrypted
+/// data, which a read message would show as text, and only a failed message
+/// is requested again from its sender.
+@visibleForTesting
+bool canUpdateMessageStatus(MessageStatus current, MessageStatus next) =>
+    current != MessageStatus.failed &&
+    current != MessageStatus.unknown &&
+    next.index > current.index;

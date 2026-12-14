@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:uuid/uuid.dart';
 
@@ -31,6 +31,7 @@ import '../message.dart';
 import '../message_bubble.dart';
 import '../message_style.dart';
 import 'send_image_data.dart';
+import 'send_recipient.dart';
 
 enum _Category {
   text,
@@ -52,8 +53,10 @@ Future<bool> showSendDialog(
   String? conversationId,
   String? data,
   App? app,
-  String? user,
-) async {
+  String? user, {
+  String? sourceConversationId,
+  bool confirm = false,
+}) async {
   final _category = category?.category;
   if (_category == null || data == null || data.isEmpty) return false;
 
@@ -100,14 +103,41 @@ Future<bool> showSendDialog(
     return false;
   }
 
+  // Shows what would be sent before the shortcuts below send it unasked.
+  Future<bool> confirmed() async =>
+      !confirm ||
+      await showMixinDialog<bool>(
+            context: context,
+            child: _SendPage(
+              _category,
+              null,
+              result,
+              app,
+              confirmOnly: true,
+              recipientId: user,
+            ),
+          ) ==
+          true;
+
   if (user != null) {
-    return _sendMessageToUserId(context, user, _category, result);
+    if (!await confirmed() || !context.mounted) return false;
+    return await _sendMessageToUserId(context, user, _category, result);
+  }
+  if (conversationId == null &&
+      _category == _Category.text &&
+      sourceConversationId != null) {
+    await showMixinDialog(
+      context: context,
+      child: _SendPage(_category, sourceConversationId, result, app),
+    );
+    return true;
   }
   if (conversationId == null && _category == _Category.text) {
     final currentConversation = context.providerContainer.read(
       conversationProvider,
     );
     if (currentConversation != null) {
+      if (!await confirmed() || !context.mounted) return false;
       await _sendMessage(
         context,
         currentConversation.conversationId,
@@ -168,12 +198,26 @@ Future<bool> _sendMessageToUserId(
 }
 
 class _SendPage extends HookConsumerWidget {
-  const _SendPage(this.category, this.conversationId, this.data, this.app);
+  const new(
+    this.category,
+    this.conversationId,
+    this.data,
+    this.app, {
+    this.confirmOnly = false,
+    this.recipientId,
+  });
 
   final _Category category;
   final String? conversationId;
   final dynamic data;
   final App? app;
+
+  /// Pops `true` on send and leaves the sending to the caller.
+  final bool confirmOnly;
+
+  /// Whom a `user=` link would send to: the confirmation shows them, since
+  /// the page that opened the link chooses the recipient.
+  final String? recipientId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -214,6 +258,7 @@ class _SendPage extends HookConsumerWidget {
     }, [category, data]);
 
     Future<void> sendMessage() async {
+      if (confirmOnly) return Navigator.pop(context, true);
       EncryptCategory? encryptCategory;
       var _conversationId = conversationId;
       if (_conversationId == null) {
@@ -261,6 +306,10 @@ class _SendPage extends HookConsumerWidget {
             backgroundColor: context.theme.popUp,
           ),
           const SizedBox(height: 12),
+          if (recipientId != null) ...[
+            _Recipient(recipientId!),
+            const SizedBox(height: 12),
+          ],
           Container(
             width: 340,
             height: 340,
@@ -281,7 +330,7 @@ class _SendPage extends HookConsumerWidget {
           MixinButton(
             onTap: sendMessage,
             child: Text(
-              (conversationId != null)
+              (conversationId != null || confirmOnly)
                   ? context.l10n.send
                   : context.l10n.forward,
             ),
@@ -302,7 +351,7 @@ Future<void> _sendMessage(
   String? recipientId,
 }) async {
   if (category == _Category.text) {
-    return context.accountServer.sendTextMessage(
+    return await context.accountServer.sendTextMessage(
       data as String,
       encryptCategory,
       conversationId: conversationId,
@@ -310,7 +359,7 @@ Future<void> _sendMessage(
     );
   }
   if (category == _Category.post) {
-    return context.accountServer.sendPostMessage(
+    return await context.accountServer.sendPostMessage(
       data as String,
       encryptCategory,
       conversationId: conversationId,
@@ -318,7 +367,7 @@ Future<void> _sendMessage(
     );
   }
   if (category == _Category.sticker) {
-    return context.accountServer.sendStickerMessage(
+    return await context.accountServer.sendStickerMessage(
       data as String,
       null,
       encryptCategory,
@@ -327,7 +376,7 @@ Future<void> _sendMessage(
     );
   }
   if (category == _Category.contact) {
-    return context.accountServer.sendContactMessage(
+    return await context.accountServer.sendContactMessage(
       data as String,
       null,
       encryptCategory,
@@ -336,7 +385,7 @@ Future<void> _sendMessage(
     );
   }
   if (category == _Category.app_card) {
-    return context.accountServer.sendAppCardMessage(
+    return await context.accountServer.sendAppCardMessage(
       data: data as AppCardData,
       conversationId: conversationId,
       recipientId: recipientId,
@@ -364,7 +413,7 @@ final _bubbleClipper = BubbleClipper(
 );
 
 class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({
+  const new({
     required this.child,
     this.padding = const EdgeInsets.all(8),
     this.clip = false,
@@ -397,7 +446,7 @@ class _MessageBubble extends StatelessWidget {
 }
 
 class _Text extends StatelessWidget {
-  const _Text(this.text);
+  const new(this.text);
 
   final String text;
 
@@ -414,7 +463,7 @@ class _Text extends StatelessWidget {
 }
 
 class _Image extends HookConsumerWidget {
-  const _Image(this.image);
+  const new(this.image);
 
   final SendImageData image;
 
@@ -426,7 +475,7 @@ class _Image extends HookConsumerWidget {
 }
 
 class _Sticker extends HookConsumerWidget {
-  const _Sticker(this.stickerId);
+  const new(this.stickerId);
 
   final String stickerId;
 
@@ -443,11 +492,9 @@ class _Sticker extends HookConsumerWidget {
         final s = await context.accountServer.client.accountApi.getStickerById(
           stickerId,
         );
-        await context.database.stickerDao.insert(
-          s.data.asStickersCompanion,
-        );
+        await context.database.stickerDao.insert(s.data.asStickersCompanion);
 
-        return context.database.stickerDao.sticker(stickerId).getSingle();
+        return await context.database.stickerDao.sticker(stickerId).getSingle();
       },
       null,
       keys: [stickerId],
@@ -466,8 +513,47 @@ class _Sticker extends HookConsumerWidget {
   }
 }
 
+class _Recipient extends HookConsumerWidget {
+  const new(this.userId);
+
+  final String userId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = useMemoizedFuture(
+      () async {
+        final list = await context.accountServer.refreshUsers([userId]);
+        return (list != null && list.isNotEmpty) ? list.first : null;
+      },
+      null,
+      keys: [userId],
+    ).data;
+
+    return SizedBox(
+      width: 340,
+      child: Row(
+        children: [
+          Text(
+            context.l10n.to,
+            style: TextStyle(color: context.theme.secondaryText, fontSize: 14),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: SendRecipientLabel(
+              userId: userId,
+              fullName: user?.fullName,
+              identityNumber: user?.identityNumber,
+              style: TextStyle(color: context.theme.text, fontSize: 14),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Contact extends HookConsumerWidget {
-  const _Contact(this.userId);
+  const new(this.userId);
 
   final String userId;
 
@@ -499,7 +585,7 @@ class _Contact extends HookConsumerWidget {
 }
 
 class _Post extends StatelessWidget {
-  const _Post(this.content);
+  const new(this.content);
 
   final String content;
 
@@ -508,14 +594,18 @@ class _Post extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.all(36),
       child: _MessageBubble(
-        child: MessagePost(showStatus: false, content: content),
+        child: MessagePost(
+          showStatus: false,
+          content: content,
+          clickable: false,
+        ),
       ),
     ),
   );
 }
 
 class _AppCard extends StatelessWidget {
-  const _AppCard(this.data);
+  const new(this.data);
 
   final AppCardData data;
 

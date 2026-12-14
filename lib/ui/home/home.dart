@@ -1,11 +1,14 @@
-import 'package:flutter/material.dart';
+import 'dart:math' as math;
+
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     hide ChangeNotifierProvider, Provider;
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
+import '../../account/account_server.dart';
 import '../../blaze/blaze.dart';
 import '../../utils/audio_message_player/audio_message_service.dart';
 import '../../utils/device_transfer/device_transfer_widget.dart';
@@ -18,6 +21,7 @@ import '../../widgets/automatic_keep_alive_client_widget.dart';
 import '../../widgets/dialog.dart';
 import '../../widgets/empty.dart';
 import '../../widgets/protocol_handler.dart';
+import '../../widgets/slack_width_box.dart';
 import '../../widgets/toast.dart';
 import '../landing/landing.dart';
 import '../provider/conversation_provider.dart';
@@ -26,7 +30,7 @@ import '../provider/multi_auth_provider.dart';
 import '../provider/setting_provider.dart';
 import '../provider/slide_category_provider.dart';
 import '../setting/setting_page.dart';
-
+import 'app_update_item.dart';
 import 'command_palette_wrapper.dart';
 import 'conversation/conversation_hotkey.dart';
 import 'conversation/conversation_page.dart';
@@ -38,7 +42,7 @@ import 'slide_page.dart';
 final _conversationPageKey = GlobalKey();
 
 class HomePage extends HookConsumerWidget {
-  const HomePage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -68,9 +72,13 @@ class HomePage extends HookConsumerWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              LayoutBuilder(
-                builder: (context, constraints) =>
-                    _HomePage(constraints: constraints),
+              // An animation below a LayoutBuilder makes it lay out again, and
+              // each layout repaints up to the nearest repaint boundary.
+              RepaintBoundary(
+                child: LayoutBuilder(
+                  builder: (context, constraints) =>
+                      _HomePage(constraints: constraints),
+                ),
               ),
               if (isEmptyUserName) const _SetupNameWidget(),
               if (localTimeError) const _LocalTimeError(),
@@ -84,7 +92,7 @@ class HomePage extends HookConsumerWidget {
 }
 
 class _RequiredUpdateWidget extends HookWidget {
-  const _RequiredUpdateWidget();
+  const new();
 
   @override
   Widget build(BuildContext context) {
@@ -108,11 +116,10 @@ class _RequiredUpdateWidget extends HookWidget {
                   style: TextStyle(color: context.theme.text, fontSize: 14),
                 ),
                 const SizedBox(height: 32),
-                MixinButton(
-                  onTap: () async {
+                AppUpdateButton(
+                  onNoUpdate: () async {
                     await launchUrlString('https://mixin.one/messenger');
                   },
-                  child: Text(context.l10n.upgrade),
                 ),
               ],
             ),
@@ -125,7 +132,7 @@ class _RequiredUpdateWidget extends HookWidget {
 }
 
 class _LocalTimeError extends StatelessWidget {
-  const _LocalTimeError();
+  const new();
 
   @override
   Widget build(BuildContext context) => HookBuilder(
@@ -147,12 +154,24 @@ class _LocalTimeError extends StatelessWidget {
               if (!loading.value)
                 MixinButton(
                   onTap: () async {
+                    final server = context.accountServer;
                     loading.value = true;
                     try {
-                      await context.accountServer.reconnectBlaze();
-                    } catch (_) {}
-
-                    loading.value = false;
+                      await server.reconnectBlaze();
+                    } catch (error) {
+                      if (context.mounted &&
+                          server.startupState.value ==
+                              AccountStartupState.clockError) {
+                        showToastFailed(
+                          error is MixinApiError && error.error is MixinError
+                              ? error
+                              : ToastError(context.l10n.errorNetworkTaskFailed),
+                          context: context,
+                        );
+                      }
+                    } finally {
+                      if (context.mounted) loading.value = false;
+                    }
                   },
                   child: Text(context.l10n.continueText),
                 ),
@@ -165,7 +184,7 @@ class _LocalTimeError extends StatelessWidget {
 }
 
 class _SetupNameWidget extends HookConsumerWidget {
-  const _SetupNameWidget();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -212,7 +231,7 @@ class _SetupNameWidget extends HookConsumerWidget {
 }
 
 class _HomePage extends HookConsumerWidget {
-  const _HomePage({required this.constraints});
+  const new({required this.constraints});
 
   final BoxConstraints constraints;
 
@@ -233,6 +252,15 @@ class _HomePage extends HookConsumerWidget {
     );
 
     final hasDrawer = useListenable(leftRailController);
+
+    // The rail widths the current animation moves between.
+    final railFrom = useRef(shellLayout.slideWidth);
+    final railTo = useRef(shellLayout.slideWidth);
+    if (railTo.value != shellLayout.slideWidth) {
+      railFrom.value = railTo.value;
+      railTo.value = shellLayout.slideWidth;
+    }
+    final slidePage = SlidePage(showCollapse: shellLayout.showCollapseControl);
 
     return MultiProvider(
       providers: [
@@ -256,50 +284,76 @@ class _HomePage extends HookConsumerWidget {
             : null,
         body: SafeArea(
           child: AppProtocolHandler(
-            child: Row(
-              children: [
-                TweenAnimationBuilder(
-                  tween: Tween<double>(end: shellLayout.slideWidth),
-                  duration: const Duration(milliseconds: 200),
-                  onEnd: () => leftRailController.sync(shellLayout),
-                  builder: (context, value, child) => SizedBox(
-                    width: value,
-                    child: value == 0 ? null : child,
+            child: TweenAnimationBuilder(
+              tween: Tween<double>(end: shellLayout.slideWidth),
+              duration: const Duration(milliseconds: 200),
+              onEnd: () => leftRailController.sync(shellLayout),
+              // Built once, so the frames of the animation only lay them out.
+              child: RepaintBoundary(
+                child: MajorNavigator(
+                  switchWidth: DesktopShellLayout.mainRouteSwitchWidth,
+                  leftPage: MaterialPage(
+                    key: const ValueKey('center'),
+                    name: 'center',
+                    child: SizedBox(
+                      key: _conversationPageKey,
+                      width: kConversationListWidth,
+                      child: const _CenterPage(),
+                    ),
                   ),
-                  child: OverflowBox(
-                    alignment: Alignment.centerLeft,
-                    minWidth: kSlidePageMinWidth,
-                    maxWidth: shellLayout.slideMaxWidth,
-                    child: SlidePage(
-                      showCollapse: shellLayout.showCollapseControl,
+                  rightEmptyPage: MaterialPage(
+                    key: const ValueKey('empty'),
+                    name: 'empty',
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: context.theme.chatBackground,
+                      ),
+                      child: Empty(text: context.l10n.pickAConversation),
                     ),
                   ),
                 ),
-                Expanded(
-                  child: MajorNavigator(
-                    switchWidth: DesktopShellLayout.mainRouteSwitchWidth,
-                    leftPage: MaterialPage(
-                      key: const ValueKey('center'),
-                      name: 'center',
-                      child: SizedBox(
-                        key: _conversationPageKey,
-                        width: kConversationListWidth,
-                        child: const _CenterPage(),
+              ),
+              builder: (context, value, navigator) {
+                final animating = value != shellLayout.slideWidth;
+                // The widest the rail gets in this animation, and the
+                // narrowest, so neither side lays out again in each frame.
+                final widest = math.max(railFrom.value, railTo.value);
+                final narrowest = math.min(railFrom.value, railTo.value);
+                return Row(
+                  // Tight constraints make the navigator's LayoutBuilder a
+                  // relayout boundary, and the repaint boundary keeps the rail
+                  // and the scaffold out of its repaints.
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: value,
+                      child: value == 0
+                          ? null
+                          // The rail keeps its expanded layout while it
+                          // collapses or expands, and the clip shows the
+                          // part that fits; it changes layout at the end.
+                          : ClipRect(
+                              child: OverflowBox(
+                                alignment: Alignment.centerLeft,
+                                minWidth: kSlidePageMinWidth,
+                                maxWidth: animating
+                                    ? math.max(widest, kSlidePageMinWidth)
+                                    : shellLayout.slideMaxWidth,
+                                child: slidePage,
+                              ),
+                            ),
+                    ),
+                    Expanded(
+                      // The pages keep the width they have when the rail is
+                      // narrowest, and the rail covers or reveals their edge.
+                      child: SlackWidthBox(
+                        slack: animating ? math.max(0, value - narrowest) : 0,
+                        child: navigator,
                       ),
                     ),
-                    rightEmptyPage: MaterialPage(
-                      key: const ValueKey('empty'),
-                      name: 'empty',
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: context.theme.chatBackground,
-                        ),
-                        child: Empty(text: context.l10n.pickAConversation),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -309,7 +363,7 @@ class _HomePage extends HookConsumerWidget {
 }
 
 class _CenterPage extends HookConsumerWidget {
-  const _CenterPage();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -327,12 +381,13 @@ class _CenterPage extends HookConsumerWidget {
         majorNavigationProvider.notifier,
       );
 
-      if (majorNavigationNotifier.syncSettingCategory(
-        isSetting,
-        routeMode: routeMode,
-      )) {
+      if (isSetting && !routeMode) {
         ref.read(conversationProvider.notifier).unselected();
       }
+      majorNavigationNotifier.syncSettingCategory(
+        isSetting,
+        routeMode: routeMode,
+      );
     });
 
     return RepaintBoundary(

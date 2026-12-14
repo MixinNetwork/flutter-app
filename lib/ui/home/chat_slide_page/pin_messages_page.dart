@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart' hide Provider;
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../blaze/vo/pin_message_minimal.dart';
@@ -22,7 +22,7 @@ import '../../provider/conversation_provider.dart';
 import '../notifier/chat_side_notifier.dart';
 
 class PinMessagesPage extends HookConsumerWidget {
-  const PinMessagesPage(this.conversationState, {super.key});
+  const new(this.conversationState, {super.key});
 
   final ConversationState conversationState;
 
@@ -116,9 +116,7 @@ class PinMessagesPage extends HookConsumerWidget {
                   context: context,
                   child: Builder(
                     builder: (context) => AlertDialogLayout(
-                      title: Text(
-                        context.l10n.unpinAllMessagesConfirmation,
-                      ),
+                      title: Text(context.l10n.unpinAllMessagesConfirmation),
                       content: const SizedBox(),
                       actions: [
                         MixinButton(

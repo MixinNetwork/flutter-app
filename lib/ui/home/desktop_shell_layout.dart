@@ -14,7 +14,7 @@ const kConversationListWidth = 300.0;
 const kChatSidePageWidth = 300.0;
 
 class DesktopShellLayout {
-  const DesktopShellLayout({
+  const new({
     required this.mode,
     required this.slideWidth,
     required this.availableSlideWidth,
@@ -111,10 +111,7 @@ class DesktopShellLayout {
 }
 
 class _MainRouteMode extends InheritedWidget {
-  const _MainRouteMode({
-    required this.routeMode,
-    required super.child,
-  });
+  const new({required this.routeMode, required super.child});
 
   final bool routeMode;
 
@@ -124,10 +121,7 @@ class _MainRouteMode extends InheritedWidget {
 }
 
 class _ChatSideRouteMode extends InheritedWidget {
-  const _ChatSideRouteMode({
-    required this.routeMode,
-    required super.child,
-  });
+  const new({required this.routeMode, required super.child});
 
   final bool routeMode;
 

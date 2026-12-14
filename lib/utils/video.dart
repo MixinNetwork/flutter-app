@@ -5,7 +5,7 @@ import 'package:video_compress/video_compress.dart';
 final IVideoCompress customVideoCompress = _CustomVideoCompress();
 
 class _CustomVideoCompress extends IVideoCompress {
-  _CustomVideoCompress() {
+  new() {
     if (RootIsolateToken.instance != null) {
       initProcessCallback();
     }

@@ -18884,6 +18884,10 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
     'index_tokens_collection_hash',
     'CREATE INDEX IF NOT EXISTS index_tokens_collection_hash ON tokens (collection_hash)',
   );
+  late final Index indexExpiredMessagesExpireAt = Index(
+    'index_expired_messages_expire_at',
+    'CREATE INDEX IF NOT EXISTS index_expired_messages_expire_at ON expired_messages (expire_at) WHERE expire_at IS NOT NULL',
+  );
   late final AddressDao addressDao = AddressDao(this as MixinDatabase);
   late final AppDao appDao = AppDao(this as MixinDatabase);
   late final AssetDao assetDao = AssetDao(this as MixinDatabase);
@@ -19019,26 +19023,26 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
     );
     $arrayStartIndex += generatedlimit.amountOfVariables;
     return customSelect(
-      'SELECT message.message_id AS messageId, message.conversation_id AS conversationId, message.category AS type, message.content AS content, message.created_at AS createdAt, message.status AS status, message.media_status AS mediaStatus, message.media_waveform AS mediaWaveform, message.name AS mediaName, message.media_mime_type AS mediaMimeType, message.media_size AS mediaSize, message.media_width AS mediaWidth, message.media_height AS mediaHeight, message.thumb_image AS thumbImage, message.thumb_url AS thumbUrl, message.media_url AS mediaUrl, message.media_duration AS mediaDuration, message.quote_message_id AS quoteId, message.quote_content AS quoteContent, message."action" AS actionName, message.shared_user_id AS sharedUserId, message.sticker_id AS stickerId, message.caption AS caption, sender.user_id AS userId, sender.full_name AS userFullName, sender.identity_number AS userIdentityNumber, sender.app_id AS appId, sender.relationship AS relationship, sender.avatar_url AS avatarUrl, sender.membership AS membership, COALESCE(sender.is_verified, FALSE) AS isVerified, sharedUser.full_name AS sharedUserFullName, sharedUser.identity_number AS sharedUserIdentityNumber, sharedUser.avatar_url AS sharedUserAvatarUrl, COALESCE(sharedUser.is_verified, FALSE) AS sharedUserIsVerified, sharedUser.app_id AS sharedUserAppId, sharedUser.membership AS sharedUserMembership, conversation.owner_id AS conversationOwnerId, conversation.category AS conversionCategory, conversation.name AS groupName, sticker.asset_url AS assetUrl, sticker.asset_width AS assetWidth, sticker.asset_height AS assetHeight, sticker.name AS assetName, sticker.asset_type AS assetType, participant.full_name AS participantFullName, participant.user_id AS participantUserId, COALESCE(snapshot.snapshot_id, safe_snapshot.snapshot_id) AS snapshotId, COALESCE(snapshot.type, safe_snapshot.type) AS snapshotType, COALESCE(snapshot.amount, safe_snapshot.amount) AS snapshotAmount, COALESCE(snapshot.memo, safe_snapshot.memo) AS snapshotMemo, COALESCE(snapshot.asset_id, safe_snapshot.asset_id) AS assetId, COALESCE(asset.symbol, token.symbol) AS assetSymbol, COALESCE(asset.icon_url, token.icon_url) AS assetIcon, chain.icon_url AS chainIcon, hyperlink.site_name AS siteName, hyperlink.site_title AS siteTitle, hyperlink.site_description AS siteDescription, hyperlink.site_image AS siteImage, messageMention.has_read AS mentionRead, em.expire_in AS expireIn, CASE WHEN pinMessage.message_id IS NOT NULL THEN TRUE ELSE FALSE END AS pinned FROM messages AS message INNER JOIN users AS sender ON message.user_id = sender.user_id LEFT JOIN users AS participant ON message.participant_id = participant.user_id LEFT JOIN snapshots AS snapshot ON message.snapshot_id = snapshot.snapshot_id LEFT JOIN safe_snapshots AS safe_snapshot ON message.snapshot_id = safe_snapshot.snapshot_id LEFT JOIN assets AS asset ON snapshot.asset_id = asset.asset_id LEFT JOIN tokens AS token ON safe_snapshot.asset_id = token.asset_id LEFT JOIN chains AS chain ON asset.chain_id = chain.chain_id LEFT JOIN stickers AS sticker ON sticker.sticker_id = message.sticker_id LEFT JOIN hyperlinks AS hyperlink ON message.hyperlink = hyperlink.hyperlink LEFT JOIN users AS sharedUser ON message.shared_user_id = sharedUser.user_id LEFT JOIN conversations AS conversation ON message.conversation_id = conversation.conversation_id LEFT JOIN message_mentions AS messageMention ON message.message_id = messageMention.message_id LEFT JOIN pin_messages AS pinMessage ON message.message_id = pinMessage.message_id LEFT JOIN expired_messages AS em ON message.message_id = em.message_id WHERE ${generatedwhere.sql} ${generatedorder.sql} ${generatedlimit.sql}',
+      'SELECT message.message_id AS messageId, message.conversation_id AS conversationId, message.category AS type, message.content AS content, message.created_at AS createdAt, message.status AS status, message.media_status AS mediaStatus, message.media_waveform AS mediaWaveform, message.name AS mediaName, message.media_mime_type AS mediaMimeType, message.media_size AS mediaSize, message.media_width AS mediaWidth, message.media_height AS mediaHeight, message.thumb_image AS thumbImage, message.thumb_url AS thumbUrl, message.media_url AS mediaUrl, message.media_duration AS mediaDuration, message.quote_message_id AS quoteId, message.quote_content AS quoteContent, message."action" AS actionName, message.shared_user_id AS sharedUserId, message.sticker_id AS stickerId, message.caption AS caption, sender.user_id AS userId, sender.full_name AS userFullName, sender.identity_number AS userIdentityNumber, sender.app_id AS appId, sender.relationship AS relationship, sender.avatar_url AS avatarUrl, sender.membership AS membership, COALESCE(sender.is_verified, FALSE) AS isVerified, sharedUser.full_name AS sharedUserFullName, sharedUser.identity_number AS sharedUserIdentityNumber, sharedUser.avatar_url AS sharedUserAvatarUrl, COALESCE(sharedUser.is_verified, FALSE) AS sharedUserIsVerified, sharedUser.app_id AS sharedUserAppId, sharedUser.membership AS sharedUserMembership, conversation.owner_id AS conversationOwnerId, conversation.category AS conversionCategory, conversation.name AS groupName, sticker.asset_url AS assetUrl, sticker.asset_width AS assetWidth, sticker.asset_height AS assetHeight, sticker.name AS assetName, sticker.asset_type AS assetType, participant.full_name AS participantFullName, message.participant_id AS participantUserId, COALESCE(snapshot.snapshot_id, safe_snapshot.snapshot_id) AS snapshotId, COALESCE(snapshot.type, safe_snapshot.type) AS snapshotType, COALESCE(snapshot.amount, safe_snapshot.amount) AS snapshotAmount, COALESCE(snapshot.memo, safe_snapshot.memo) AS snapshotMemo, COALESCE(snapshot.asset_id, safe_snapshot.asset_id) AS assetId, COALESCE(asset.symbol, token.symbol) AS assetSymbol, COALESCE(asset.icon_url, token.icon_url) AS assetIcon, chain.icon_url AS chainIcon, hyperlink.site_name AS siteName, hyperlink.site_title AS siteTitle, hyperlink.site_description AS siteDescription, hyperlink.site_image AS siteImage, messageMention.has_read AS mentionRead, em.expire_in AS expireIn, CASE WHEN pinMessage.message_id IS NOT NULL THEN TRUE ELSE FALSE END AS pinned FROM messages AS message INNER JOIN users AS sender ON message.user_id = sender.user_id LEFT JOIN users AS participant ON message.participant_id = participant.user_id LEFT JOIN snapshots AS snapshot ON message.snapshot_id = snapshot.snapshot_id LEFT JOIN safe_snapshots AS safe_snapshot ON message.snapshot_id = safe_snapshot.snapshot_id LEFT JOIN assets AS asset ON snapshot.asset_id = asset.asset_id LEFT JOIN tokens AS token ON safe_snapshot.asset_id = token.asset_id LEFT JOIN chains AS chain ON asset.chain_id = chain.chain_id LEFT JOIN stickers AS sticker ON sticker.sticker_id = message.sticker_id LEFT JOIN hyperlinks AS hyperlink ON message.hyperlink = hyperlink.hyperlink LEFT JOIN users AS sharedUser ON message.shared_user_id = sharedUser.user_id LEFT JOIN conversations AS conversation ON message.conversation_id = conversation.conversation_id LEFT JOIN message_mentions AS messageMention ON message.message_id = messageMention.message_id LEFT JOIN pin_messages AS pinMessage ON message.message_id = pinMessage.message_id LEFT JOIN expired_messages AS em ON message.message_id = em.message_id WHERE ${generatedwhere.sql} ${generatedorder.sql} ${generatedlimit.sql}',
       variables: [
         ...generatedwhere.introducedVariables,
         ...generatedorder.introducedVariables,
         ...generatedlimit.introducedVariables,
       ],
       readsFrom: {
-        messages,
-        users,
-        conversations,
-        stickers,
-        snapshots,
-        safeSnapshots,
-        assets,
-        tokens,
-        chains,
-        hyperlinks,
-        messageMentions,
-        expiredMessages,
-        pinMessages,
+        this.messages,
+        this.users,
+        this.conversations,
+        this.stickers,
+        this.snapshots,
+        this.safeSnapshots,
+        this.assets,
+        this.tokens,
+        this.chains,
+        this.hyperlinks,
+        this.messageMentions,
+        this.expiredMessages,
+        this.pinMessages,
         ...generatedwhere.watchedTables,
         ...generatedorder.watchedTables,
         ...generatedlimit.watchedTables,
@@ -19177,26 +19181,26 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
     );
     $arrayStartIndex += generatedlimit.amountOfVariables;
     return customSelect(
-      'SELECT message.message_id AS messageId, message.conversation_id AS conversationId, message.category AS type, message.content AS content, message.created_at AS createdAt, message.status AS status, message.media_status AS mediaStatus, message.media_waveform AS mediaWaveform, message.name AS mediaName, message.media_mime_type AS mediaMimeType, message.media_size AS mediaSize, message.media_width AS mediaWidth, message.media_height AS mediaHeight, message.thumb_image AS thumbImage, message.thumb_url AS thumbUrl, message.media_url AS mediaUrl, message.media_duration AS mediaDuration, message.quote_message_id AS quoteId, message.quote_content AS quoteContent, message."action" AS actionName, message.shared_user_id AS sharedUserId, message.caption AS caption, sender.user_id AS userId, sender.full_name AS userFullName, sender.identity_number AS userIdentityNumber, sender.app_id AS appId, sender.relationship AS relationship, sender.avatar_url AS avatarUrl, sender.membership AS membership, COALESCE(sender.is_verified, FALSE) AS isVerified, sharedUser.full_name AS sharedUserFullName, sharedUser.identity_number AS sharedUserIdentityNumber, sharedUser.avatar_url AS sharedUserAvatarUrl, COALESCE(sharedUser.is_verified, FALSE) AS sharedUserIsVerified, sharedUser.app_id AS sharedUserAppId, sharedUser.membership AS sharedUserMembership, conversation.owner_id AS conversationOwnerId, conversation.category AS conversionCategory, conversation.name AS groupName, sticker.asset_url AS assetUrl, sticker.asset_width AS assetWidth, sticker.asset_height AS assetHeight, sticker.sticker_id AS stickerId, sticker.name AS assetName, sticker.asset_type AS assetType, participant.full_name AS participantFullName, participant.user_id AS participantUserId, COALESCE(snapshot.snapshot_id, safe_snapshot.snapshot_id) AS snapshotId, COALESCE(snapshot.type, safe_snapshot.type) AS snapshotType, COALESCE(snapshot.amount, safe_snapshot.amount) AS snapshotAmount, COALESCE(snapshot.memo, safe_snapshot.memo) AS snapshotMemo, COALESCE(snapshot.asset_id, safe_snapshot.asset_id) AS assetId, COALESCE(asset.symbol, token.symbol) AS assetSymbol, COALESCE(asset.icon_url, token.icon_url) AS assetIcon, chain.icon_url AS chainIcon, hyperlink.site_name AS siteName, hyperlink.site_title AS siteTitle, hyperlink.site_description AS siteDescription, hyperlink.site_image AS siteImage, messageMention.has_read AS mentionRead, em.expire_in AS expireIn, CASE WHEN pinMessage.message_id IS NOT NULL THEN TRUE ELSE FALSE END AS pinned FROM pin_messages AS pinMessage INNER JOIN messages AS message ON message.message_id = pinMessage.message_id INNER JOIN users AS sender ON message.user_id = sender.user_id LEFT JOIN users AS participant ON message.participant_id = participant.user_id LEFT JOIN snapshots AS snapshot ON message.snapshot_id = snapshot.snapshot_id LEFT JOIN safe_snapshots AS safe_snapshot ON message.snapshot_id = safe_snapshot.snapshot_id LEFT JOIN assets AS asset ON snapshot.asset_id = asset.asset_id LEFT JOIN tokens AS token ON safe_snapshot.asset_id = token.asset_id LEFT JOIN chains AS chain ON asset.chain_id = chain.chain_id LEFT JOIN stickers AS sticker ON sticker.sticker_id = message.sticker_id LEFT JOIN hyperlinks AS hyperlink ON message.hyperlink = hyperlink.hyperlink LEFT JOIN users AS sharedUser ON message.shared_user_id = sharedUser.user_id LEFT JOIN conversations AS conversation ON message.conversation_id = conversation.conversation_id LEFT JOIN message_mentions AS messageMention ON message.message_id = messageMention.message_id LEFT JOIN expired_messages AS em ON message.message_id = em.message_id WHERE pinMessage.conversation_id = ?1 ${generatedorder.sql} ${generatedlimit.sql}',
+      'SELECT message.message_id AS messageId, message.conversation_id AS conversationId, message.category AS type, message.content AS content, message.created_at AS createdAt, message.status AS status, message.media_status AS mediaStatus, message.media_waveform AS mediaWaveform, message.name AS mediaName, message.media_mime_type AS mediaMimeType, message.media_size AS mediaSize, message.media_width AS mediaWidth, message.media_height AS mediaHeight, message.thumb_image AS thumbImage, message.thumb_url AS thumbUrl, message.media_url AS mediaUrl, message.media_duration AS mediaDuration, message.quote_message_id AS quoteId, message.quote_content AS quoteContent, message."action" AS actionName, message.shared_user_id AS sharedUserId, message.caption AS caption, sender.user_id AS userId, sender.full_name AS userFullName, sender.identity_number AS userIdentityNumber, sender.app_id AS appId, sender.relationship AS relationship, sender.avatar_url AS avatarUrl, sender.membership AS membership, COALESCE(sender.is_verified, FALSE) AS isVerified, sharedUser.full_name AS sharedUserFullName, sharedUser.identity_number AS sharedUserIdentityNumber, sharedUser.avatar_url AS sharedUserAvatarUrl, COALESCE(sharedUser.is_verified, FALSE) AS sharedUserIsVerified, sharedUser.app_id AS sharedUserAppId, sharedUser.membership AS sharedUserMembership, conversation.owner_id AS conversationOwnerId, conversation.category AS conversionCategory, conversation.name AS groupName, sticker.asset_url AS assetUrl, sticker.asset_width AS assetWidth, sticker.asset_height AS assetHeight, sticker.sticker_id AS stickerId, sticker.name AS assetName, sticker.asset_type AS assetType, participant.full_name AS participantFullName, message.participant_id AS participantUserId, COALESCE(snapshot.snapshot_id, safe_snapshot.snapshot_id) AS snapshotId, COALESCE(snapshot.type, safe_snapshot.type) AS snapshotType, COALESCE(snapshot.amount, safe_snapshot.amount) AS snapshotAmount, COALESCE(snapshot.memo, safe_snapshot.memo) AS snapshotMemo, COALESCE(snapshot.asset_id, safe_snapshot.asset_id) AS assetId, COALESCE(asset.symbol, token.symbol) AS assetSymbol, COALESCE(asset.icon_url, token.icon_url) AS assetIcon, chain.icon_url AS chainIcon, hyperlink.site_name AS siteName, hyperlink.site_title AS siteTitle, hyperlink.site_description AS siteDescription, hyperlink.site_image AS siteImage, messageMention.has_read AS mentionRead, em.expire_in AS expireIn, CASE WHEN pinMessage.message_id IS NOT NULL THEN TRUE ELSE FALSE END AS pinned FROM pin_messages AS pinMessage INNER JOIN messages AS message ON message.message_id = pinMessage.message_id INNER JOIN users AS sender ON message.user_id = sender.user_id LEFT JOIN users AS participant ON message.participant_id = participant.user_id LEFT JOIN snapshots AS snapshot ON message.snapshot_id = snapshot.snapshot_id LEFT JOIN safe_snapshots AS safe_snapshot ON message.snapshot_id = safe_snapshot.snapshot_id LEFT JOIN assets AS asset ON snapshot.asset_id = asset.asset_id LEFT JOIN tokens AS token ON safe_snapshot.asset_id = token.asset_id LEFT JOIN chains AS chain ON asset.chain_id = chain.chain_id LEFT JOIN stickers AS sticker ON sticker.sticker_id = message.sticker_id LEFT JOIN hyperlinks AS hyperlink ON message.hyperlink = hyperlink.hyperlink LEFT JOIN users AS sharedUser ON message.shared_user_id = sharedUser.user_id LEFT JOIN conversations AS conversation ON message.conversation_id = conversation.conversation_id LEFT JOIN message_mentions AS messageMention ON message.message_id = messageMention.message_id LEFT JOIN expired_messages AS em ON message.message_id = em.message_id WHERE pinMessage.conversation_id = ?1 ${generatedorder.sql} ${generatedlimit.sql}',
       variables: [
         Variable<String>(conversationId),
         ...generatedorder.introducedVariables,
         ...generatedlimit.introducedVariables,
       ],
       readsFrom: {
-        messages,
-        users,
-        conversations,
-        stickers,
-        snapshots,
-        safeSnapshots,
-        assets,
-        tokens,
-        chains,
-        hyperlinks,
-        messageMentions,
-        expiredMessages,
-        pinMessages,
+        this.messages,
+        this.users,
+        this.conversations,
+        this.stickers,
+        this.snapshots,
+        this.safeSnapshots,
+        this.assets,
+        this.tokens,
+        this.chains,
+        this.hyperlinks,
+        this.messageMentions,
+        this.expiredMessages,
+        this.pinMessages,
         ...generatedorder.watchedTables,
         ...generatedlimit.watchedTables,
       },
@@ -19306,7 +19310,7 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
         ...generatedlimit.introducedVariables,
       ],
       readsFrom: {
-        users,
+        this.users,
         ...generatedwhere.watchedTables,
         ...generatedlimit.watchedTables,
       },
@@ -19358,8 +19362,8 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
         ...generatedlimit.introducedVariables,
       ],
       readsFrom: {
-        conversations,
-        users,
+        this.conversations,
+        this.users,
         ...generatedwhere.watchedTables,
         ...generatedlimit.watchedTables,
       },
@@ -19432,6 +19436,7 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
     indexMessagesConversationIdQuoteMessageId,
     indexTokensKernelAssetId,
     indexTokensCollectionHash,
+    indexExpiredMessagesExpireAt,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -19452,50 +19457,48 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
   ]);
 }
 
-typedef $ConversationsCreateCompanionBuilder =
-    ConversationsCompanion Function({
-      required String conversationId,
-      Value<String?> ownerId,
-      Value<ConversationCategory?> category,
-      Value<String?> name,
-      Value<String?> iconUrl,
-      Value<String?> announcement,
-      Value<String?> codeUrl,
-      Value<String?> payType,
-      required DateTime createdAt,
-      Value<DateTime?> pinTime,
-      Value<String?> lastMessageId,
-      Value<DateTime?> lastMessageCreatedAt,
-      Value<String?> lastReadMessageId,
-      Value<int?> unseenMessageCount,
-      required ConversationStatus status,
-      Value<String?> draft,
-      Value<DateTime?> muteUntil,
-      Value<int?> expireIn,
-      Value<int> rowid,
-    });
-typedef $ConversationsUpdateCompanionBuilder =
-    ConversationsCompanion Function({
-      Value<String> conversationId,
-      Value<String?> ownerId,
-      Value<ConversationCategory?> category,
-      Value<String?> name,
-      Value<String?> iconUrl,
-      Value<String?> announcement,
-      Value<String?> codeUrl,
-      Value<String?> payType,
-      Value<DateTime> createdAt,
-      Value<DateTime?> pinTime,
-      Value<String?> lastMessageId,
-      Value<DateTime?> lastMessageCreatedAt,
-      Value<String?> lastReadMessageId,
-      Value<int?> unseenMessageCount,
-      Value<ConversationStatus> status,
-      Value<String?> draft,
-      Value<DateTime?> muteUntil,
-      Value<int?> expireIn,
-      Value<int> rowid,
-    });
+typedef $ConversationsCreateCompanionBuilder = ConversationsCompanion Function({
+  required String conversationId,
+  Value<String?> ownerId,
+  Value<ConversationCategory?> category,
+  Value<String?> name,
+  Value<String?> iconUrl,
+  Value<String?> announcement,
+  Value<String?> codeUrl,
+  Value<String?> payType,
+  required DateTime createdAt,
+  Value<DateTime?> pinTime,
+  Value<String?> lastMessageId,
+  Value<DateTime?> lastMessageCreatedAt,
+  Value<String?> lastReadMessageId,
+  Value<int?> unseenMessageCount,
+  required ConversationStatus status,
+  Value<String?> draft,
+  Value<DateTime?> muteUntil,
+  Value<int?> expireIn,
+  Value<int> rowid,
+});
+typedef $ConversationsUpdateCompanionBuilder = ConversationsCompanion Function({
+  Value<String> conversationId,
+  Value<String?> ownerId,
+  Value<ConversationCategory?> category,
+  Value<String?> name,
+  Value<String?> iconUrl,
+  Value<String?> announcement,
+  Value<String?> codeUrl,
+  Value<String?> payType,
+  Value<DateTime> createdAt,
+  Value<DateTime?> pinTime,
+  Value<String?> lastMessageId,
+  Value<DateTime?> lastMessageCreatedAt,
+  Value<String?> lastReadMessageId,
+  Value<int?> unseenMessageCount,
+  Value<ConversationStatus> status,
+  Value<String?> draft,
+  Value<DateTime?> muteUntil,
+  Value<int?> expireIn,
+  Value<int> rowid,
+});
 
 class $ConversationsFilterComposer
     extends Composer<_$MixinDatabase, Conversations> {
@@ -19899,7 +19902,16 @@ class $ConversationsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Conversations, Conversation>(table),
+                  BaseReferences<_$MixinDatabase, Conversations, Conversation>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -19923,76 +19935,74 @@ typedef $ConversationsProcessedTableManager =
       Conversation,
       PrefetchHooks Function()
     >;
-typedef $MessagesCreateCompanionBuilder =
-    MessagesCompanion Function({
-      required String messageId,
-      required String conversationId,
-      required String userId,
-      required String category,
-      Value<String?> content,
-      Value<String?> mediaUrl,
-      Value<String?> mediaMimeType,
-      Value<int?> mediaSize,
-      Value<String?> mediaDuration,
-      Value<int?> mediaWidth,
-      Value<int?> mediaHeight,
-      Value<String?> mediaHash,
-      Value<String?> thumbImage,
-      Value<String?> mediaKey,
-      Value<String?> mediaDigest,
-      Value<MediaStatus?> mediaStatus,
-      required MessageStatus status,
-      required DateTime createdAt,
-      Value<String?> action,
-      Value<String?> participantId,
-      Value<String?> snapshotId,
-      Value<String?> hyperlink,
-      Value<String?> name,
-      Value<String?> albumId,
-      Value<String?> stickerId,
-      Value<String?> sharedUserId,
-      Value<String?> mediaWaveform,
-      Value<String?> quoteMessageId,
-      Value<String?> quoteContent,
-      Value<String?> thumbUrl,
-      Value<String?> caption,
-      Value<int> rowid,
-    });
-typedef $MessagesUpdateCompanionBuilder =
-    MessagesCompanion Function({
-      Value<String> messageId,
-      Value<String> conversationId,
-      Value<String> userId,
-      Value<String> category,
-      Value<String?> content,
-      Value<String?> mediaUrl,
-      Value<String?> mediaMimeType,
-      Value<int?> mediaSize,
-      Value<String?> mediaDuration,
-      Value<int?> mediaWidth,
-      Value<int?> mediaHeight,
-      Value<String?> mediaHash,
-      Value<String?> thumbImage,
-      Value<String?> mediaKey,
-      Value<String?> mediaDigest,
-      Value<MediaStatus?> mediaStatus,
-      Value<MessageStatus> status,
-      Value<DateTime> createdAt,
-      Value<String?> action,
-      Value<String?> participantId,
-      Value<String?> snapshotId,
-      Value<String?> hyperlink,
-      Value<String?> name,
-      Value<String?> albumId,
-      Value<String?> stickerId,
-      Value<String?> sharedUserId,
-      Value<String?> mediaWaveform,
-      Value<String?> quoteMessageId,
-      Value<String?> quoteContent,
-      Value<String?> thumbUrl,
-      Value<String?> caption,
-      Value<int> rowid,
-    });
+typedef $MessagesCreateCompanionBuilder = MessagesCompanion Function({
+  required String messageId,
+  required String conversationId,
+  required String userId,
+  required String category,
+  Value<String?> content,
+  Value<String?> mediaUrl,
+  Value<String?> mediaMimeType,
+  Value<int?> mediaSize,
+  Value<String?> mediaDuration,
+  Value<int?> mediaWidth,
+  Value<int?> mediaHeight,
+  Value<String?> mediaHash,
+  Value<String?> thumbImage,
+  Value<String?> mediaKey,
+  Value<String?> mediaDigest,
+  Value<MediaStatus?> mediaStatus,
+  required MessageStatus status,
+  required DateTime createdAt,
+  Value<String?> action,
+  Value<String?> participantId,
+  Value<String?> snapshotId,
+  Value<String?> hyperlink,
+  Value<String?> name,
+  Value<String?> albumId,
+  Value<String?> stickerId,
+  Value<String?> sharedUserId,
+  Value<String?> mediaWaveform,
+  Value<String?> quoteMessageId,
+  Value<String?> quoteContent,
+  Value<String?> thumbUrl,
+  Value<String?> caption,
+  Value<int> rowid,
+});
+typedef $MessagesUpdateCompanionBuilder = MessagesCompanion Function({
+  Value<String> messageId,
+  Value<String> conversationId,
+  Value<String> userId,
+  Value<String> category,
+  Value<String?> content,
+  Value<String?> mediaUrl,
+  Value<String?> mediaMimeType,
+  Value<int?> mediaSize,
+  Value<String?> mediaDuration,
+  Value<int?> mediaWidth,
+  Value<int?> mediaHeight,
+  Value<String?> mediaHash,
+  Value<String?> thumbImage,
+  Value<String?> mediaKey,
+  Value<String?> mediaDigest,
+  Value<MediaStatus?> mediaStatus,
+  Value<MessageStatus> status,
+  Value<DateTime> createdAt,
+  Value<String?> action,
+  Value<String?> participantId,
+  Value<String?> snapshotId,
+  Value<String?> hyperlink,
+  Value<String?> name,
+  Value<String?> albumId,
+  Value<String?> stickerId,
+  Value<String?> sharedUserId,
+  Value<String?> mediaWaveform,
+  Value<String?> quoteMessageId,
+  Value<String?> quoteContent,
+  Value<String?> thumbUrl,
+  Value<String?> caption,
+  Value<int> rowid,
+});
 
 class $MessagesFilterComposer extends Composer<_$MixinDatabase, Messages> {
   $MessagesFilterComposer({
@@ -20619,7 +20629,16 @@ class $MessagesTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Messages, Message>(table),
+                  BaseReferences<_$MixinDatabase, Messages, Message>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -20640,48 +20659,46 @@ typedef $MessagesProcessedTableManager =
       Message,
       PrefetchHooks Function()
     >;
-typedef $UsersCreateCompanionBuilder =
-    UsersCompanion Function({
-      required String userId,
-      required String identityNumber,
-      Value<UserRelationship?> relationship,
-      Value<Membership?> membership,
-      Value<String?> fullName,
-      Value<String?> avatarUrl,
-      Value<String?> phone,
-      Value<bool?> isVerified,
-      Value<DateTime?> createdAt,
-      Value<DateTime?> muteUntil,
-      Value<int?> hasPin,
-      Value<String?> appId,
-      Value<String?> biography,
-      Value<int?> isScam,
-      Value<String?> codeUrl,
-      Value<String?> codeId,
-      Value<bool?> isDeactivated,
-      Value<int> rowid,
-    });
-typedef $UsersUpdateCompanionBuilder =
-    UsersCompanion Function({
-      Value<String> userId,
-      Value<String> identityNumber,
-      Value<UserRelationship?> relationship,
-      Value<Membership?> membership,
-      Value<String?> fullName,
-      Value<String?> avatarUrl,
-      Value<String?> phone,
-      Value<bool?> isVerified,
-      Value<DateTime?> createdAt,
-      Value<DateTime?> muteUntil,
-      Value<int?> hasPin,
-      Value<String?> appId,
-      Value<String?> biography,
-      Value<int?> isScam,
-      Value<String?> codeUrl,
-      Value<String?> codeId,
-      Value<bool?> isDeactivated,
-      Value<int> rowid,
-    });
+typedef $UsersCreateCompanionBuilder = UsersCompanion Function({
+  required String userId,
+  required String identityNumber,
+  Value<UserRelationship?> relationship,
+  Value<Membership?> membership,
+  Value<String?> fullName,
+  Value<String?> avatarUrl,
+  Value<String?> phone,
+  Value<bool?> isVerified,
+  Value<DateTime?> createdAt,
+  Value<DateTime?> muteUntil,
+  Value<int?> hasPin,
+  Value<String?> appId,
+  Value<String?> biography,
+  Value<int?> isScam,
+  Value<String?> codeUrl,
+  Value<String?> codeId,
+  Value<bool?> isDeactivated,
+  Value<int> rowid,
+});
+typedef $UsersUpdateCompanionBuilder = UsersCompanion Function({
+  Value<String> userId,
+  Value<String> identityNumber,
+  Value<UserRelationship?> relationship,
+  Value<Membership?> membership,
+  Value<String?> fullName,
+  Value<String?> avatarUrl,
+  Value<String?> phone,
+  Value<bool?> isVerified,
+  Value<DateTime?> createdAt,
+  Value<DateTime?> muteUntil,
+  Value<int?> hasPin,
+  Value<String?> appId,
+  Value<String?> biography,
+  Value<int?> isScam,
+  Value<String?> codeUrl,
+  Value<String?> codeId,
+  Value<bool?> isDeactivated,
+  Value<int> rowid,
+});
 
 class $UsersFilterComposer extends Composer<_$MixinDatabase, Users> {
   $UsersFilterComposer({
@@ -21054,7 +21071,12 @@ class $UsersTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Users, User>(table),
+                  BaseReferences<_$MixinDatabase, Users, User>(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -21075,44 +21097,42 @@ typedef $UsersProcessedTableManager =
       User,
       PrefetchHooks Function()
     >;
-typedef $SnapshotsCreateCompanionBuilder =
-    SnapshotsCompanion Function({
-      required String snapshotId,
-      Value<String?> traceId,
-      required String type,
-      required String assetId,
-      required String amount,
-      required DateTime createdAt,
-      Value<String?> opponentId,
-      Value<String?> transactionHash,
-      Value<String?> sender,
-      Value<String?> receiver,
-      Value<String?> memo,
-      Value<int?> confirmations,
-      Value<String?> snapshotHash,
-      Value<String?> openingBalance,
-      Value<String?> closingBalance,
-      Value<int> rowid,
-    });
-typedef $SnapshotsUpdateCompanionBuilder =
-    SnapshotsCompanion Function({
-      Value<String> snapshotId,
-      Value<String?> traceId,
-      Value<String> type,
-      Value<String> assetId,
-      Value<String> amount,
-      Value<DateTime> createdAt,
-      Value<String?> opponentId,
-      Value<String?> transactionHash,
-      Value<String?> sender,
-      Value<String?> receiver,
-      Value<String?> memo,
-      Value<int?> confirmations,
-      Value<String?> snapshotHash,
-      Value<String?> openingBalance,
-      Value<String?> closingBalance,
-      Value<int> rowid,
-    });
+typedef $SnapshotsCreateCompanionBuilder = SnapshotsCompanion Function({
+  required String snapshotId,
+  Value<String?> traceId,
+  required String type,
+  required String assetId,
+  required String amount,
+  required DateTime createdAt,
+  Value<String?> opponentId,
+  Value<String?> transactionHash,
+  Value<String?> sender,
+  Value<String?> receiver,
+  Value<String?> memo,
+  Value<int?> confirmations,
+  Value<String?> snapshotHash,
+  Value<String?> openingBalance,
+  Value<String?> closingBalance,
+  Value<int> rowid,
+});
+typedef $SnapshotsUpdateCompanionBuilder = SnapshotsCompanion Function({
+  Value<String> snapshotId,
+  Value<String?> traceId,
+  Value<String> type,
+  Value<String> assetId,
+  Value<String> amount,
+  Value<DateTime> createdAt,
+  Value<String?> opponentId,
+  Value<String?> transactionHash,
+  Value<String?> sender,
+  Value<String?> receiver,
+  Value<String?> memo,
+  Value<int?> confirmations,
+  Value<String?> snapshotHash,
+  Value<String?> openingBalance,
+  Value<String?> closingBalance,
+  Value<int> rowid,
+});
 
 class $SnapshotsFilterComposer extends Composer<_$MixinDatabase, Snapshots> {
   $SnapshotsFilterComposer({
@@ -21451,7 +21471,16 @@ class $SnapshotsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Snapshots, Snapshot>(table),
+                  BaseReferences<_$MixinDatabase, Snapshots, Snapshot>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -21472,46 +21501,44 @@ typedef $SnapshotsProcessedTableManager =
       Snapshot,
       PrefetchHooks Function()
     >;
-typedef $SafeSnapshotsCreateCompanionBuilder =
-    SafeSnapshotsCompanion Function({
-      required String snapshotId,
-      required String type,
-      required String assetId,
-      required String amount,
-      required String userId,
-      required String opponentId,
-      required String memo,
-      required String transactionHash,
-      required String createdAt,
-      Value<String?> traceId,
-      Value<int?> confirmations,
-      Value<String?> openingBalance,
-      Value<String?> closingBalance,
-      Value<SafeWithdrawal?> withdrawal,
-      Value<SafeDeposit?> deposit,
-      Value<String?> inscriptionHash,
-      Value<int> rowid,
-    });
-typedef $SafeSnapshotsUpdateCompanionBuilder =
-    SafeSnapshotsCompanion Function({
-      Value<String> snapshotId,
-      Value<String> type,
-      Value<String> assetId,
-      Value<String> amount,
-      Value<String> userId,
-      Value<String> opponentId,
-      Value<String> memo,
-      Value<String> transactionHash,
-      Value<String> createdAt,
-      Value<String?> traceId,
-      Value<int?> confirmations,
-      Value<String?> openingBalance,
-      Value<String?> closingBalance,
-      Value<SafeWithdrawal?> withdrawal,
-      Value<SafeDeposit?> deposit,
-      Value<String?> inscriptionHash,
-      Value<int> rowid,
-    });
+typedef $SafeSnapshotsCreateCompanionBuilder = SafeSnapshotsCompanion Function({
+  required String snapshotId,
+  required String type,
+  required String assetId,
+  required String amount,
+  required String userId,
+  required String opponentId,
+  required String memo,
+  required String transactionHash,
+  required String createdAt,
+  Value<String?> traceId,
+  Value<int?> confirmations,
+  Value<String?> openingBalance,
+  Value<String?> closingBalance,
+  Value<SafeWithdrawal?> withdrawal,
+  Value<SafeDeposit?> deposit,
+  Value<String?> inscriptionHash,
+  Value<int> rowid,
+});
+typedef $SafeSnapshotsUpdateCompanionBuilder = SafeSnapshotsCompanion Function({
+  Value<String> snapshotId,
+  Value<String> type,
+  Value<String> assetId,
+  Value<String> amount,
+  Value<String> userId,
+  Value<String> opponentId,
+  Value<String> memo,
+  Value<String> transactionHash,
+  Value<String> createdAt,
+  Value<String?> traceId,
+  Value<int?> confirmations,
+  Value<String?> openingBalance,
+  Value<String?> closingBalance,
+  Value<SafeWithdrawal?> withdrawal,
+  Value<SafeDeposit?> deposit,
+  Value<String?> inscriptionHash,
+  Value<int> rowid,
+});
 
 class $SafeSnapshotsFilterComposer
     extends Composer<_$MixinDatabase, SafeSnapshots> {
@@ -21876,7 +21903,16 @@ class $SafeSnapshotsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<SafeSnapshots, SafeSnapshot>(table),
+                  BaseReferences<_$MixinDatabase, SafeSnapshots, SafeSnapshot>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -21900,44 +21936,42 @@ typedef $SafeSnapshotsProcessedTableManager =
       SafeSnapshot,
       PrefetchHooks Function()
     >;
-typedef $AssetsCreateCompanionBuilder =
-    AssetsCompanion Function({
-      required String assetId,
-      required String symbol,
-      required String name,
-      required String iconUrl,
-      required String balance,
-      required String destination,
-      Value<String?> tag,
-      required String priceBtc,
-      required String priceUsd,
-      required String chainId,
-      required String changeUsd,
-      required String changeBtc,
-      required int confirmations,
-      Value<String?> assetKey,
-      Value<String?> reserve,
-      Value<int> rowid,
-    });
-typedef $AssetsUpdateCompanionBuilder =
-    AssetsCompanion Function({
-      Value<String> assetId,
-      Value<String> symbol,
-      Value<String> name,
-      Value<String> iconUrl,
-      Value<String> balance,
-      Value<String> destination,
-      Value<String?> tag,
-      Value<String> priceBtc,
-      Value<String> priceUsd,
-      Value<String> chainId,
-      Value<String> changeUsd,
-      Value<String> changeBtc,
-      Value<int> confirmations,
-      Value<String?> assetKey,
-      Value<String?> reserve,
-      Value<int> rowid,
-    });
+typedef $AssetsCreateCompanionBuilder = AssetsCompanion Function({
+  required String assetId,
+  required String symbol,
+  required String name,
+  required String iconUrl,
+  required String balance,
+  required String destination,
+  Value<String?> tag,
+  required String priceBtc,
+  required String priceUsd,
+  required String chainId,
+  required String changeUsd,
+  required String changeBtc,
+  required int confirmations,
+  Value<String?> assetKey,
+  Value<String?> reserve,
+  Value<int> rowid,
+});
+typedef $AssetsUpdateCompanionBuilder = AssetsCompanion Function({
+  Value<String> assetId,
+  Value<String> symbol,
+  Value<String> name,
+  Value<String> iconUrl,
+  Value<String> balance,
+  Value<String> destination,
+  Value<String?> tag,
+  Value<String> priceBtc,
+  Value<String> priceUsd,
+  Value<String> chainId,
+  Value<String> changeUsd,
+  Value<String> changeBtc,
+  Value<int> confirmations,
+  Value<String?> assetKey,
+  Value<String?> reserve,
+  Value<int> rowid,
+});
 
 class $AssetsFilterComposer extends Composer<_$MixinDatabase, Assets> {
   $AssetsFilterComposer({
@@ -22264,7 +22298,12 @@ class $AssetsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Assets, Asset>(table),
+                  BaseReferences<_$MixinDatabase, Assets, Asset>(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -22285,44 +22324,42 @@ typedef $AssetsProcessedTableManager =
       Asset,
       PrefetchHooks Function()
     >;
-typedef $TokensCreateCompanionBuilder =
-    TokensCompanion Function({
-      required String assetId,
-      required String kernelAssetId,
-      required String symbol,
-      required String name,
-      required String iconUrl,
-      required String priceBtc,
-      required String priceUsd,
-      required String chainId,
-      required String changeUsd,
-      required String changeBtc,
-      required int confirmations,
-      required String assetKey,
-      required String dust,
-      Value<String?> collectionHash,
-      Value<int> precision,
-      Value<int> rowid,
-    });
-typedef $TokensUpdateCompanionBuilder =
-    TokensCompanion Function({
-      Value<String> assetId,
-      Value<String> kernelAssetId,
-      Value<String> symbol,
-      Value<String> name,
-      Value<String> iconUrl,
-      Value<String> priceBtc,
-      Value<String> priceUsd,
-      Value<String> chainId,
-      Value<String> changeUsd,
-      Value<String> changeBtc,
-      Value<int> confirmations,
-      Value<String> assetKey,
-      Value<String> dust,
-      Value<String?> collectionHash,
-      Value<int> precision,
-      Value<int> rowid,
-    });
+typedef $TokensCreateCompanionBuilder = TokensCompanion Function({
+  required String assetId,
+  required String kernelAssetId,
+  required String symbol,
+  required String name,
+  required String iconUrl,
+  required String priceBtc,
+  required String priceUsd,
+  required String chainId,
+  required String changeUsd,
+  required String changeBtc,
+  required int confirmations,
+  required String assetKey,
+  required String dust,
+  Value<String?> collectionHash,
+  Value<int> precision,
+  Value<int> rowid,
+});
+typedef $TokensUpdateCompanionBuilder = TokensCompanion Function({
+  Value<String> assetId,
+  Value<String> kernelAssetId,
+  Value<String> symbol,
+  Value<String> name,
+  Value<String> iconUrl,
+  Value<String> priceBtc,
+  Value<String> priceUsd,
+  Value<String> chainId,
+  Value<String> changeUsd,
+  Value<String> changeBtc,
+  Value<int> confirmations,
+  Value<String> assetKey,
+  Value<String> dust,
+  Value<String?> collectionHash,
+  Value<int> precision,
+  Value<int> rowid,
+});
 
 class $TokensFilterComposer extends Composer<_$MixinDatabase, Tokens> {
   $TokensFilterComposer({
@@ -22651,7 +22688,12 @@ class $TokensTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Tokens, Token>(table),
+                  BaseReferences<_$MixinDatabase, Tokens, Token>(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -22672,24 +22714,22 @@ typedef $TokensProcessedTableManager =
       Token,
       PrefetchHooks Function()
     >;
-typedef $ChainsCreateCompanionBuilder =
-    ChainsCompanion Function({
-      required String chainId,
-      required String name,
-      required String symbol,
-      required String iconUrl,
-      required int threshold,
-      Value<int> rowid,
-    });
-typedef $ChainsUpdateCompanionBuilder =
-    ChainsCompanion Function({
-      Value<String> chainId,
-      Value<String> name,
-      Value<String> symbol,
-      Value<String> iconUrl,
-      Value<int> threshold,
-      Value<int> rowid,
-    });
+typedef $ChainsCreateCompanionBuilder = ChainsCompanion Function({
+  required String chainId,
+  required String name,
+  required String symbol,
+  required String iconUrl,
+  required int threshold,
+  Value<int> rowid,
+});
+typedef $ChainsUpdateCompanionBuilder = ChainsCompanion Function({
+  Value<String> chainId,
+  Value<String> name,
+  Value<String> symbol,
+  Value<String> iconUrl,
+  Value<int> threshold,
+  Value<int> rowid,
+});
 
 class $ChainsFilterComposer extends Composer<_$MixinDatabase, Chains> {
   $ChainsFilterComposer({
@@ -22842,7 +22882,12 @@ class $ChainsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Chains, Chain>(table),
+                  BaseReferences<_$MixinDatabase, Chains, Chain>(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -22863,32 +22908,30 @@ typedef $ChainsProcessedTableManager =
       Chain,
       PrefetchHooks Function()
     >;
-typedef $StickersCreateCompanionBuilder =
-    StickersCompanion Function({
-      required String stickerId,
-      Value<String?> albumId,
-      required String name,
-      required String assetUrl,
-      required String assetType,
-      required int assetWidth,
-      required int assetHeight,
-      required DateTime createdAt,
-      Value<DateTime?> lastUseAt,
-      Value<int> rowid,
-    });
-typedef $StickersUpdateCompanionBuilder =
-    StickersCompanion Function({
-      Value<String> stickerId,
-      Value<String?> albumId,
-      Value<String> name,
-      Value<String> assetUrl,
-      Value<String> assetType,
-      Value<int> assetWidth,
-      Value<int> assetHeight,
-      Value<DateTime> createdAt,
-      Value<DateTime?> lastUseAt,
-      Value<int> rowid,
-    });
+typedef $StickersCreateCompanionBuilder = StickersCompanion Function({
+  required String stickerId,
+  Value<String?> albumId,
+  required String name,
+  required String assetUrl,
+  required String assetType,
+  required int assetWidth,
+  required int assetHeight,
+  required DateTime createdAt,
+  Value<DateTime?> lastUseAt,
+  Value<int> rowid,
+});
+typedef $StickersUpdateCompanionBuilder = StickersCompanion Function({
+  Value<String> stickerId,
+  Value<String?> albumId,
+  Value<String> name,
+  Value<String> assetUrl,
+  Value<String> assetType,
+  Value<int> assetWidth,
+  Value<int> assetHeight,
+  Value<DateTime> createdAt,
+  Value<DateTime?> lastUseAt,
+  Value<int> rowid,
+});
 
 class $StickersFilterComposer extends Composer<_$MixinDatabase, Stickers> {
   $StickersFilterComposer({
@@ -23115,7 +23158,16 @@ class $StickersTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Stickers, Sticker>(table),
+                  BaseReferences<_$MixinDatabase, Stickers, Sticker>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -23136,24 +23188,22 @@ typedef $StickersProcessedTableManager =
       Sticker,
       PrefetchHooks Function()
     >;
-typedef $HyperlinksCreateCompanionBuilder =
-    HyperlinksCompanion Function({
-      required String hyperlink,
-      required String siteName,
-      required String siteTitle,
-      Value<String?> siteDescription,
-      Value<String?> siteImage,
-      Value<int> rowid,
-    });
-typedef $HyperlinksUpdateCompanionBuilder =
-    HyperlinksCompanion Function({
-      Value<String> hyperlink,
-      Value<String> siteName,
-      Value<String> siteTitle,
-      Value<String?> siteDescription,
-      Value<String?> siteImage,
-      Value<int> rowid,
-    });
+typedef $HyperlinksCreateCompanionBuilder = HyperlinksCompanion Function({
+  required String hyperlink,
+  required String siteName,
+  required String siteTitle,
+  Value<String?> siteDescription,
+  Value<String?> siteImage,
+  Value<int> rowid,
+});
+typedef $HyperlinksUpdateCompanionBuilder = HyperlinksCompanion Function({
+  Value<String> hyperlink,
+  Value<String> siteName,
+  Value<String> siteTitle,
+  Value<String?> siteDescription,
+  Value<String?> siteImage,
+  Value<int> rowid,
+});
 
 class $HyperlinksFilterComposer extends Composer<_$MixinDatabase, Hyperlinks> {
   $HyperlinksFilterComposer({
@@ -23310,7 +23360,16 @@ class $HyperlinksTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Hyperlinks, Hyperlink>(table),
+                  BaseReferences<_$MixinDatabase, Hyperlinks, Hyperlink>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -23471,7 +23530,16 @@ class $MessageMentionsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<MessageMentions, MessageMention>(table),
+                  BaseReferences<
+                    _$MixinDatabase,
+                    MessageMentions,
+                    MessageMention
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -23495,20 +23563,18 @@ typedef $MessageMentionsProcessedTableManager =
       MessageMention,
       PrefetchHooks Function()
     >;
-typedef $PinMessagesCreateCompanionBuilder =
-    PinMessagesCompanion Function({
-      required String messageId,
-      required String conversationId,
-      required DateTime createdAt,
-      Value<int> rowid,
-    });
-typedef $PinMessagesUpdateCompanionBuilder =
-    PinMessagesCompanion Function({
-      Value<String> messageId,
-      Value<String> conversationId,
-      Value<DateTime> createdAt,
-      Value<int> rowid,
-    });
+typedef $PinMessagesCreateCompanionBuilder = PinMessagesCompanion Function({
+  required String messageId,
+  required String conversationId,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $PinMessagesUpdateCompanionBuilder = PinMessagesCompanion Function({
+  Value<String> messageId,
+  Value<String> conversationId,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
 
 class $PinMessagesFilterComposer
     extends Composer<_$MixinDatabase, PinMessages> {
@@ -23636,7 +23702,16 @@ class $PinMessagesTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<PinMessages, PinMessage>(table),
+                  BaseReferences<_$MixinDatabase, PinMessages, PinMessage>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -23795,7 +23870,16 @@ class $ExpiredMessagesTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<ExpiredMessages, ExpiredMessage>(table),
+                  BaseReferences<
+                    _$MixinDatabase,
+                    ExpiredMessages,
+                    ExpiredMessage
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -23819,34 +23903,32 @@ typedef $ExpiredMessagesProcessedTableManager =
       ExpiredMessage,
       PrefetchHooks Function()
     >;
-typedef $AddressesCreateCompanionBuilder =
-    AddressesCompanion Function({
-      required String addressId,
-      required String type,
-      required String assetId,
-      required String destination,
-      required String label,
-      required DateTime updatedAt,
-      required String reserve,
-      required String fee,
-      Value<String?> tag,
-      Value<String?> dust,
-      Value<int> rowid,
-    });
-typedef $AddressesUpdateCompanionBuilder =
-    AddressesCompanion Function({
-      Value<String> addressId,
-      Value<String> type,
-      Value<String> assetId,
-      Value<String> destination,
-      Value<String> label,
-      Value<DateTime> updatedAt,
-      Value<String> reserve,
-      Value<String> fee,
-      Value<String?> tag,
-      Value<String?> dust,
-      Value<int> rowid,
-    });
+typedef $AddressesCreateCompanionBuilder = AddressesCompanion Function({
+  required String addressId,
+  required String type,
+  required String assetId,
+  required String destination,
+  required String label,
+  required DateTime updatedAt,
+  required String reserve,
+  required String fee,
+  Value<String?> tag,
+  Value<String?> dust,
+  Value<int> rowid,
+});
+typedef $AddressesUpdateCompanionBuilder = AddressesCompanion Function({
+  Value<String> addressId,
+  Value<String> type,
+  Value<String> assetId,
+  Value<String> destination,
+  Value<String> label,
+  Value<DateTime> updatedAt,
+  Value<String> reserve,
+  Value<String> fee,
+  Value<String?> tag,
+  Value<String?> dust,
+  Value<int> rowid,
+});
 
 class $AddressesFilterComposer extends Composer<_$MixinDatabase, Addresses> {
   $AddressesFilterComposer({
@@ -24088,7 +24170,16 @@ class $AddressesTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Addresses, Address>(table),
+                  BaseReferences<_$MixinDatabase, Addresses, Address>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -24109,40 +24200,38 @@ typedef $AddressesProcessedTableManager =
       Address,
       PrefetchHooks Function()
     >;
-typedef $AppsCreateCompanionBuilder =
-    AppsCompanion Function({
-      required String appId,
-      required String appNumber,
-      required String homeUri,
-      required String redirectUri,
-      required String name,
-      required String iconUrl,
-      Value<String?> category,
-      required String description,
-      required String appSecret,
-      Value<String?> capabilities,
-      required String creatorId,
-      Value<String?> resourcePatterns,
-      Value<DateTime?> updatedAt,
-      Value<int> rowid,
-    });
-typedef $AppsUpdateCompanionBuilder =
-    AppsCompanion Function({
-      Value<String> appId,
-      Value<String> appNumber,
-      Value<String> homeUri,
-      Value<String> redirectUri,
-      Value<String> name,
-      Value<String> iconUrl,
-      Value<String?> category,
-      Value<String> description,
-      Value<String> appSecret,
-      Value<String?> capabilities,
-      Value<String> creatorId,
-      Value<String?> resourcePatterns,
-      Value<DateTime?> updatedAt,
-      Value<int> rowid,
-    });
+typedef $AppsCreateCompanionBuilder = AppsCompanion Function({
+  required String appId,
+  required String appNumber,
+  required String homeUri,
+  required String redirectUri,
+  required String name,
+  required String iconUrl,
+  Value<String?> category,
+  required String description,
+  required String appSecret,
+  Value<String?> capabilities,
+  required String creatorId,
+  Value<String?> resourcePatterns,
+  Value<DateTime?> updatedAt,
+  Value<int> rowid,
+});
+typedef $AppsUpdateCompanionBuilder = AppsCompanion Function({
+  Value<String> appId,
+  Value<String> appNumber,
+  Value<String> homeUri,
+  Value<String> redirectUri,
+  Value<String> name,
+  Value<String> iconUrl,
+  Value<String?> category,
+  Value<String> description,
+  Value<String> appSecret,
+  Value<String?> capabilities,
+  Value<String> creatorId,
+  Value<String?> resourcePatterns,
+  Value<DateTime?> updatedAt,
+  Value<int> rowid,
+});
 
 class $AppsFilterComposer extends Composer<_$MixinDatabase, Apps> {
   $AppsFilterComposer({
@@ -24440,7 +24529,12 @@ class $AppsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Apps, App>(table),
+                  BaseReferences<_$MixinDatabase, Apps, App>(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -24647,7 +24741,16 @@ class $CircleConversationsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<CircleConversations, CircleConversation>(table),
+                  BaseReferences<
+                    _$MixinDatabase,
+                    CircleConversations,
+                    CircleConversation
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -24675,22 +24778,20 @@ typedef $CircleConversationsProcessedTableManager =
       CircleConversation,
       PrefetchHooks Function()
     >;
-typedef $CirclesCreateCompanionBuilder =
-    CirclesCompanion Function({
-      required String circleId,
-      required String name,
-      required DateTime createdAt,
-      Value<DateTime?> orderedAt,
-      Value<int> rowid,
-    });
-typedef $CirclesUpdateCompanionBuilder =
-    CirclesCompanion Function({
-      Value<String> circleId,
-      Value<String> name,
-      Value<DateTime> createdAt,
-      Value<DateTime?> orderedAt,
-      Value<int> rowid,
-    });
+typedef $CirclesCreateCompanionBuilder = CirclesCompanion Function({
+  required String circleId,
+  required String name,
+  required DateTime createdAt,
+  Value<DateTime?> orderedAt,
+  Value<int> rowid,
+});
+typedef $CirclesUpdateCompanionBuilder = CirclesCompanion Function({
+  Value<String> circleId,
+  Value<String> name,
+  Value<DateTime> createdAt,
+  Value<DateTime?> orderedAt,
+  Value<int> rowid,
+});
 
 class $CirclesFilterComposer extends Composer<_$MixinDatabase, Circles> {
   $CirclesFilterComposer({
@@ -24828,7 +24929,16 @@ class $CirclesTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Circles, Circle>(table),
+                  BaseReferences<_$MixinDatabase, Circles, Circle>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -24849,20 +24959,18 @@ typedef $CirclesProcessedTableManager =
       Circle,
       PrefetchHooks Function()
     >;
-typedef $FloodMessagesCreateCompanionBuilder =
-    FloodMessagesCompanion Function({
-      required String messageId,
-      required String data,
-      required DateTime createdAt,
-      Value<int> rowid,
-    });
-typedef $FloodMessagesUpdateCompanionBuilder =
-    FloodMessagesCompanion Function({
-      Value<String> messageId,
-      Value<String> data,
-      Value<DateTime> createdAt,
-      Value<int> rowid,
-    });
+typedef $FloodMessagesCreateCompanionBuilder = FloodMessagesCompanion Function({
+  required String messageId,
+  required String data,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $FloodMessagesUpdateCompanionBuilder = FloodMessagesCompanion Function({
+  Value<String> messageId,
+  Value<String> data,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
 
 class $FloodMessagesFilterComposer
     extends Composer<_$MixinDatabase, FloodMessages> {
@@ -24988,7 +25096,16 @@ class $FloodMessagesTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<FloodMessages, FloodMessage>(table),
+                  BaseReferences<_$MixinDatabase, FloodMessages, FloodMessage>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -25012,34 +25129,32 @@ typedef $FloodMessagesProcessedTableManager =
       FloodMessage,
       PrefetchHooks Function()
     >;
-typedef $JobsCreateCompanionBuilder =
-    JobsCompanion Function({
-      required String jobId,
-      required String action,
-      required DateTime createdAt,
-      Value<int?> orderId,
-      required int priority,
-      Value<String?> userId,
-      Value<String?> blazeMessage,
-      Value<String?> conversationId,
-      Value<String?> resendMessageId,
-      required int runCount,
-      Value<int> rowid,
-    });
-typedef $JobsUpdateCompanionBuilder =
-    JobsCompanion Function({
-      Value<String> jobId,
-      Value<String> action,
-      Value<DateTime> createdAt,
-      Value<int?> orderId,
-      Value<int> priority,
-      Value<String?> userId,
-      Value<String?> blazeMessage,
-      Value<String?> conversationId,
-      Value<String?> resendMessageId,
-      Value<int> runCount,
-      Value<int> rowid,
-    });
+typedef $JobsCreateCompanionBuilder = JobsCompanion Function({
+  required String jobId,
+  required String action,
+  required DateTime createdAt,
+  Value<int?> orderId,
+  required int priority,
+  Value<String?> userId,
+  Value<String?> blazeMessage,
+  Value<String?> conversationId,
+  Value<String?> resendMessageId,
+  required int runCount,
+  Value<int> rowid,
+});
+typedef $JobsUpdateCompanionBuilder = JobsCompanion Function({
+  Value<String> jobId,
+  Value<String> action,
+  Value<DateTime> createdAt,
+  Value<int?> orderId,
+  Value<int> priority,
+  Value<String?> userId,
+  Value<String?> blazeMessage,
+  Value<String?> conversationId,
+  Value<String?> resendMessageId,
+  Value<int> runCount,
+  Value<int> rowid,
+});
 
 class $JobsFilterComposer extends Composer<_$MixinDatabase, Jobs> {
   $JobsFilterComposer({
@@ -25284,7 +25399,12 @@ class $JobsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Jobs, Job>(table),
+                  BaseReferences<_$MixinDatabase, Jobs, Job>(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -25392,12 +25512,10 @@ class $MessagesHistoryTableManager
               $MessagesHistoryOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $MessagesHistoryAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> messageId = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) =>
-                  MessagesHistoryCompanion(messageId: messageId, rowid: rowid),
+          updateCompanionCallback: ({
+            Value<String> messageId = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => MessagesHistoryCompanion(messageId: messageId, rowid: rowid),
           createCompanionCallback:
               ({
                 required String messageId,
@@ -25407,7 +25525,16 @@ class $MessagesHistoryTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<MessagesHistory, MessagesHistoryData>(table),
+                  BaseReferences<
+                    _$MixinDatabase,
+                    MessagesHistory,
+                    MessagesHistoryData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -25431,18 +25558,16 @@ typedef $MessagesHistoryProcessedTableManager =
       MessagesHistoryData,
       PrefetchHooks Function()
     >;
-typedef $OffsetsCreateCompanionBuilder =
-    OffsetsCompanion Function({
-      required String key,
-      required String timestamp,
-      Value<int> rowid,
-    });
-typedef $OffsetsUpdateCompanionBuilder =
-    OffsetsCompanion Function({
-      Value<String> key,
-      Value<String> timestamp,
-      Value<int> rowid,
-    });
+typedef $OffsetsCreateCompanionBuilder = OffsetsCompanion Function({
+  required String key,
+  required String timestamp,
+  Value<int> rowid,
+});
+typedef $OffsetsUpdateCompanionBuilder = OffsetsCompanion Function({
+  Value<String> key,
+  Value<String> timestamp,
+  Value<int> rowid,
+});
 
 class $OffsetsFilterComposer extends Composer<_$MixinDatabase, Offsets> {
   $OffsetsFilterComposer({
@@ -25523,16 +25648,11 @@ class $OffsetsTableManager
               $OffsetsOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $OffsetsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> key = const Value.absent(),
-                Value<String> timestamp = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => OffsetsCompanion(
-                key: key,
-                timestamp: timestamp,
-                rowid: rowid,
-              ),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<String> timestamp = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => OffsetsCompanion(key: key, timestamp: timestamp, rowid: rowid),
           createCompanionCallback:
               ({
                 required String key,
@@ -25544,7 +25664,16 @@ class $OffsetsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Offsets, Offset>(table),
+                  BaseReferences<_$MixinDatabase, Offsets, Offset>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -25769,7 +25898,18 @@ class $ParticipantSessionTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<ParticipantSession, ParticipantSessionData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$MixinDatabase,
+                    ParticipantSession,
+                    ParticipantSessionData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -25797,22 +25937,20 @@ typedef $ParticipantSessionProcessedTableManager =
       ParticipantSessionData,
       PrefetchHooks Function()
     >;
-typedef $ParticipantsCreateCompanionBuilder =
-    ParticipantsCompanion Function({
-      required String conversationId,
-      required String userId,
-      Value<ParticipantRole?> role,
-      required DateTime createdAt,
-      Value<int> rowid,
-    });
-typedef $ParticipantsUpdateCompanionBuilder =
-    ParticipantsCompanion Function({
-      Value<String> conversationId,
-      Value<String> userId,
-      Value<ParticipantRole?> role,
-      Value<DateTime> createdAt,
-      Value<int> rowid,
-    });
+typedef $ParticipantsCreateCompanionBuilder = ParticipantsCompanion Function({
+  required String conversationId,
+  required String userId,
+  Value<ParticipantRole?> role,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $ParticipantsUpdateCompanionBuilder = ParticipantsCompanion Function({
+  Value<String> conversationId,
+  Value<String> userId,
+  Value<ParticipantRole?> role,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
 
 class $ParticipantsFilterComposer
     extends Composer<_$MixinDatabase, Participants> {
@@ -25958,7 +26096,16 @@ class $ParticipantsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Participants, Participant>(table),
+                  BaseReferences<_$MixinDatabase, Participants, Participant>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -26162,7 +26309,18 @@ class $ResendSessionMessagesTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<ResendSessionMessages, ResendSessionMessage>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$MixinDatabase,
+                    ResendSessionMessages,
+                    ResendSessionMessage
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -26398,7 +26556,18 @@ class $SentSessionSenderKeysTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<SentSessionSenderKeys, SentSessionSenderKey>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$MixinDatabase,
+                    SentSessionSenderKeys,
+                    SentSessionSenderKey
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -26426,38 +26595,36 @@ typedef $SentSessionSenderKeysProcessedTableManager =
       SentSessionSenderKey,
       PrefetchHooks Function()
     >;
-typedef $StickerAlbumsCreateCompanionBuilder =
-    StickerAlbumsCompanion Function({
-      required String albumId,
-      required String name,
-      required String iconUrl,
-      required DateTime createdAt,
-      required DateTime updateAt,
-      Value<int> orderedAt,
-      required String userId,
-      required String category,
-      required String description,
-      Value<String?> banner,
-      Value<bool?> added,
-      Value<bool> isVerified,
-      Value<int> rowid,
-    });
-typedef $StickerAlbumsUpdateCompanionBuilder =
-    StickerAlbumsCompanion Function({
-      Value<String> albumId,
-      Value<String> name,
-      Value<String> iconUrl,
-      Value<DateTime> createdAt,
-      Value<DateTime> updateAt,
-      Value<int> orderedAt,
-      Value<String> userId,
-      Value<String> category,
-      Value<String> description,
-      Value<String?> banner,
-      Value<bool?> added,
-      Value<bool> isVerified,
-      Value<int> rowid,
-    });
+typedef $StickerAlbumsCreateCompanionBuilder = StickerAlbumsCompanion Function({
+  required String albumId,
+  required String name,
+  required String iconUrl,
+  required DateTime createdAt,
+  required DateTime updateAt,
+  Value<int> orderedAt,
+  required String userId,
+  required String category,
+  required String description,
+  Value<String?> banner,
+  Value<bool?> added,
+  Value<bool> isVerified,
+  Value<int> rowid,
+});
+typedef $StickerAlbumsUpdateCompanionBuilder = StickerAlbumsCompanion Function({
+  Value<String> albumId,
+  Value<String> name,
+  Value<String> iconUrl,
+  Value<DateTime> createdAt,
+  Value<DateTime> updateAt,
+  Value<int> orderedAt,
+  Value<String> userId,
+  Value<String> category,
+  Value<String> description,
+  Value<String?> banner,
+  Value<bool?> added,
+  Value<bool> isVerified,
+  Value<int> rowid,
+});
 
 class $StickerAlbumsFilterComposer
     extends Composer<_$MixinDatabase, StickerAlbums> {
@@ -26741,7 +26908,16 @@ class $StickerAlbumsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<StickerAlbums, StickerAlbum>(table),
+                  BaseReferences<_$MixinDatabase, StickerAlbums, StickerAlbum>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -26890,7 +27066,16 @@ class $StickerRelationshipsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<StickerRelationships, StickerRelationship>(table),
+                  BaseReferences<
+                    _$MixinDatabase,
+                    StickerRelationships,
+                    StickerRelationship
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -27547,7 +27732,16 @@ class $TranscriptMessagesTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<TranscriptMessages, TranscriptMessage>(table),
+                  BaseReferences<
+                    _$MixinDatabase,
+                    TranscriptMessages,
+                    TranscriptMessage
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -27571,18 +27765,16 @@ typedef $TranscriptMessagesProcessedTableManager =
       TranscriptMessage,
       PrefetchHooks Function()
     >;
-typedef $FiatsCreateCompanionBuilder =
-    FiatsCompanion Function({
-      required String code,
-      required double rate,
-      Value<int> rowid,
-    });
-typedef $FiatsUpdateCompanionBuilder =
-    FiatsCompanion Function({
-      Value<String> code,
-      Value<double> rate,
-      Value<int> rowid,
-    });
+typedef $FiatsCreateCompanionBuilder = FiatsCompanion Function({
+  required String code,
+  required double rate,
+  Value<int> rowid,
+});
+typedef $FiatsUpdateCompanionBuilder = FiatsCompanion Function({
+  Value<String> code,
+  Value<double> rate,
+  Value<int> rowid,
+});
 
 class $FiatsFilterComposer extends Composer<_$MixinDatabase, Fiats> {
   $FiatsFilterComposer({
@@ -27663,20 +27855,23 @@ class $FiatsTableManager
               $FiatsOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $FiatsAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> code = const Value.absent(),
-                Value<double> rate = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => FiatsCompanion(code: code, rate: rate, rowid: rowid),
-          createCompanionCallback:
-              ({
-                required String code,
-                required double rate,
-                Value<int> rowid = const Value.absent(),
-              }) => FiatsCompanion.insert(code: code, rate: rate, rowid: rowid),
+          updateCompanionCallback: ({
+            Value<String> code = const Value.absent(),
+            Value<double> rate = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => FiatsCompanion(code: code, rate: rate, rowid: rowid),
+          createCompanionCallback: ({
+            required String code,
+            required double rate,
+            Value<int> rowid = const Value.absent(),
+          }) => FiatsCompanion.insert(code: code, rate: rate, rowid: rowid),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Fiats, Fiat>(table),
+                  BaseReferences<_$MixinDatabase, Fiats, Fiat>(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -27697,20 +27892,18 @@ typedef $FiatsProcessedTableManager =
       Fiat,
       PrefetchHooks Function()
     >;
-typedef $FavoriteAppsCreateCompanionBuilder =
-    FavoriteAppsCompanion Function({
-      required String appId,
-      required String userId,
-      required DateTime createdAt,
-      Value<int> rowid,
-    });
-typedef $FavoriteAppsUpdateCompanionBuilder =
-    FavoriteAppsCompanion Function({
-      Value<String> appId,
-      Value<String> userId,
-      Value<DateTime> createdAt,
-      Value<int> rowid,
-    });
+typedef $FavoriteAppsCreateCompanionBuilder = FavoriteAppsCompanion Function({
+  required String appId,
+  required String userId,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $FavoriteAppsUpdateCompanionBuilder = FavoriteAppsCompanion Function({
+  Value<String> appId,
+  Value<String> userId,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
 
 class $FavoriteAppsFilterComposer
     extends Composer<_$MixinDatabase, FavoriteApps> {
@@ -27836,7 +28029,16 @@ class $FavoriteAppsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<FavoriteApps, FavoriteApp>(table),
+                  BaseReferences<_$MixinDatabase, FavoriteApps, FavoriteApp>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -27857,20 +28059,18 @@ typedef $FavoriteAppsProcessedTableManager =
       FavoriteApp,
       PrefetchHooks Function()
     >;
-typedef $PropertiesCreateCompanionBuilder =
-    PropertiesCompanion Function({
-      required String key,
-      required PropertyGroup group,
-      required String value,
-      Value<int> rowid,
-    });
-typedef $PropertiesUpdateCompanionBuilder =
-    PropertiesCompanion Function({
-      Value<String> key,
-      Value<PropertyGroup> group,
-      Value<String> value,
-      Value<int> rowid,
-    });
+typedef $PropertiesCreateCompanionBuilder = PropertiesCompanion Function({
+  required String key,
+  required PropertyGroup group,
+  required String value,
+  Value<int> rowid,
+});
+typedef $PropertiesUpdateCompanionBuilder = PropertiesCompanion Function({
+  Value<String> key,
+  Value<PropertyGroup> group,
+  Value<String> value,
+  Value<int> rowid,
+});
 
 class $PropertiesFilterComposer extends Composer<_$MixinDatabase, Properties> {
   $PropertiesFilterComposer({
@@ -27992,7 +28192,16 @@ class $PropertiesTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<Properties, Property>(table),
+                  BaseReferences<_$MixinDatabase, Properties, Property>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -28256,7 +28465,18 @@ class $InscriptionCollectionsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<InscriptionCollections, InscriptionCollection>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$MixinDatabase,
+                    InscriptionCollections,
+                    InscriptionCollection
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -28550,7 +28770,16 @@ class $InscriptionItemsTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<InscriptionItems, InscriptionItem>(table),
+                  BaseReferences<
+                    _$MixinDatabase,
+                    InscriptionItems,
+                    InscriptionItem
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -28965,96 +29194,91 @@ class MessageItem {
   }
 }
 
-typedef BaseMessageItems$where =
-    Expression<bool> Function(
-      Messages message,
-      Users sender,
-      Users participant,
-      Snapshots snapshot,
-      SafeSnapshots safe_snapshot,
-      Assets asset,
-      Tokens token,
-      Chains chain,
-      Stickers sticker,
-      Hyperlinks hyperlink,
-      Users sharedUser,
-      Conversations conversation,
-      MessageMentions messageMention,
-      PinMessages pinMessage,
-      ExpiredMessages em,
-    );
-typedef BaseMessageItems$order =
-    OrderBy Function(
-      Messages message,
-      Users sender,
-      Users participant,
-      Snapshots snapshot,
-      SafeSnapshots safe_snapshot,
-      Assets asset,
-      Tokens token,
-      Chains chain,
-      Stickers sticker,
-      Hyperlinks hyperlink,
-      Users sharedUser,
-      Conversations conversation,
-      MessageMentions messageMention,
-      PinMessages pinMessage,
-      ExpiredMessages em,
-    );
-typedef BaseMessageItems$limit =
-    Limit Function(
-      Messages message,
-      Users sender,
-      Users participant,
-      Snapshots snapshot,
-      SafeSnapshots safe_snapshot,
-      Assets asset,
-      Tokens token,
-      Chains chain,
-      Stickers sticker,
-      Hyperlinks hyperlink,
-      Users sharedUser,
-      Conversations conversation,
-      MessageMentions messageMention,
-      PinMessages pinMessage,
-      ExpiredMessages em,
-    );
-typedef BasePinMessageItems$order =
-    OrderBy Function(
-      PinMessages pinMessage,
-      Messages message,
-      Users sender,
-      Users participant,
-      Snapshots snapshot,
-      SafeSnapshots safe_snapshot,
-      Assets asset,
-      Tokens token,
-      Chains chain,
-      Stickers sticker,
-      Hyperlinks hyperlink,
-      Users sharedUser,
-      Conversations conversation,
-      MessageMentions messageMention,
-      ExpiredMessages em,
-    );
-typedef BasePinMessageItems$limit =
-    Limit Function(
-      PinMessages pinMessage,
-      Messages message,
-      Users sender,
-      Users participant,
-      Snapshots snapshot,
-      SafeSnapshots safe_snapshot,
-      Assets asset,
-      Tokens token,
-      Chains chain,
-      Stickers sticker,
-      Hyperlinks hyperlink,
-      Users sharedUser,
-      Conversations conversation,
-      MessageMentions messageMention,
-      ExpiredMessages em,
-    );
+typedef BaseMessageItems$where = Expression<bool> Function(
+  Messages message,
+  Users sender,
+  Users participant,
+  Snapshots snapshot,
+  SafeSnapshots safe_snapshot,
+  Assets asset,
+  Tokens token,
+  Chains chain,
+  Stickers sticker,
+  Hyperlinks hyperlink,
+  Users sharedUser,
+  Conversations conversation,
+  MessageMentions messageMention,
+  PinMessages pinMessage,
+  ExpiredMessages em,
+);
+typedef BaseMessageItems$order = OrderBy Function(
+  Messages message,
+  Users sender,
+  Users participant,
+  Snapshots snapshot,
+  SafeSnapshots safe_snapshot,
+  Assets asset,
+  Tokens token,
+  Chains chain,
+  Stickers sticker,
+  Hyperlinks hyperlink,
+  Users sharedUser,
+  Conversations conversation,
+  MessageMentions messageMention,
+  PinMessages pinMessage,
+  ExpiredMessages em,
+);
+typedef BaseMessageItems$limit = Limit Function(
+  Messages message,
+  Users sender,
+  Users participant,
+  Snapshots snapshot,
+  SafeSnapshots safe_snapshot,
+  Assets asset,
+  Tokens token,
+  Chains chain,
+  Stickers sticker,
+  Hyperlinks hyperlink,
+  Users sharedUser,
+  Conversations conversation,
+  MessageMentions messageMention,
+  PinMessages pinMessage,
+  ExpiredMessages em,
+);
+typedef BasePinMessageItems$order = OrderBy Function(
+  PinMessages pinMessage,
+  Messages message,
+  Users sender,
+  Users participant,
+  Snapshots snapshot,
+  SafeSnapshots safe_snapshot,
+  Assets asset,
+  Tokens token,
+  Chains chain,
+  Stickers sticker,
+  Hyperlinks hyperlink,
+  Users sharedUser,
+  Conversations conversation,
+  MessageMentions messageMention,
+  ExpiredMessages em,
+);
+typedef BasePinMessageItems$limit = Limit Function(
+  PinMessages pinMessage,
+  Messages message,
+  Users sender,
+  Users participant,
+  Snapshots snapshot,
+  SafeSnapshots safe_snapshot,
+  Assets asset,
+  Tokens token,
+  Chains chain,
+  Stickers sticker,
+  Hyperlinks hyperlink,
+  Users sharedUser,
+  Conversations conversation,
+  MessageMentions messageMention,
+  ExpiredMessages em,
+);
 
 class SearchItem {
   final String type;
@@ -29116,7 +29340,11 @@ class SearchItem {
 
 typedef FuzzySearchUserItem$where = Expression<bool> Function(Users users);
 typedef FuzzySearchUserItem$limit = Limit Function(Users users);
-typedef FuzzySearchConversationItem$where =
-    Expression<bool> Function(Conversations conversation, Users owner);
-typedef FuzzySearchConversationItem$limit =
-    Limit Function(Conversations conversation, Users owner);
+typedef FuzzySearchConversationItem$where = Expression<bool> Function(
+  Conversations conversation,
+  Users owner,
+);
+typedef FuzzySearchConversationItem$limit = Limit Function(
+  Conversations conversation,
+  Users owner,
+);

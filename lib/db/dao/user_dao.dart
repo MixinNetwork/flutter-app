@@ -34,17 +34,17 @@ extension UserExtension on sdk.User {
 
 @DriftAccessor(include: {'../moor/dao/user.drift'})
 class UserDao extends DatabaseAccessor<MixinDatabase> with _$UserDaoMixin {
-  UserDao(super.db);
+  new(super.db);
 
   Future<int> insert(User user, {bool updateIfConflict = true}) =>
-      into(
-        db.users,
-      ).simpleInsert(user, updateIfConflict: updateIfConflict).then((value) {
-        if (updateIfConflict || value > 0) {
-          DataBaseEventBus.instance.updateUsers([user.userId]);
-        }
-        return value;
-      });
+      into(db.users)
+          .simpleInsert(user, updateIfConflict: updateIfConflict)
+          .then((value) {
+            if (updateIfConflict || value > 0) {
+              DataBaseEventBus.instance.updateUsers([user.userId]);
+            }
+            return value;
+          });
 
   Future<int> insertSdkUser(sdk.User user) =>
       into(db.users).insertOnConflictUpdate(user.asDbUser).then((value) {
@@ -52,7 +52,7 @@ class UserDao extends DatabaseAccessor<MixinDatabase> with _$UserDaoMixin {
         return value;
       });
 
-  Future<void> insertAll(List<User> users) async =>
+  Future<void> insertAll(List<User> users) =>
       batch((batch) {
         batch.insertAllOnConflictUpdate(db.users, users);
       }).then((value) {
@@ -60,7 +60,7 @@ class UserDao extends DatabaseAccessor<MixinDatabase> with _$UserDaoMixin {
         return value;
       });
 
-  Future<void> insertAllSdkUser(List<sdk.User> users) async =>
+  Future<void> insertAllSdkUser(List<sdk.User> users) =>
       batch((batch) {
         batch.insertAllOnConflictUpdate(
           db.users,
@@ -132,9 +132,7 @@ class UserDao extends DatabaseAccessor<MixinDatabase> with _$UserDaoMixin {
   );
 
   Selectable<User> friends() => (select(db.users)
-    ..where(
-      (tbl) => tbl.relationship.equalsValue(sdk.UserRelationship.friend),
-    )
+    ..where((tbl) => tbl.relationship.equalsValue(sdk.UserRelationship.friend))
     ..orderBy([
       (tbl) => OrderingTerm.asc(tbl.fullName),
       (tbl) => OrderingTerm.asc(tbl.userId),
@@ -211,20 +209,18 @@ class UserDao extends DatabaseAccessor<MixinDatabase> with _$UserDaoMixin {
   );
 
   Future updateMuteUntil(String userId, String muteUntil) async {
-    await (update(db.users)..where(
-          (tbl) => tbl.userId.equals(userId),
-        ))
-        .write(UsersCompanion(muteUntil: Value(DateTime.tryParse(muteUntil))));
+    await (update(db.users)..where((tbl) => tbl.userId.equals(userId))).write(
+      UsersCompanion(muteUntil: Value(DateTime.tryParse(muteUntil))),
+    );
 
     DataBaseEventBus.instance.updateUsers([userId]);
   }
 
   Future<List<String>> findMultiUserIdsByIdentityNumbers(
     Iterable<String> identityNumbers,
-  ) async =>
-      (select(db.users)..where(
-            (tbl) => tbl.identityNumber.isIn(identityNumbers),
-          ))
+  ) =>
+      (select(db.users)
+            ..where((tbl) => tbl.identityNumber.isIn(identityNumbers)))
           .map((row) => row.userId)
           .get();
 

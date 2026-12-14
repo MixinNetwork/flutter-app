@@ -8,24 +8,23 @@ part 'transfer_data_participant.g.dart';
 @JsonSerializable()
 @ParticipantRoleJsonConverter()
 class TransferDataParticipant {
-  TransferDataParticipant({
+  new({
     required this.conversationId,
     required this.userId,
     required this.createdAt,
     this.role,
   });
 
-  factory TransferDataParticipant.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TransferDataParticipantFromJson(json);
 
-  factory TransferDataParticipant.fromDbParticipant(
-    db.Participant participant,
-  ) => TransferDataParticipant(
-    conversationId: participant.conversationId,
-    userId: participant.userId,
-    role: participant.role,
-    createdAt: participant.createdAt,
-  );
+  factory fromDbParticipant(db.Participant participant) =>
+      TransferDataParticipant(
+        conversationId: participant.conversationId,
+        userId: participant.userId,
+        role: participant.role,
+        createdAt: participant.createdAt,
+      );
 
   @JsonKey(name: 'conversation_id')
   final String conversationId;

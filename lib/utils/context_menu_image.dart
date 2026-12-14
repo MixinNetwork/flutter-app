@@ -6,7 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:super_native_extensions/raw_menu.dart';
 
 class MenuSvg extends MenuImage {
-  MenuSvg(String assetName)
+  new(String assetName)
     : _menuImage = MenuImage.withImage((theme, devicePixelRatio) async {
         assert(theme.size != null, 'IconThemeData.size must not be null!');
         assert(theme.color != null, 'IconThemeData.color must not be null!');

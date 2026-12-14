@@ -4,7 +4,7 @@ import 'mixin_identity_key_store.dart';
 import 'mixin_session_store.dart';
 
 class MixinSignalProtocolStore extends SignalProtocolStore {
-  MixinSignalProtocolStore(
+  new(
     this.preKeyStore,
     this.signedPreKeyStore,
     this.identityKeyStore,
@@ -17,15 +17,15 @@ class MixinSignalProtocolStore extends SignalProtocolStore {
   final MixinSessionStore sessionStore;
 
   @override
-  Future<bool> containsPreKey(int preKeyId) async =>
+  Future<bool> containsPreKey(int preKeyId) =>
       preKeyStore.containsPreKey(preKeyId);
 
   @override
-  Future<bool> containsSession(SignalProtocolAddress address) async =>
+  Future<bool> containsSession(SignalProtocolAddress address) =>
       sessionStore.containsSession(address);
 
   @override
-  Future<bool> containsSignedPreKey(int signedPreKeyId) async =>
+  Future<bool> containsSignedPreKey(int signedPreKeyId) =>
       signedPreKeyStore.containsSignedPreKey(signedPreKeyId);
 
   @override
@@ -39,35 +39,35 @@ class MixinSignalProtocolStore extends SignalProtocolStore {
   }
 
   @override
-  Future<IdentityKey?> getIdentity(SignalProtocolAddress address) async =>
+  Future<IdentityKey?> getIdentity(SignalProtocolAddress address) =>
       identityKeyStore.getIdentity(address);
 
   @override
-  Future<IdentityKeyPair> getIdentityKeyPair() async =>
+  Future<IdentityKeyPair> getIdentityKeyPair() =>
       identityKeyStore.getIdentityKeyPair();
 
   @override
-  Future<int> getLocalRegistrationId() async =>
+  Future<int> getLocalRegistrationId() =>
       identityKeyStore.getLocalRegistrationId();
 
   @override
-  Future<List<int>> getSubDeviceSessions(String name) async =>
+  Future<List<int>> getSubDeviceSessions(String name) =>
       sessionStore.getSubDeviceSessions(name);
 
   @override
-  Future<PreKeyRecord> loadPreKey(int preKeyId) async =>
+  Future<PreKeyRecord> loadPreKey(int preKeyId) =>
       preKeyStore.loadPreKey(preKeyId);
 
   @override
-  Future<SessionRecord> loadSession(SignalProtocolAddress address) async =>
+  Future<SessionRecord> loadSession(SignalProtocolAddress address) =>
       sessionStore.loadSession(address);
 
   @override
-  Future<SignedPreKeyRecord> loadSignedPreKey(int signedPreKeyId) async =>
+  Future<SignedPreKeyRecord> loadSignedPreKey(int signedPreKeyId) =>
       signedPreKeyStore.loadSignedPreKey(signedPreKeyId);
 
   @override
-  Future<List<SignedPreKeyRecord>> loadSignedPreKeys() async =>
+  Future<List<SignedPreKeyRecord>> loadSignedPreKeys() =>
       signedPreKeyStore.loadSignedPreKeys();
 
   @override
@@ -106,14 +106,13 @@ class MixinSignalProtocolStore extends SignalProtocolStore {
     SignalProtocolAddress address,
     IdentityKey? identityKey,
     Direction direction,
-  ) async =>
-      identityKeyStore.isTrustedIdentity(address, identityKey, direction);
+  ) => identityKeyStore.isTrustedIdentity(address, identityKey, direction);
 
   @override
   Future<bool> saveIdentity(
     SignalProtocolAddress address,
     IdentityKey? identityKey,
-  ) async => identityKeyStore.saveIdentity(address, identityKey);
+  ) => identityKeyStore.saveIdentity(address, identityKey);
 
   Future<void> removeIdentity(SignalProtocolAddress address) async {
     await identityKeyStore.removeIdentity(address);

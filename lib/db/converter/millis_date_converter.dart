@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 
 class MillisDateConverter extends TypeConverter<DateTime, int> {
-  const MillisDateConverter();
+  const new();
 
   @override
   DateTime fromSql(int fromDb) =>

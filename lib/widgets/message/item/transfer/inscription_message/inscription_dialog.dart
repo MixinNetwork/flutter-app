@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../../constants/brightness_theme_data.dart';
 import '../../../../../db/vo/inscription.dart';
@@ -33,7 +33,7 @@ final _inscriptionProvider = StreamProvider.family<Inscription?, String>(
 );
 
 class _InscriptionDialog extends ConsumerWidget {
-  const _InscriptionDialog(this.inscriptionHash);
+  const new(this.inscriptionHash);
 
   final String inscriptionHash;
 
@@ -86,7 +86,7 @@ class _InscriptionDialog extends ConsumerWidget {
 }
 
 class _BlurBackground extends StatelessWidget {
-  const _BlurBackground(this.inscription);
+  const new(this.inscription);
 
   final Inscription? inscription;
 
@@ -109,7 +109,7 @@ class _BlurBackground extends StatelessWidget {
 }
 
 class _InscriptionDetailLayout extends StatelessWidget {
-  const _InscriptionDetailLayout({required this.inscription});
+  const new({required this.inscription});
 
   final Inscription inscription;
 
@@ -163,7 +163,7 @@ class _InscriptionDetailLayout extends StatelessWidget {
 }
 
 class _ItemInfoTile extends StatelessWidget {
-  const _ItemInfoTile({required this.title, required this.subtitle});
+  const new({required this.title, required this.subtitle});
 
   final Widget title;
   final Widget subtitle;

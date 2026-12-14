@@ -15,8 +15,8 @@ const kTransferCommandActionCancel = 'cancel';
 const kDeviceTransferProtocolVersion = 3;
 
 @JsonSerializable()
-class TransferDataCommand with EquatableMixin {
-  TransferDataCommand({
+class TransferDataCommand with Equatable {
+  new({
     required this.deviceId,
     required this.action,
     required this.version,
@@ -30,25 +30,22 @@ class TransferDataCommand with EquatableMixin {
     this.progress,
   });
 
-  factory TransferDataCommand.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TransferDataCommandFromJson(json);
 
-  factory TransferDataCommand.simple({
-    required String deviceId,
-    required String action,
-  }) => TransferDataCommand(
-    deviceId: deviceId,
-    action: action,
-    version: kDeviceTransferProtocolVersion,
-  );
-
-  factory TransferDataCommand.pull({required String deviceId}) =>
-      TransferDataCommand.simple(
+  factory simple({required String deviceId, required String action}) =>
+      TransferDataCommand(
         deviceId: deviceId,
-        action: kTransferCommandActionPull,
+        action: action,
+        version: kDeviceTransferProtocolVersion,
       );
 
-  factory TransferDataCommand.push({
+  factory pull({required String deviceId}) => TransferDataCommand.simple(
+    deviceId: deviceId,
+    action: kTransferCommandActionPull,
+  );
+
+  factory push({
     required String ip,
     required int port,
     required String deviceId,
@@ -64,7 +61,7 @@ class TransferDataCommand with EquatableMixin {
     secretKey: secretKey,
   );
 
-  factory TransferDataCommand.connect({
+  factory connect({
     required String deviceId,
     required int code,
     required String userId,
@@ -76,32 +73,27 @@ class TransferDataCommand with EquatableMixin {
     userId: userId,
   );
 
-  factory TransferDataCommand.start({
-    required String deviceId,
-    required int total,
-  }) => TransferDataCommand(
-    deviceId: deviceId,
-    action: kTransferCommandActionStart,
-    version: kDeviceTransferProtocolVersion,
-    total: total,
-  );
-
-  factory TransferDataCommand.progress({
-    required String deviceId,
-    required double progress,
-  }) => TransferDataCommand(
-    deviceId: deviceId,
-    action: kTransferCommandActionProgress,
-    version: kDeviceTransferProtocolVersion,
-    progress: progress,
-  );
-
-  factory TransferDataCommand.cancel({required String deviceId}) =>
+  factory start({required String deviceId, required int total}) =>
       TransferDataCommand(
         deviceId: deviceId,
-        action: kTransferCommandActionCancel,
+        action: kTransferCommandActionStart,
         version: kDeviceTransferProtocolVersion,
+        total: total,
       );
+
+  factory progress({required String deviceId, required double progress}) =>
+      TransferDataCommand(
+        deviceId: deviceId,
+        action: kTransferCommandActionProgress,
+        version: kDeviceTransferProtocolVersion,
+        progress: progress,
+      );
+
+  factory cancel({required String deviceId}) => TransferDataCommand(
+    deviceId: deviceId,
+    action: kTransferCommandActionCancel,
+    version: kDeviceTransferProtocolVersion,
+  );
 
   @JsonKey(name: 'device_id')
   final String deviceId;
@@ -129,6 +121,10 @@ class TransferDataCommand with EquatableMixin {
   Map<String, dynamic> toJson() => _$TransferDataCommandToJson(this);
 
   bool get isPull => action == kTransferCommandActionPull;
+
+  @override
+  String toString() =>
+      'TransferDataCommand(action: $action, version: $version)';
 
   @override
   List<Object?> get props => [

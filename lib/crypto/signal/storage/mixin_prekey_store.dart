@@ -8,7 +8,7 @@ import '../dao/signed_pre_key_dao.dart';
 import '../signal_database.dart';
 
 class MixinPreKeyStore implements PreKeyStore, SignedPreKeyStore {
-  MixinPreKeyStore(SignalDatabase db) {
+  new(SignalDatabase db) {
     preKeyDao = PreKeyDao(db);
     signedPreKeyDao = SignedPreKeyDao(db);
   }

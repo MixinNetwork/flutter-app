@@ -1,7 +1,7 @@
 part of 'input_container.dart';
 
-class MentionTextMatcher extends TextMatcher implements EquatableMixin {
-  MentionTextMatcher(this.mentionCache, this.highlightTextStyle)
+class MentionTextMatcher extends TextMatcher implements Equatable {
+  new(this.mentionCache, this.highlightTextStyle)
     : super.regExp(
         regExp: mentionNumberRegExp,
         matchBuilder: (span, displayString, linkString) {
@@ -14,9 +14,7 @@ class MentionTextMatcher extends TextMatcher implements EquatableMixin {
           return TextSpan(
             text: displayString,
             style: valid
-                ? (span.style ?? const TextStyle()).merge(
-                    highlightTextStyle,
-                  )
+                ? (span.style ?? const TextStyle()).merge(highlightTextStyle)
                 : span.style,
           );
         },
@@ -33,7 +31,7 @@ class MentionTextMatcher extends TextMatcher implements EquatableMixin {
 }
 
 class _HighlightTextEditingController extends TextEditingController {
-  _HighlightTextEditingController({
+  new({
     required this.highlightTextStyle,
     required this.mentionCache,
     String? initialText,

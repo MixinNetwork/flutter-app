@@ -1,13 +1,15 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 import '../../../constants/resources.dart';
 import '../../../db/database_event_bus.dart';
 import '../../../utils/extension/extension.dart';
+import '../../../utils/file.dart';
+import '../../../utils/group_photo.dart';
 import '../../../utils/hook.dart';
 import '../../../utils/logger.dart';
 import '../../../widgets/action_button.dart';
@@ -22,6 +24,7 @@ import '../../../widgets/user/user_dialog.dart';
 import '../../../widgets/user_selector/conversation_selector.dart';
 import '../../provider/conversation_provider.dart';
 import '../chat/chat_bar.dart';
+import '../chat/image_editor.dart';
 import '../conversation/conversation_focus.dart';
 import '../conversation_info_destination.dart';
 import '../notifier/chat_side_notifier.dart';
@@ -29,7 +32,7 @@ import '../notifier/message_controller.dart';
 import 'shared_apps_page.dart';
 
 class ChatInfoPage extends HookConsumerWidget {
-  const ChatInfoPage(this.conversationState, {super.key});
+  const new(this.conversationState, {super.key});
 
   final ConversationState conversationState;
 
@@ -79,17 +82,19 @@ class ChatInfoPage extends HookConsumerWidget {
 
     final isGroupConversation = conversationState.isGroup ?? false;
     final muting = conversationState.conversation?.isMute == true;
+    final isExited =
+        userParticipant == null ||
+        conversationState.conversation?.status == ConversationStatus.quit;
     final isOwnerOrAdmin =
-        userParticipant?.role == ParticipantRole.owner ||
-        userParticipant?.role == ParticipantRole.admin;
+        !isExited &&
+        (userParticipant.role == ParticipantRole.owner ||
+            userParticipant.role == ParticipantRole.admin);
 
     final expireIn =
         conversationState.conversation?.expireDuration ?? Duration.zero;
 
     final canModifyExpireIn =
         !isGroupConversation || (isGroupConversation && isOwnerOrAdmin);
-
-    final isExited = userParticipant == null;
     return Scaffold(
       appBar: MixinAppBar(
         actions: [
@@ -272,6 +277,32 @@ class ChatInfoPage extends HookConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    CellItem(
+                      title: Text(context.l10n.changeGroupPhoto),
+                      onTap: () async {
+                        final path = await selectImage();
+                        if (path == null || !context.mounted) return;
+                        final snapshot = await showImageEditor(
+                          context,
+                          path: path,
+                          cropRatio: 1,
+                        );
+                        if (snapshot == null) return;
+
+                        await runFutureWithToast(() async {
+                          final iconBase64 = await encodeGroupPhoto(
+                            snapshot.imagePath,
+                          );
+                          if (iconBase64 == null) {
+                            throw Exception('Failed to decode image: $path');
+                          }
+                          await accountServer.editGroup(
+                            conversationId,
+                            iconBase64: iconBase64,
+                          );
+                        }());
+                      },
+                    ),
                     Builder(
                       builder: (context) {
                         final announcementTitle = announcement?.isEmpty ?? true
@@ -406,10 +437,8 @@ class ChatInfoPage extends HookConsumerWidget {
                 child: CellItem(
                   title: Text(context.l10n.developer),
                   trailing: null,
-                  onTap: () => showUserDialog(
-                    context,
-                    conversationState.app?.creatorId,
-                  ),
+                  onTap: () =>
+                      showUserDialog(context, conversationState.app?.creatorId),
                 ),
               ),
             CellGroup(
@@ -580,7 +609,7 @@ class ChatInfoPage extends HookConsumerWidget {
 }
 
 class ConversationBio extends HookConsumerWidget {
-  const ConversationBio({
+  const new({
     required this.conversationId,
     required this.userId,
     required this.isGroup,
@@ -633,7 +662,7 @@ class ConversationBio extends HookConsumerWidget {
 ///
 /// if conversation is not stranger, show nothing.
 class _AddToContactsButton extends StatelessWidget {
-  _AddToContactsButton(this.conversation) : assert(conversation.isLoaded);
+  new(this.conversation) : assert(conversation.isLoaded);
   final ConversationState conversation;
 
   @override
@@ -667,10 +696,7 @@ class _AddToContactsButton extends StatelessWidget {
                   'ContactsAdd conversation should not be a group.',
                 );
                 runFutureWithToast(
-                  context.accountServer.addUser(
-                    conversation.userId!,
-                    username,
-                  ),
+                  context.accountServer.addUser(conversation.userId!, username),
                 );
               },
               child: Text(
@@ -686,7 +712,7 @@ class _AddToContactsButton extends StatelessWidget {
 }
 
 class _SharedApps extends HookConsumerWidget {
-  const _SharedApps({required this.userId});
+  const new({required this.userId});
 
   final String userId;
 

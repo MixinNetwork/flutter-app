@@ -5,7 +5,7 @@ import '../utils/crypto_util.dart';
 import '../utils/hive_key_values.dart';
 
 class CryptoKeyValue extends HiveKeyValue<int> {
-  CryptoKeyValue._() : super(_hiveCrypto);
+  new _() : super(_hiveCrypto);
 
   static CryptoKeyValue? _instance;
 

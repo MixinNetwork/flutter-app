@@ -5,24 +5,19 @@ import 'package:provider/provider.dart';
 import '../conversation_info_destination.dart';
 
 class ChatSideState extends Equatable {
-  const ChatSideState({
-    this.destinations = const [],
-  });
+  const new({this.destinations = const []});
 
   final List<ConversationInfoDestination> destinations;
 
-  ChatSideState copyWith({
-    List<ConversationInfoDestination>? destinations,
-  }) => ChatSideState(
-    destinations: destinations ?? this.destinations,
-  );
+  ChatSideState copyWith({List<ConversationInfoDestination>? destinations}) =>
+      ChatSideState(destinations: destinations ?? this.destinations);
 
   @override
   List<Object?> get props => [destinations];
 }
 
 class ChatSideNotifier extends ValueNotifier<ChatSideState> {
-  ChatSideNotifier() : super(const ChatSideState());
+  new() : super(const ChatSideState());
 
   var _disposed = false;
 
@@ -100,9 +95,7 @@ class ChatSideNotifier extends ValueNotifier<ChatSideState> {
 
 class SearchConversationKeywordNotifier
     extends ValueNotifier<(String?, String)> {
-  SearchConversationKeywordNotifier({
-    required ChatSideNotifier chatSideNotifier,
-  }) : super(const (null, '')) {
+  new({required ChatSideNotifier chatSideNotifier}) : super(const (null, '')) {
     _searchPageVisible = _isSearchPageVisible(chatSideNotifier.value);
     _chatSideListener = () {
       final visible = _isSearchPageVisible(chatSideNotifier.value);
@@ -118,10 +111,8 @@ class SearchConversationKeywordNotifier
   VoidCallback? _chatSideListener;
   var _searchPageVisible = false;
 
-  static bool _isSearchPageVisible(ChatSideState state) =>
-      state.destinations.contains(
-        ConversationInfoDestination.searchMessageHistory,
-      );
+  static bool _isSearchPageVisible(ChatSideState state) => state.destinations
+      .contains(ConversationInfoDestination.searchMessageHistory);
 
   static void updateKeyword(BuildContext context, String keyword) {
     final notifier = context.read<SearchConversationKeywordNotifier>();

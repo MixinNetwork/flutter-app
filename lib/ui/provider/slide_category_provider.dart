@@ -14,7 +14,7 @@ enum SlideCategoryType {
 }
 
 class SlideCategoryState extends Equatable {
-  const SlideCategoryState({required this.type, this.id});
+  const new({required this.type, this.id});
 
   final SlideCategoryType type;
 
@@ -27,8 +27,7 @@ class SlideCategoryState extends Equatable {
 
 class SlideCategoryStateNotifier
     extends DistinctStateNotifier<SlideCategoryState> {
-  SlideCategoryStateNotifier()
-    : super(const SlideCategoryState(type: SlideCategoryType.chats));
+  new() : super(const SlideCategoryState(type: SlideCategoryType.chats));
 
   void select(SlideCategoryType type, [String? id]) =>
       state = SlideCategoryState(type: type, id: id);

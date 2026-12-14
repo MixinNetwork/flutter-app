@@ -9,10 +9,10 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart' hide SelectableRegionState;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart' hide SelectableRegionState;
 
 const Set<PointerDeviceKind> _kLongPressSelectionDevices = <PointerDeviceKind>{
   PointerDeviceKind.touch,
@@ -20,14 +20,13 @@ const Set<PointerDeviceKind> _kLongPressSelectionDevices = <PointerDeviceKind>{
   PointerDeviceKind.invertedStylus,
 };
 
-typedef SelectableRegionContextMenuBuilder =
-    Widget Function(
-      BuildContext context,
-      SelectableRegionState selectableRegionState,
-    );
+typedef SelectableRegionContextMenuBuilder = Widget Function(
+  BuildContext context,
+  SelectableRegionState selectableRegionState,
+);
 
 class SelectableRegion extends StatefulWidget {
-  const SelectableRegion({
+  const new({
     required this.focusNode,
     required this.selectionControls,
     required this.child,
@@ -164,32 +163,31 @@ class SelectableRegionState extends State<SelectableRegion>
     _initTouchGestureRecognizer();
     // Taps and right clicks.
     _gestureRecognizers[TapGestureRecognizer] =
-        GestureRecognizerFactoryWithHandlers<
-          TapGestureRecognizer
-        >(() => TapGestureRecognizer(debugOwner: this), (
-          instance,
-        ) {
-          instance.onTapUp = (details) {
-            if (defaultTargetPlatform == TargetPlatform.iOS &&
-                _positionIsOnActiveSelection(
-                  globalPosition: details.globalPosition,
-                )) {
-              // On iOS when the tap occurs on the previous selection, instead of
-              // moving the selection, the context menu will be toggled.
-              final toolbarIsVisible =
-                  _selectionOverlay?.toolbarIsVisible ?? false;
-              if (toolbarIsVisible) {
-                hideToolbar(false);
+        GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+          () => TapGestureRecognizer(debugOwner: this),
+          (instance) {
+            instance.onTapUp = (details) {
+              if (defaultTargetPlatform == TargetPlatform.iOS &&
+                  _positionIsOnActiveSelection(
+                    globalPosition: details.globalPosition,
+                  )) {
+                // On iOS when the tap occurs on the previous selection, instead of
+                // moving the selection, the context menu will be toggled.
+                final toolbarIsVisible =
+                    _selectionOverlay?.toolbarIsVisible ?? false;
+                if (toolbarIsVisible) {
+                  hideToolbar(false);
+                } else {
+                  _showToolbar(location: details.globalPosition);
+                }
               } else {
-                _showToolbar(location: details.globalPosition);
+                hideToolbar();
+                _collapseSelectionAt(offset: details.globalPosition);
               }
-            } else {
-              hideToolbar();
-              _collapseSelectionAt(offset: details.globalPosition);
-            }
-          };
-          // ..onSecondaryTapDown = _handleRightClickDown;
-        });
+            };
+            // ..onSecondaryTapDown = _handleRightClickDown;
+          },
+        );
   }
 
   @override
@@ -246,16 +244,6 @@ class SelectableRegionState extends State<SelectableRegion>
   }
 
   void _updateSelectionStatus() {
-    // final TextSelection selection;
-    // final geometry = _selectionDelegate.value;
-    // switch (geometry.status) {
-    //   case SelectionStatus.uncollapsed:
-    //   case SelectionStatus.collapsed:
-    //     selection = const TextSelection(baseOffset: 0, extentOffset: 1);
-    //   case SelectionStatus.none:
-    //     selection = const TextSelection.collapsed(offset: 1);
-    // }
-    // textEditingValue = TextEditingValue(text: '__', selection: selection);
     if (_hasSelectionOverlayGeometry) {
       _updateSelectionOverlay();
     } else {
@@ -423,6 +411,17 @@ class SelectableRegionState extends State<SelectableRegion>
       _showHandles();
     }
     _updateSelectedContentIfNeeded();
+  }
+
+  /// Selects the word at [globalPosition] as a touch long press does, for a
+  /// long press that started before this region was built.
+  void selectWordAtLongPress(Offset globalPosition) {
+    _handleTouchLongPressStart(
+      LongPressStartDetails(globalPosition: globalPosition),
+    );
+    _handleTouchLongPressEnd(
+      LongPressEndDetails(globalPosition: globalPosition),
+    );
   }
 
   void _handleTouchLongPressMoveUpdate(LongPressMoveUpdateDetails details) {
@@ -1265,7 +1264,7 @@ abstract class _NonOverrideAction<T extends Intent> extends ContextAction<T> {
 }
 
 class _SelectAllAction extends _NonOverrideAction<SelectAllTextIntent> {
-  _SelectAllAction(this.state);
+  new(this.state);
 
   final SelectableRegionState state;
 
@@ -1276,7 +1275,7 @@ class _SelectAllAction extends _NonOverrideAction<SelectAllTextIntent> {
 }
 
 class _CopySelectionAction extends _NonOverrideAction<CopySelectionTextIntent> {
-  _CopySelectionAction(this.state);
+  new(this.state);
 
   final SelectableRegionState state;
 
@@ -1288,7 +1287,7 @@ class _CopySelectionAction extends _NonOverrideAction<CopySelectionTextIntent> {
 
 class _GranularlyExtendSelectionAction<T extends DirectionalTextEditingIntent>
     extends _NonOverrideAction<T> {
-  _GranularlyExtendSelectionAction(this.state, {required this.granularity});
+  new(this.state, {required this.granularity});
 
   final SelectableRegionState state;
   final TextGranularity granularity;
@@ -1303,10 +1302,7 @@ class _GranularlyExtendCaretSelectionAction<
   T extends DirectionalCaretMovementIntent
 >
     extends _NonOverrideAction<T> {
-  _GranularlyExtendCaretSelectionAction(
-    this.state, {
-    required this.granularity,
-  });
+  new(this.state, {required this.granularity});
 
   final SelectableRegionState state;
   final TextGranularity granularity;
@@ -1325,7 +1321,7 @@ class _DirectionallyExtendCaretSelectionAction<
   T extends DirectionalCaretMovementIntent
 >
     extends _NonOverrideAction<T> {
-  _DirectionallyExtendCaretSelectionAction(this.state);
+  new(this.state);
 
   final SelectableRegionState state;
 

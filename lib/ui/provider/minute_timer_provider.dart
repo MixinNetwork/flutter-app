@@ -6,7 +6,7 @@ import '../../utils/extension/extension.dart';
 import '../../utils/rivepod.dart';
 
 class MinuteTimerNotifier extends DistinctStateNotifier<DateTime> {
-  MinuteTimerNotifier() : super(DateTime.now()) {
+  new() : super(DateTime.now()) {
     timer = Timer.periodic(const Duration(minutes: 1), (_) => handleTimeout());
   }
 

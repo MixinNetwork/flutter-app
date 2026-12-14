@@ -3,7 +3,7 @@ import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:recase/recase.dart';
 
 class MessageStatusTypeConverter extends TypeConverter<MessageStatus, String> {
-  const MessageStatusTypeConverter();
+  const new();
 
   @override
   MessageStatus fromSql(String fromDb) =>

@@ -13,7 +13,7 @@ part 'transfer_data_message.g.dart';
 @JsonSerializable()
 @MediaStatusJsonConverter()
 class TransferDataMessage {
-  TransferDataMessage({
+  new({
     required this.messageId,
     required this.conversationId,
     required this.userId,
@@ -47,10 +47,10 @@ class TransferDataMessage {
     this.caption,
   });
 
-  factory TransferDataMessage.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$TransferDataMessageFromJson(json);
 
-  factory TransferDataMessage.fromDbMessage(db.Message data) {
+  factory fromDbMessage(db.Message data) {
     var quoteContent = data.quoteContent;
     if (quoteContent != null) {
       try {

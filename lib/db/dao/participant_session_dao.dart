@@ -7,11 +7,11 @@ part 'participant_session_dao.g.dart';
 @DriftAccessor(include: {'../moor/dao/participant_session.drift'})
 class ParticipantSessionDao extends DatabaseAccessor<MixinDatabase>
     with _$ParticipantSessionDaoMixin {
-  ParticipantSessionDao(super.db);
+  new(super.db);
 
-  Future<int> insert(ParticipantSessionData participantSession) => into(
-    db.participantSession,
-  ).insert(participantSession, mode: InsertMode.insertOrReplace);
+  Future<int> insert(ParticipantSessionData participantSession) =>
+      into(db.participantSession)
+          .insert(participantSession, mode: InsertMode.insertOrReplace);
 
   Future deleteByStatus(String conversationId) async {
     await (delete(db.participantSession)..where(
@@ -28,7 +28,7 @@ class ParticipantSessionDao extends DatabaseAccessor<MixinDatabase>
     )..where((tbl) => tbl.conversationId.equals(conversationId))).go();
   }
 
-  Future deleteByCIdAndPId(String conversationId, String participantId) async =>
+  Future deleteByCIdAndPId(String conversationId, String participantId) =>
       (delete(db.participantSession)..where(
             (tbl) =>
                 tbl.conversationId.equals(conversationId) &
@@ -36,15 +36,14 @@ class ParticipantSessionDao extends DatabaseAccessor<MixinDatabase>
           ))
           .go();
 
-  Future emptyStatusByConversationId(String conversationId) async =>
-      (update(db.participantSession)..where(
-            (tbl) => tbl.conversationId.equals(conversationId),
-          ))
+  Future emptyStatusByConversationId(String conversationId) =>
+      (update(db.participantSession)
+            ..where((tbl) => tbl.conversationId.equals(conversationId)))
           .write(const ParticipantSessionCompanion(sentToServer: Value(null)));
 
   Future<List<ParticipantSessionData>> getParticipantSessionsByConversationId(
     String conversationId,
-  ) async => (select(
+  ) => (select(
     db.participantSession,
   )..where((tbl) => tbl.conversationId.equals(conversationId))).get();
 
@@ -64,13 +63,11 @@ class ParticipantSessionDao extends DatabaseAccessor<MixinDatabase>
     }
   }
 
-  Future replaceAll(
-    String conversationId,
-    List<ParticipantSessionData> list,
-  ) async => transaction(() async {
-    await deleteByConversationId(conversationId);
-    await insertAll(list);
-  });
+  Future replaceAll(String conversationId, List<ParticipantSessionData> list) =>
+      transaction(() async {
+        await deleteByConversationId(conversationId);
+        await insertAll(list);
+      });
 
   Future updateList(List<ParticipantSessionData> list) async {
     for (final p in list) {
@@ -85,8 +82,7 @@ class ParticipantSessionDao extends DatabaseAccessor<MixinDatabase>
   }
 
   Future<void> updateSentToServer() async {
-    await update(
-      db.participantSession,
-    ).write(const ParticipantSessionCompanion(sentToServer: Value(null)));
+    await update(db.participantSession)
+        .write(const ParticipantSessionCompanion(sentToServer: Value(null)));
   }
 }

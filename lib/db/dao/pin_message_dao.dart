@@ -11,7 +11,7 @@ part 'pin_message_dao.g.dart';
 @DriftAccessor(include: {'../moor/dao/pin_message.drift'})
 class PinMessageDao extends DatabaseAccessor<MixinDatabase>
     with _$PinMessageDaoMixin {
-  PinMessageDao(super.attachedDatabase);
+  new(super.attachedDatabase);
 
   Future<int> insert(PinMessage pinMessage, {bool updateIfConflict = true}) =>
       into(db.pinMessages)

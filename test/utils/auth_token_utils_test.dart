@@ -9,10 +9,7 @@ void main() {
 
       expect(
         bearerTokenIssuedAt(header),
-        DateTime.fromMillisecondsSinceEpoch(
-          1710000000 * 1000,
-          isUtc: true,
-        ),
+        DateTime.fromMillisecondsSinceEpoch(1710000000 * 1000, isUtc: true),
       );
     });
 
@@ -31,6 +28,29 @@ void main() {
         isTrue,
       );
     });
+
+    test(
+      'server time missing or more than one minute away is a clock skew',
+      () {
+        final now = DateTime.utc(2026, 12, 3, 12);
+        int serverTime(Duration offset) =>
+            now.add(offset).microsecondsSinceEpoch * 1000;
+
+        for (final (offset, skewed) in [
+          (const Duration(seconds: 59), false),
+          (const Duration(seconds: -59), false),
+          (const Duration(seconds: 61), true),
+          (const Duration(seconds: -61), true),
+        ]) {
+          expect(
+            isClockSkewed(serverTime(offset), now: now),
+            skewed,
+            reason: '$offset',
+          );
+        }
+        expect(isClockSkewed(null, now: now), isTrue);
+      },
+    );
 
     test('ignores malformed authorization header', () {
       expect(isBearerTokenDelayed('invalid'), isFalse);

@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:ed25519_edwards/ed25519_edwards.dart' as ed;
+import 'package:flutter/foundation.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:mixin_logger/mixin_logger.dart';
 import 'package:uuid/uuid.dart';
@@ -12,6 +13,7 @@ import 'package:uuid/uuid.dart';
 import '../../blaze/blaze_message.dart';
 import '../../blaze/blaze_message_param.dart';
 import '../../blaze/vo/message_result.dart';
+import '../../blaze/vo/recall_message.dart';
 import '../../constants/constants.dart';
 import '../../crypto/encrypted/encrypted_protocol.dart';
 import '../../crypto/signal/signal_protocol.dart';
@@ -29,14 +31,56 @@ import '../../widgets/message/send_message_dialog/attachment_extra.dart';
 import '../job_queue.dart';
 import '../sender.dart';
 
+@visibleForTesting
+Map<String, dynamic> transcriptMessageToSendingJson(TranscriptMessage message) {
+  final map = message.toJson(serializer: const UtcValueSerializer())
+    ..['media_duration'] = int.tryParse(message.mediaDuration ?? '')
+    ..remove('media_status')
+    ..remove('media_url');
+  return map;
+}
+
+// A sent attachment keeps only its AttachmentExtra as content, so rebuild the
+// payload the receiver expects from the media columns.
+@visibleForTesting
+Future<String> attachmentResendPayload(SendingMessage message) async {
+  final AttachmentExtra extra;
+  try {
+    extra = AttachmentExtra.fromJson(
+      await jsonDecodeWithIsolate(message.content!) as Map<String, dynamic>,
+    );
+  } catch (_) {
+    // The content was never replaced by an AttachmentExtra, so it is the payload.
+    return message.content!;
+  }
+  return await jsonBase64EncodeWithIsolate(
+    AttachmentMessage(
+      message.mediaKey,
+      message.mediaDigest,
+      extra.attachmentId,
+      message.mediaMimeType ?? '',
+      message.mediaSize ?? 0,
+      message.name,
+      message.mediaWidth,
+      message.mediaHeight,
+      message.thumbImage,
+      int.tryParse(message.mediaDuration ?? ''),
+      message.mediaWaveform,
+      message.caption,
+      extra.createdAt,
+    )..shareable = extra.shareable,
+  );
+}
+
 class SendingJob extends JobQueue<Job, List<Job>> {
-  SendingJob({
+  new({
     required super.database,
     required this.sender,
     required this.userId,
     required this.sessionId,
     required this.privateKey,
     required this.signalProtocol,
+    required this.deleteAttachment,
   });
 
   final String userId;
@@ -44,6 +88,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
   final String sessionId;
   final ed.PrivateKey privateKey;
   late SignalProtocol signalProtocol;
+  final void Function(Message message) deleteAttachment;
 
   final EncryptedProtocol _encryptedProtocol = EncryptedProtocol();
 
@@ -103,12 +148,18 @@ class SendingJob extends JobQueue<Job, List<Job>> {
   }
 
   Future<void> _runRecallJob(Job job) async {
+    // 7.1.1 and earlier saved runCount 1 once the server accepted the recall.
+    if (job.runCount > 0) {
+      await _recallLegacyJobMessage(job);
+      await database.jobDao.deleteJobById(job.jobId);
+      return;
+    }
     final list = await utf8EncodeWithIsolate(job.blazeMessage!);
     final data = await base64EncodeWithIsolate(list);
 
     final blazeParam = BlazeMessageParam(
       conversationId: job.conversationId,
-      messageId: const Uuid().v4(),
+      messageId: job.jobId,
       category: MessageCategory.messageRecall,
       data: data,
     );
@@ -119,6 +170,9 @@ class SendingJob extends JobQueue<Job, List<Job>> {
     );
     try {
       final result = await sender.deliver(blazeMessage);
+      if (result.success && result.errorCode == null) {
+        await _recallLegacyJobMessage(job);
+      }
       if (result.success || result.errorCode == badData) {
         await database.jobDao.deleteJobById(job.jobId);
       }
@@ -127,18 +181,41 @@ class SendingJob extends JobQueue<Job, List<Job>> {
     }
   }
 
+  /// 7.1.1 and earlier recalled the message locally only after the server
+  /// accepted the recall, so their saved jobs still need the local recall.
+  Future<void> _recallLegacyJobMessage(Job job) async {
+    final messageId = RecallMessage.fromJson(
+      jsonDecode(job.blazeMessage!) as Map<String, dynamic>,
+    ).messageId;
+    final message = await database.messageDao.findMessageByMessageId(messageId);
+    if (message == null || message.category == MessageCategory.messageRecall) {
+      return;
+    }
+    if (message.category.isAttachment) deleteAttachment(message);
+    await database.recallMessage(
+      job.conversationId!,
+      messageId,
+      actorUserId: userId,
+      currentUserId: userId,
+    );
+  }
+
   Future<void> _runSendJob(Job job) async {
     assert(job.blazeMessage != null);
     String messageId;
     String? recipientId;
     var silent = false;
     int? expireIn;
+    String? resendUserId;
+    String? resendSessionId;
     try {
       final json = (jsonDecode(job.blazeMessage!)) as Map<String, dynamic>;
       messageId = json[JobDao.messageIdKey] as String;
       recipientId = json[JobDao.recipientIdKey] as String?;
       silent = json[JobDao.silentKey] as bool;
       expireIn = json[JobDao.expireInKey] as int?;
+      resendUserId = json[JobDao.resendUserIdKey] as String?;
+      resendSessionId = json[JobDao.resendSessionIdKey] as String?;
     } catch (_) {
       messageId = job.blazeMessage!;
     }
@@ -149,6 +226,25 @@ class SendingJob extends JobQueue<Job, List<Job>> {
     if (message == null) {
       await database.jobDao.deleteJobById(job.jobId);
       return;
+    }
+
+    // sendingMessage joins only one resend row; target the session this job
+    // was created for so every requesting session gets its own resend.
+    if (resendUserId != null && resendSessionId != null) {
+      final resend = await database.resendSessionMessageDao.findResendMessage(
+        resendUserId,
+        resendSessionId,
+        messageId,
+      );
+      if (resend?.status != 1) {
+        await database.jobDao.deleteJobById(job.jobId);
+        return;
+      }
+      message = message.copyWith(
+        resendStatus: resend!.status,
+        resendUserId: resendUserId,
+        resendSessionId: resendSessionId,
+      );
     }
 
     if (message.category.isTranscript) {
@@ -169,11 +265,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
           }
         }
 
-        final map = e.toJson(serializer: const UtcValueSerializer());
-        map['media_duration'] = int.tryParse(
-          map['media_duration'] as String? ?? '',
-        );
-        map.remove('media_status');
+        final map = transcriptMessageToSendingJson(e);
         return map;
       }).toList();
       message = message.copyWith(content: await jsonEncodeWithIsolate(json));
@@ -334,7 +426,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
     if (content?.isEmpty ?? true) return null;
     final ids = mentionNumberRegExp.allMatches(content!).map((e) => e[1]!);
     if (ids.isEmpty) return null;
-    return database.userDao.findMultiUserIdsByIdentityNumbers(ids);
+    return await database.userDao.findMultiUserIdsByIdentityNumbers(ids);
   }
 
   Future<BlazeMessage> encryptNormalMessage(
@@ -347,7 +439,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
       final list = await utf8EncodeWithIsolate(message.content!);
       m = message.copyWith(content: await base64EncodeWithIsolate(list));
     }
-    return signalProtocol.encryptGroupMessage(
+    return await signalProtocol.encryptGroupMessage(
       m,
       await getMentionData(m.messageId),
       silent: silent,
@@ -378,7 +470,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
       silent: silent,
       expireIn: expireIn ?? 0,
     );
-    return sender.deliver(blazeMessage);
+    return await sender.deliver(blazeMessage);
   }
 
   Future<MessageResult> _sendEncryptedMessage(
@@ -405,11 +497,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
     }
 
     final otherSessionKey = await database.participantSessionDao
-        .otherParticipantSessionKey(
-          message.conversationId,
-          userId,
-          sessionId,
-        )
+        .otherParticipantSessionKey(message.conversationId, userId, sessionId)
         .getSingleOrNull();
 
     final plaintext =
@@ -437,7 +525,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
       silent: silent,
       expireIn: expireIn,
     );
-    return sender.deliver(blazeMessage);
+    return await sender.deliver(blazeMessage);
   }
 
   Future<MessageResult?> _sendSignalMessage(
@@ -454,7 +542,11 @@ class SendingJob extends JobQueue<Job, List<Job>> {
         );
         if (check) {
           final encrypted = await signalProtocol.encryptSessionMessage(
-            message,
+            message.category.isAttachment
+                ? message.copyWith(
+                    content: await attachmentResendPayload(message),
+                  )
+                : message,
             message.resendUserId!,
             resendMessageId: message.messageId,
             sessionId: message.resendSessionId,
@@ -464,8 +556,11 @@ class SendingJob extends JobQueue<Job, List<Job>> {
           );
           result = await sender.deliver(encrypted);
           if (result.success || result.errorCode == badData) {
-            await database.resendSessionMessageDao
-                .deleteResendSessionMessageById(message.messageId);
+            await database.resendSessionMessageDao.deleteResendSessionMessage(
+              message.messageId,
+              message.resendUserId!,
+              message.resendSessionId!,
+            );
           }
         }
       }
@@ -482,14 +577,18 @@ class SendingJob extends JobQueue<Job, List<Job>> {
       await encryptNormalMessage(message, silent: silent, expireIn: expireIn),
     );
     if (!result.success && result.retry) {
-      return _sendSignalMessage(message, silent: silent, expireIn: expireIn);
+      return await _sendSignalMessage(
+        message,
+        silent: silent,
+        expireIn: expireIn,
+      );
     }
     return result;
   }
 }
 
 class _NoParticipantSessionKeyException implements Exception {
-  _NoParticipantSessionKeyException(this.conversationId, this.userId);
+  new(this.conversationId, this.userId);
 
   final String conversationId;
   final String userId;

@@ -8,6 +8,7 @@ import '../db/mixin_database.dart' hide User;
 import '../enum/encrypt_category.dart';
 import '../ui/home/conversation/conversation_focus.dart';
 import '../widgets/conversation/conversation_dialog.dart';
+import '../widgets/dialog.dart';
 import '../widgets/message/item/action_card/action_card_data.dart';
 import '../widgets/message/item/transfer/transfer_page.dart';
 import '../widgets/message/send_message_dialog/send_message_dialog.dart';
@@ -27,21 +28,27 @@ Future<bool> openUriWithWebView(
   String? title,
   String? conversationId,
   AppCardData? appCardData,
-}) async => openUri(
+  String? appId,
+}) => openUri(
   context,
   text,
   fallbackHandler: (uri) async {
     if (await MixinWebView.instance.isWebViewRuntimeAvailable()) {
+      final app = appId == null
+          ? null
+          : await context.database.appDao.findAppById(appId);
+      if (!context.mounted) return true;
       await MixinWebView.instance.openWebViewWindowWithUrl(
         context,
         uri.toString(),
         conversationId: conversationId,
         title: title,
+        app: app,
         appCardData: appCardData,
       );
       return true;
     }
-    return launchUrl(uri);
+    return await launchUrl(uri);
   },
 );
 
@@ -50,9 +57,15 @@ Future<bool> openUri(
   String text, {
   Future<bool> Function(Uri uri) fallbackHandler = launchUrl,
   App? app,
+  // The conversation the link was opened from, where a text send link
+  // without a destination goes instead of the one the main window shows.
+  String? conversationId,
+  // For links a page may open without a click: messages are sent only once
+  // confirmed.
+  bool confirmSend = false,
 }) async {
   final uri = Uri.parse(text);
-  if (uri.scheme.isEmpty) return Future.value(false);
+  if (uri.scheme.isEmpty) return false;
 
   if (uri.isMixin) {
     final userId = uri.userId;
@@ -63,12 +76,12 @@ Future<bool> openUri(
 
     final code = uri.code;
     if (code != null && code.trim().isNotEmpty) {
-      return _showCodeDialog(context, code, uri);
+      return await _showCodeDialog(context, code, uri);
     }
 
     final snapshotTraceId = uri.snapshotTraceId;
     if (snapshotTraceId != null && snapshotTraceId.trim().isNotEmpty) {
-      return _showTransferDialog(context, snapshotTraceId);
+      return await _showTransferDialog(context, snapshotTraceId);
     }
 
     final conversationId = uri.conversationId;
@@ -76,7 +89,11 @@ Future<bool> openUri(
     if (conversationId != null && conversationId.trim().isNotEmpty) {
       if (startText?.trim().isNotEmpty == true) {
         try {
-          final conversation = await context.database.conversationDao
+          // Read before the first await: a tapped link's context goes away
+          // when the other chat opens.
+          final accountServer = context.accountServer;
+          final database = context.database;
+          final conversation = await database.conversationDao
               .conversationItem(conversationId)
               .getSingleOrNull();
 
@@ -91,9 +108,29 @@ Future<bool> openUri(
             conversation: conversation,
           );
 
-          await context.accountServer.sendTextMessage(
+          if (confirmSend) {
+            if (!context.mounted) return false;
+            final event = await showConfirmMixinDialog(
+              context,
+              startText ?? '',
+              positiveText: context.l10n.send,
+            );
+            if (event != DialogEvent.positive) return false;
+          }
+
+          // From the app stored at the send: an open chat keeps the app it was
+          // opened with, and a dialog can stay open. A bot whose app is not
+          // stored yet gets plain text.
+          final encryptCategory = conversation.isGroupConversation
+              ? EncryptCategory.signal
+              : await database.conversationDao.getEncryptCategory(
+                  conversation.ownerId!,
+                  conversation.isBotConversation,
+                );
+
+          await accountServer.sendTextMessage(
             startText ?? '',
-            EncryptCategory.plain,
+            encryptCategory,
             conversationId: conversationId,
           );
 
@@ -104,17 +141,19 @@ Future<bool> openUri(
         }
       }
 
-      return _selectConversation(uri, context, conversationId);
+      return await _selectConversation(uri, context, conversationId);
     }
 
     if (uri.isSend) {
-      return showSendDialog(
+      return await showSendDialog(
         context,
         uri.categoryOfSend,
         uri.conversationIdOfSend,
         uri.dataOfSend,
         app,
         uri.userOfSend,
+        sourceConversationId: conversationId,
+        confirm: confirmSend,
       );
     }
 
@@ -122,7 +161,8 @@ Future<bool> openUri(
         uri.isMultisigs ||
         uri.isSwap ||
         uri.isMarkets ||
-        uri.isMembership) {
+        uri.isMembership ||
+        uri.isTrade) {
       await showUnknownMixinUrlDialog(context, uri);
       return false;
     }
@@ -156,10 +196,11 @@ Future<bool> openUri(
             context,
             homeUri.toString(),
             conversationId: conversationId,
+            app: app,
           );
           return true;
         }
-        return fallbackHandler(homeUri);
+        return await fallbackHandler(homeUri);
       } else {
         await showUserDialog(context, uri.appId);
         return true;
@@ -173,7 +214,7 @@ Future<bool> openUri(
     }
   }
 
-  return fallbackHandler(uri);
+  return await fallbackHandler(uri);
 }
 
 Future<bool> _showCodeDialog(BuildContext context, String code, Uri uri) async {
@@ -372,6 +413,10 @@ extension _MixinUriExtension on Uri {
       _isTypeScheme(MixinSchemeHost.markets);
 
   bool get isMembership => _isTypeHost(MixinSchemeHost.membership);
+
+  bool get isTrade =>
+      _isTypeHost(MixinSchemeHost.trade) ||
+      _isTypeScheme(MixinSchemeHost.trade);
 
   String? get startTextOfConversation {
     if (!isMixin) return null;

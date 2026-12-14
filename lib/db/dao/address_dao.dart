@@ -7,7 +7,7 @@ part 'address_dao.g.dart';
 @DriftAccessor()
 class AddressDao extends DatabaseAccessor<MixinDatabase>
     with _$AddressDaoMixin {
-  AddressDao(super.db);
+  new(super.db);
 
   Future<List<Address>> getAll() => select(db.addresses).get();
 

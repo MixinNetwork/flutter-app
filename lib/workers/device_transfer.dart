@@ -36,7 +36,7 @@ import '../utils/platform.dart';
 typedef MessageDeliver = void Function(BlazeMessage blazeMessage);
 
 class DeviceTransferStartParams {
-  DeviceTransferStartParams({
+  new({
     required this.identityNumber,
     required this.userId,
     required this.primarySessionId,
@@ -53,20 +53,20 @@ class DeviceTransferStartParams {
   final SendPort sendPort;
 }
 
-class DeviceTransferIsolateMessage {}
+class DeviceTransferIsolateMessage;
 
 class DeviceTransferIsolateDeliverMessage
     implements DeviceTransferIsolateMessage {
-  DeviceTransferIsolateDeliverMessage(this.message);
+  new(this.message);
 
   final BlazeMessage message;
 }
 
-class DeviceTransferIsolateDestroy implements DeviceTransferIsolateMessage {}
+class DeviceTransferIsolateDestroy implements DeviceTransferIsolateMessage;
 
 class DeviceTransferIsolateHandleCommand
     implements DeviceTransferIsolateMessage {
-  DeviceTransferIsolateHandleCommand(this.command);
+  new(this.command);
 
   final TransferDataCommand command;
 
@@ -75,10 +75,25 @@ class DeviceTransferIsolateHandleCommand
 }
 
 class DeviceTransferIsolateController {
-  DeviceTransferIsolateController({
+  new({
     required this.dispose,
     required this.handleRemoteCommand,
+    required this.userId,
+    required this.primarySessionId,
   });
+
+  final String userId;
+  final String primarySessionId;
+
+  bool acceptsRemoteSource({
+    required String sourceUserId,
+    required String senderId,
+    required String sessionId,
+  }) =>
+      sourceUserId == userId &&
+      senderId == userId &&
+      primarySessionId.isNotEmpty &&
+      sessionId == primarySessionId;
 
   final void Function() dispose;
 
@@ -132,6 +147,8 @@ Future<DeviceTransferIsolateController> startTransferIsolate({
     );
 
   return DeviceTransferIsolateController(
+    userId: userId,
+    primarySessionId: primarySessionId,
     dispose: () {
       isolateChannel.sink.add(DeviceTransferIsolateDestroy());
       jobSubscribers.forEach((element) => element.cancel());
@@ -183,7 +200,7 @@ Future<void> _deviceTransferIsolateEntryPoint(
 }
 
 class DeviceTransfer {
-  DeviceTransfer({
+  new({
     required this.database,
     required this.userId,
     required this.messageDeliver,
@@ -212,7 +229,7 @@ class DeviceTransfer {
               return;
             }
             _remotePushData = null;
-            await receiver.connectToServer(
+            await _connectToServer(
               data.ip,
               data.port,
               data.code,
@@ -458,6 +475,9 @@ class DeviceTransfer {
         DeviceTransferEventBus.instance.fire(
           DeviceTransferCallbackType.onRestoreRequestReceived,
         );
+      case kTransferCommandActionCancel:
+        // The other device gave up, so it will not connect to our server.
+        unawaited(sender.close(debugReason: 'remote cancel'));
       default:
         e('handleRemoteCommand: unknown action ${command.action}');
         return;
@@ -470,7 +490,7 @@ class DeviceTransfer {
     int code,
     String secretKey,
   ) async {
-    d('_handleRemotePushCommand: $ip:$port ($code)');
+    d('_handleRemotePushCommand');
     final keyBytes = base64Decode(secretKey);
     if (keyBytes.length != 64) {
       e('handleRemotePushCommand: invalid secret key length.');
@@ -483,7 +503,7 @@ class DeviceTransfer {
     final transferSecretKey = TransferSecretKey(keyBytes);
     if (_waitingForRemotePush) {
       _waitingForRemotePush = false;
-      await receiver.connectToServer(ip, port, code, transferSecretKey);
+      await _connectToServer(ip, port, code, transferSecretKey);
     } else {
       _remotePushData = _RemotePushData(
         ip: ip,
@@ -493,6 +513,27 @@ class DeviceTransfer {
       );
       DeviceTransferEventBus.instance.fire(
         DeviceTransferCallbackType.onBackupRequestReceived,
+      );
+    }
+  }
+
+  Future<void> _connectToServer(
+    String ip,
+    int port,
+    int code,
+    TransferSecretKey secretKey,
+  ) async {
+    try {
+      await receiver.connectToServer(ip, port, code, secretKey);
+    } on SocketException catch (error) {
+      e('connect to $ip:$port failed: $error');
+      DeviceTransferEventBus.instance.fire(
+        DeviceTransferCallbackType.onConnectionFailed,
+        ConnectionFailedReason.unknown,
+      );
+      // The other device waits for this connection until it gets a cancel.
+      await _sendCommandAsPlainJson(
+        TransferDataCommand.cancel(deviceId: deviceId),
       );
     }
   }
@@ -509,7 +550,7 @@ class DeviceTransfer {
 }
 
 class _RemotePushData {
-  _RemotePushData({
+  new({
     required this.ip,
     required this.port,
     required this.code,

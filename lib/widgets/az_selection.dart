@@ -1,14 +1,14 @@
 import 'dart:collection';
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 typedef OnSelection = void Function(String char);
 
 /// Custom render for vertical A_Z list.
 class AZSelection extends SingleChildRenderObjectWidget {
-  const AZSelection({super.key, this.onSelection, this.textStyle});
+  const new({super.key, this.onSelection, this.textStyle});
 
   final OnSelection? onSelection;
   final TextStyle? textStyle;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../ui/home/conversation/conversation_focus.dart';
 import '../../utils/extension/extension.dart';
@@ -6,7 +6,7 @@ import '../user_selector/conversation_selector.dart';
 import 'actions.dart';
 
 class CreateConversationAction extends Action<CreateConversationIntent> {
-  CreateConversationAction(this.context);
+  new(this.context);
 
   final BuildContext context;
 

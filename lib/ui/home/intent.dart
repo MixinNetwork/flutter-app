@@ -1,13 +1,13 @@
 import 'package:flutter/widgets.dart';
 
 class ListSelectionNextIntent extends Intent {
-  const ListSelectionNextIntent();
+  const new();
 }
 
 class ListSelectionPrevIntent extends Intent {
-  const ListSelectionPrevIntent();
+  const new();
 }
 
 class ListSelectionSelectedIntent extends Intent {
-  const ListSelectionSelectedIntent();
+  const new();
 }

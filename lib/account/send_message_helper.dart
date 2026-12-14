@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:cross_file/cross_file.dart';
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:mime/mime.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:uuid/uuid.dart';
@@ -14,7 +15,6 @@ import '../blaze/vo/pin_message_payload.dart';
 import '../blaze/vo/transcript_minimal.dart';
 import '../db/dao/job_dao.dart';
 import '../db/dao/message_dao.dart';
-import '../db/dao/message_mention_dao.dart';
 import '../db/dao/participant_dao.dart';
 import '../db/dao/pin_message_dao.dart';
 import '../db/dao/transcript_message_dao.dart';
@@ -38,11 +38,15 @@ const jpegMimeType = 'image/jpeg';
 const gifMimeType = 'image/gif';
 
 class SendMessageHelper {
-  SendMessageHelper(this._database, this._attachmentUtil, this._addSendingJob);
+  new(
+    this._database,
+    this._attachmentUtil,
+    this._addSendingJob, {
+    this._onImagePreparationFailed,
+  });
 
   final Database _database;
   late final MessageDao _messageDao = _database.messageDao;
-  late final MessageMentionDao _messageMentionDao = _database.messageMentionDao;
   late final ParticipantDao _participantDao = _database.participantDao;
   late final JobDao _jobDao = _database.jobDao;
   late final PinMessageDao _pinMessageDao = _database.pinMessageDao;
@@ -51,6 +55,7 @@ class SendMessageHelper {
       _database.transcriptMessageDao;
   final AttachmentUtil _attachmentUtil;
   final Function(Job) _addSendingJob;
+  final void Function()? _onImagePreparationFailed;
 
   Future<void> _insertSendMessageToDb(
     Message message, {
@@ -142,35 +147,47 @@ class SendMessageHelper {
 
     var _bytes = bytes ?? await file?.readAsBytes();
     if (_bytes == null) throw Exception('file is null');
+    var uploadedAttachment = attachmentResult;
 
     final int imageWidth;
     final int imageHeight;
     final String mimeType;
     final String fileName;
 
-    if (compress) {
-      final result = await compressWithIsolate(_bytes);
-      if (result == null) throw Exception('compress failed');
-      final ImageType type;
-      (_bytes, type, imageWidth, imageHeight) = result;
-      mimeType = type.mimeType;
-      fileName =
-          '${file?.name.pathBasenameWithoutExtension ?? messageId}.${type.extension}';
-    } else {
-      mimeType =
-          file?.mimeType ??
-          lookupMimeType(
-            file?.path ?? '',
-            headerBytes: _bytes.take(defaultMagicNumbersMaxLength).toList(),
-          ) ??
-          'image/jpeg';
-      // Only retrieve image bounds info.
-      final buffer = await ui.ImmutableBuffer.fromUint8List(_bytes);
-      final descriptor = await ui.ImageDescriptor.encoded(buffer);
+    try {
+      if (compress) {
+        final result = await compressWithIsolate(_bytes);
+        if (result == null) throw Exception('compress failed');
+        final ImageType type;
+        (_bytes, type, imageWidth, imageHeight) = result;
+        mimeType = type.mimeType;
+        fileName =
+            '${file?.name.pathBasenameWithoutExtension ?? messageId}.${type.extension}';
+      } else {
+        mimeType =
+            file?.mimeType ??
+            lookupMimeType(
+              file?.path ?? '',
+              headerBytes: _bytes.take(defaultMagicNumbersMaxLength).toList(),
+            ) ??
+            'image/jpeg';
+        // Only retrieve image bounds info.
+        final buffer = await ui.ImmutableBuffer.fromUint8List(_bytes);
+        final descriptor = await ui.ImageDescriptor.encoded(buffer);
 
-      imageWidth = descriptor.width;
-      imageHeight = descriptor.height;
-      fileName = file?.name ?? '$messageId.${extensionFromMime(mimeType)}';
+        imageWidth = descriptor.width;
+        imageHeight = descriptor.height;
+        fileName = file?.name ?? '$messageId.${extensionFromMime(mimeType)}';
+
+        final sanitized = await stripImageMetadataWithIsolate(_bytes);
+        if (uploadedAttachment != null && !listEquals(sanitized, _bytes)) {
+          uploadedAttachment = null;
+        }
+        _bytes = sanitized;
+      }
+    } catch (_) {
+      _onImagePreparationFailed?.call();
+      rethrow;
     }
 
     var attachment = _attachmentUtil.getAttachmentFile(
@@ -219,17 +236,17 @@ class SendMessageHelper {
 
     if (await _attachmentUtil.isNotPending(messageId)) return;
 
-    attachmentResult ??= await _attachmentUtil.uploadAttachment(
+    uploadedAttachment ??= await _attachmentUtil.uploadAttachment(
       attachment,
       messageId,
       category,
     );
-    if (attachmentResult == null) return;
+    if (uploadedAttachment == null) return;
 
     final attachmentMessage = AttachmentMessage(
-      attachmentResult.keys,
-      attachmentResult.digest,
-      attachmentResult.attachmentId,
+      uploadedAttachment.keys,
+      uploadedAttachment.digest,
+      uploadedAttachment.attachmentId,
       mimeType,
       attachmentSize,
       null,
@@ -239,15 +256,15 @@ class SendMessageHelper {
       null,
       null,
       caption,
-      attachmentResult.createdAt,
+      uploadedAttachment.createdAt,
     );
 
     final encoded = await jsonBase64EncodeWithIsolate(attachmentMessage);
     await _messageDao.updateAttachmentMessageContentAndStatus(
       messageId,
       encoded,
-      attachmentResult.keys,
-      attachmentResult.digest,
+      uploadedAttachment.keys,
+      uploadedAttachment.digest,
     );
     _addSendingJob(
       await _jobDao.createSendingJob(messageId, conversationId, silent: silent),
@@ -699,51 +716,23 @@ class SendMessageHelper {
   Future<void> sendRecallMessage(
     String conversationId,
     List<String> messageIds,
+    String currentUserId,
   ) async {
-    await Future.wait(
-      messageIds.map((messageId) async {
-        final message = await _messageDao.findMessageByMessageId(messageId);
-
-        await _messageDao.recallMessage(conversationId, messageId);
-
-        unawaited(_database.ftsDatabase.deleteByMessageId(messageId));
-
-        await Future.wait([
-          (() async {
-            if (message?.category.isAttachment == true) {
-              final file = File(message!.mediaUrl!);
-              final exists = file.existsSync();
-              if (exists) {
-                await file.delete();
-              }
-            }
-          })(),
-          _messageMentionDao.deleteMessageMention(
-            MessageMention(
-              messageId: messageId,
-              conversationId: conversationId,
-            ),
-          ),
-          (() async => _addSendingJob(
-            await createSendRecallJob(conversationId, messageId),
-          ))(),
-          (() async {
-            final quoteMessage = await _messageDao.findMessageItemById(
-              conversationId,
-              messageId,
-            );
-
-            if (quoteMessage != null) {
-              await _messageDao.updateQuoteContentByQuoteId(
-                conversationId,
-                messageId,
-                quoteMessage.toJson(),
-              );
-            }
-          })(),
-        ]);
-      }),
-    );
+    for (final messageId in messageIds) {
+      final job = await createSendRecallJob(conversationId, messageId);
+      await _database.transaction(() async {
+        await _jobDao.insert(job);
+        await _database.recallMessage(
+          conversationId,
+          messageId,
+          actorUserId: currentUserId,
+          currentUserId: currentUserId,
+        );
+      });
+      // A separate reader can handle the DAO events before this commit.
+      _database.messageDao.notifyRecalled(conversationId, messageId);
+      _addSendingJob(job);
+    }
   }
 
   Future<void> forwardMessage(
@@ -897,9 +886,8 @@ class SendMessageHelper {
       if (message.content != null) {
         try {
           final map = await jsonDecodeWithIsolate(message.content!);
-          shareable = LiveMessage.fromJson(
-            map as Map<String, dynamic>,
-          ).shareable;
+          shareable = LiveMessage.fromJson(map as Map<String, dynamic>)
+              .shareable;
         } catch (_) {
           // ignore
         }
@@ -1225,7 +1213,9 @@ class SendMessageHelper {
             as Map<String, dynamic>,
       );
     } catch (e) {
-      w('check attachment extra error: $e, content: ${message.content}');
+      w(
+        'check attachment extra error: ${e.runtimeType}, messageId: ${message.messageId}',
+      );
       attachmentExtra = null;
     }
     if (attachmentExtra == null) {

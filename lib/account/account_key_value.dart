@@ -2,7 +2,7 @@ import '../utils/extension/extension.dart';
 import '../utils/hive_key_values.dart';
 
 class AccountKeyValue extends HiveKeyValue {
-  AccountKeyValue._() : super(_hiveAccount);
+  new _() : super(_hiveAccount);
 
   static AccountKeyValue? _instance;
 

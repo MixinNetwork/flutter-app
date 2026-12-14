@@ -20,7 +20,7 @@ Future checkSignalKey(Client client) async {
 
 Future<MixinResponse<void>> refreshSignalKeys(Client client) async {
   final keys = await generateKeys();
-  return client.accountApi.pushSignalKeys(keys.toJson());
+  return await client.accountApi.pushSignalKeys(keys.toJson());
 }
 
 Future<SignalKeyRequest> generateKeys() async {

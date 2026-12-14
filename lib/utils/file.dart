@@ -2,9 +2,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cross_file/cross_file.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:file_selector/file_selector.dart' as file_selector;
-import 'package:flutter/cupertino.dart';
 import 'package:mime/mime.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -29,6 +29,22 @@ Future<List<XFile>> selectFiles() async {
         .map((e) => XFile(e, mimeType: lookupMimeType(e)))
         .toList();
   }
+}
+
+Future<String?> selectImage() async {
+  if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+    final file = await file_selector.openFile(
+      acceptedTypeGroups: const [
+        file_selector.XTypeGroup(
+          label: 'images',
+          extensions: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'],
+        ),
+      ],
+    );
+    return file?.path;
+  }
+  final result = await FilePicker.pickFiles(type: FileType.image);
+  return result?.paths.firstOrNull;
 }
 
 /// Copy [file] to user file system.
@@ -70,7 +86,7 @@ Future<bool> saveFileToSystem(
 
 Future<int> getTotalSizeOfFile(String path) async {
   final file = File(path);
-  if (file.existsSync()) return file.length();
+  if (file.existsSync()) return await file.length();
   final directory = Directory(path);
   if (directory.existsSync()) {
     List<FileSystemEntity> children;
@@ -119,23 +135,27 @@ enum TempFileType {
   // video thumbnail
   thumbnail('thumbnail', '.png');
 
-  const TempFileType(this.prefix, this.suffix);
+  new(this.prefix, this.suffix);
 
   final String prefix;
   final String suffix;
 }
 
-Future<String> generateTempFilePath(TempFileType type) async {
+Future<String> generateTempFilePath(TempFileType type, {String? suffix}) async {
   final tempDir = await getTemporaryDirectory();
   return p.join(
     tempDir.path,
-    '${type.prefix}_${const Uuid().v4()}${type.suffix}',
+    '${type.prefix}_${const Uuid().v4()}${suffix ?? type.suffix}',
   );
 }
 
-Future<File?> saveBytesToTempFile(Uint8List bytes, TempFileType type) async {
+Future<File?> saveBytesToTempFile(
+  Uint8List bytes,
+  TempFileType type, {
+  String? suffix,
+}) async {
   try {
-    final file = File(await generateTempFilePath(type));
+    final file = File(await generateTempFilePath(type, suffix: suffix));
     if (file.existsSync()) {
       await file.delete();
     }

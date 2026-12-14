@@ -1,10 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:super_context_menu/super_context_menu.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../../constants/resources.dart';
 import '../../../db/database_event_bus.dart';
@@ -21,7 +23,7 @@ import 'chat_scroll_coordinator.dart';
 import 'message_jump.dart';
 
 class JumpCurrentButton extends HookConsumerWidget {
-  const JumpCurrentButton({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,6 +72,7 @@ class JumpCurrentButton extends HookConsumerWidget {
           alignment: Alignment.center,
           child: SvgPicture.asset(
             Resources.assetsImagesJumpCurrentArrowSvg,
+            renderingStrategy: RenderingStrategy.raster,
             colorFilter: ColorFilter.mode(context.theme.text, BlendMode.srcIn),
           ),
         ),
@@ -79,7 +82,7 @@ class JumpCurrentButton extends HookConsumerWidget {
 }
 
 class JumpMentionButton extends HookConsumerWidget {
-  const JumpMentionButton({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

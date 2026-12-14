@@ -57,11 +57,7 @@ void main() {
   test('cacheUsers makes mention users synchronously available', () {
     final mentionCache = MentionCache(null)
       ..cacheUsers([
-        const User(
-          userId: 'user-1',
-          identityNumber: '7001',
-          fullName: 'Alice',
-        ),
+        const User(userId: 'user-1', identityNumber: '7001', fullName: 'Alice'),
       ]);
 
     expect(mentionCache.identityNumberCache('7001')?.fullName, 'Alice');
@@ -72,9 +68,7 @@ void main() {
     'mentionCacheProvider preserves cache across read-only consumers',
     () async {
       final container = ProviderContainer(
-        overrides: [
-          databaseProvider.overrideWith((ref) => DatabaseOpener()),
-        ],
+        overrides: [databaseProvider.overrideWith((ref) => DatabaseOpener())],
       );
       addTearDown(container.dispose);
 

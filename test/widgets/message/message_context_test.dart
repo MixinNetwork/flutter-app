@@ -1,15 +1,23 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_app/constants/brightness_theme_data.dart';
 import 'package:flutter_app/db/mixin_database.dart' hide Offset;
+import 'package:flutter_app/enum/message_category.dart';
+import 'package:flutter_app/generated/l10n.dart';
 import 'package:flutter_app/ui/home/notifier/blink_notifier.dart';
 import 'package:flutter_app/ui/provider/database_provider.dart';
 import 'package:flutter_app/ui/provider/mention_cache_provider.dart';
+import 'package:flutter_app/ui/provider/message_selection_provider.dart';
 import 'package:flutter_app/ui/provider/quote_message_provider.dart';
 import 'package:flutter_app/ui/provider/setting_provider.dart';
+import 'package:flutter_app/utils/app_lifecycle.dart';
+import 'package:flutter_app/utils/event_bus.dart';
 import 'package:flutter_app/utils/hook.dart';
 import 'package:flutter_app/widgets/brightness_observer.dart';
 import 'package:flutter_app/widgets/high_light_text.dart';
+import 'package:flutter_app/widgets/menu.dart';
 import 'package:flutter_app/widgets/message/item/action/action_data.dart';
 import 'package:flutter_app/widgets/message/item/action/action_message.dart';
 import 'package:flutter_app/widgets/message/item/quote_message.dart';
@@ -20,17 +28,21 @@ import 'package:flutter_app/widgets/message/message.dart';
 import 'package:flutter_app/widgets/message/message_action_policy.dart';
 import 'package:flutter_app/widgets/message/message_bubble.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart' hide User;
 import 'package:provider/provider.dart' as provider;
+import 'package:super_context_menu/super_context_menu.dart';
+import 'package:visibility_detector/visibility_detector.dart';
+
+import '../../../integration_test/chat_timeline_fixture.dart';
 
 void main() {
   test('MessageRows links top tail to first bottom row without center', () {
     final rows = MessageRows.from(
-      top: [
-        testMessage('top', userId: 'same'),
-      ],
+      top: [testMessage('top', userId: 'same')],
       center: null,
       bottom: [
         testMessage('bottom-first', userId: 'same'),
@@ -49,7 +61,7 @@ void main() {
       message: message,
       isTranscriptPage: false,
       isPinnedPage: false,
-      role: Object(),
+      role: ParticipantRole.owner,
     );
     expect(chatPolicy.canReply, isTrue);
     expect(chatPolicy.canPin, isTrue);
@@ -59,10 +71,162 @@ void main() {
       message: message,
       isTranscriptPage: false,
       isPinnedPage: true,
-      role: Object(),
+      role: ParticipantRole.owner,
     );
     expect(pinnedPolicy.canReply, isFalse);
     expect(pinnedPolicy.canDelete, isFalse);
+  });
+
+  test(
+    'MessageActionPolicy allows recalling peer messages in direct chats',
+    () {
+      final policy = MessageActionPolicy(
+        message: testMessage(
+          '1',
+          createdAt: DateTime.now().subtract(const Duration(days: 1)),
+          conversionCategory: ConversationCategory.contact,
+        ),
+        isTranscriptPage: false,
+        isPinnedPage: false,
+        role: ParticipantRole.owner,
+      );
+
+      expect(policy.canRecall, isTrue);
+    },
+  );
+
+  test(
+    'MessageActionPolicy lets group owners and admins recall any message',
+    () {
+      MessageActionPolicy policy(
+        ParticipantRole? actorRole, {
+        String senderUserId = 'sender',
+        UserRelationship relationship = UserRelationship.friend,
+      }) => MessageActionPolicy(
+        message: testMessage(
+          '1',
+          createdAt: DateTime.now().subtract(const Duration(days: 1)),
+          conversionCategory: ConversationCategory.group,
+          conversationOwnerId: 'owner',
+          userId: senderUserId,
+          relationship: relationship,
+        ),
+        isTranscriptPage: false,
+        isPinnedPage: false,
+        role: actorRole,
+      );
+
+      expect(policy(ParticipantRole.owner).canRecall, true);
+      expect(policy(ParticipantRole.admin).canRecall, true);
+      expect(
+        policy(ParticipantRole.admin, senderUserId: 'owner').canRecall,
+        true,
+      );
+      expect(policy(null).canRecall, false);
+      expect(
+        MessageActionPolicy(
+          message: testMessage(
+            '1',
+            createdAt: DateTime.now().subtract(const Duration(days: 1)),
+          ),
+          isTranscriptPage: false,
+          isPinnedPage: false,
+          role: null,
+        ).canRecall,
+        true,
+      );
+      expect(policy(null, relationship: UserRelationship.me).canRecall, true);
+    },
+  );
+
+  test('MessageActionPolicy keeps recall message constraints', () {
+    MessageActionPolicy policy(MessageItem message) => MessageActionPolicy(
+      message: message,
+      isTranscriptPage: false,
+      isPinnedPage: false,
+      role: ParticipantRole.owner,
+    );
+
+    expect(
+      policy(
+        testMessage(
+          'valid',
+          createdAt: DateTime.now().subtract(const Duration(days: 29)),
+          relationship: UserRelationship.me,
+        ),
+      ).canRecall,
+      true,
+    );
+    expect(
+      policy(
+        testMessage(
+          'expired',
+          createdAt: DateTime.now().subtract(
+            const Duration(days: 30, seconds: 1),
+          ),
+          relationship: UserRelationship.me,
+        ),
+      ).canRecall,
+      false,
+    );
+    expect(
+      policy(
+        testMessage(
+          'sending',
+          createdAt: DateTime.now().subtract(const Duration(days: 1)),
+          relationship: UserRelationship.me,
+          status: MessageStatus.sending,
+        ),
+      ).canRecall,
+      false,
+    );
+    expect(
+      policy(
+        testMessage(
+          'failed',
+          createdAt: DateTime.now().subtract(const Duration(days: 1)),
+          relationship: UserRelationship.me,
+          status: MessageStatus.failed,
+        ),
+      ).canRecall,
+      true,
+    );
+    expect(
+      policy(
+        testMessage(
+          'unsupported',
+          createdAt: DateTime.now().subtract(const Duration(days: 1)),
+          relationship: UserRelationship.me,
+          type: MessageCategory.systemUser,
+        ),
+      ).canRecall,
+      false,
+    );
+  });
+
+  test('MessageSelectionNotifier applies recall roles to added messages', () {
+    final selection = MessageSelectionNotifier(role: ParticipantRole.admin);
+    addTearDown(selection.dispose);
+    final createdAt = DateTime.now().subtract(const Duration(days: 1));
+
+    selection
+      ..selectMessage(
+        testMessage(
+          '1',
+          createdAt: createdAt,
+          conversionCategory: ConversationCategory.group,
+        ),
+      )
+      ..toggleSelection(
+        testMessage(
+          '2',
+          createdAt: createdAt,
+          conversionCategory: ConversationCategory.group,
+          userId: 'owner',
+        ),
+      );
+
+    expect(selection.canRecall, isTrue);
   });
 
   testWidgets('MessageContext updates const children through inherited state', (
@@ -76,10 +240,8 @@ void main() {
         textDirection: TextDirection.ltr,
         child: ValueListenableBuilder<MessageItem>(
           valueListenable: message,
-          builder: (context, value, child) => MessageContext.fromMessageItem(
-            message: value,
-            child: child!,
-          ),
+          builder: (context, value, child) =>
+              MessageContext.fromMessageItem(message: value, child: child!),
           child: const _MessageIdText(),
         ),
       ),
@@ -138,6 +300,102 @@ void main() {
     expect(quoteWidth, greaterThanOrEqualTo(bodyWidth));
   });
 
+  testWidgets(
+    'inactive mutes message ticker while sibling scroll still animates',
+    (tester) async {
+      final previousAppActive = appActiveListener.value;
+      final visibilityController = VisibilityDetectorController.instance;
+      final previousUpdateInterval = visibilityController.updateInterval;
+      addTearDown(
+        () => visibilityController.updateInterval = previousUpdateInterval,
+      );
+      visibilityController.updateInterval = Duration.zero;
+      addTearDown(() => appActiveListener.value = previousAppActive);
+      initAppLifecycleObserver();
+      appActiveListener.value = true;
+      final message = testMessage('ticker', type: MessageCategory.secret);
+
+      final scrollController = ScrollController();
+      addTearDown(scrollController.dispose);
+
+      await tester.pumpWidget(
+        _MessageTestScope(
+          child: Localizations(
+            locale: const Locale('en'),
+            delegates: const [
+              Localization.delegate,
+              GlobalWidgetsLocalizations.delegate,
+            ],
+            child: SizedBox(
+              width: 600,
+              height: 600,
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 100,
+                    child: MessageItemWidget(
+                      message: message,
+                      row: MessageRowModel(message: message, prev: message),
+                      isGroupOrBotGroupConversation: false,
+                      enableShowAvatar: false,
+                      blink: false,
+                      showUnreadBar: false,
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      controller: scrollController,
+                      children: List<Widget>.generate(
+                        40,
+                        (index) =>
+                            SizedBox(height: 40, child: Text(index.toString())),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(MessageContext), findsOneWidget);
+      expect(scrollController.position.maxScrollExtent, greaterThan(0));
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(
+        TickerMode.valuesOf(tester.element(find.byType(MessageContext)))
+            .enabled,
+        isFalse,
+      );
+      expect(
+        TickerMode.valuesOf(tester.element(find.byType(Scrollable))).enabled,
+        isTrue,
+      );
+
+      final scrollAnimation = scrollController.animateTo(
+        400,
+        duration: const Duration(seconds: 1),
+        curve: Curves.linear,
+      );
+      await tester.pumpAndSettle(const Duration(milliseconds: 50));
+      expect(scrollController.offset, greaterThan(0));
+      await scrollAnimation;
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(
+        TickerMode.valuesOf(tester.element(find.byType(MessageContext)))
+            .enabled,
+        isTrue,
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+    },
+  );
   testWidgets('current user blink is visible enough', (tester) async {
     final notifier = BlinkNotifier(tester)..blinkByMessageId('1');
 
@@ -172,9 +430,7 @@ void main() {
 
   testWidgets(
     'showBubble false wrapper does not blink without a bubble surface',
-    (
-      tester,
-    ) async {
+    (tester) async {
       final notifier = BlinkNotifier(tester)..blinkByMessageId('1');
 
       await tester.pumpWidget(
@@ -364,27 +620,20 @@ void main() {
   ) async {
     const outsideTextKey = ValueKey('outside-selectable-text');
     final blinkNotifier = BlinkNotifier(tester);
-    final focusNode = FocusNode(debugLabel: 'test_selection_focus');
-    addTearDown(focusNode.dispose);
 
     await tester.pumpWidget(
       _MessageTestScope(
         blinkNotifier: blinkNotifier,
         child: MessageContext.fromMessageItem(
           message: testMessage('1'),
-          child: MessageQuickReplyDetector(
+          child: const MessageQuickReplyDetector(
             child: MessageBubble(
               child: MessageSelectionArea(
-                focusNode: focusNode,
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     CustomText('hello world'),
-                    SizedBox(
-                      key: outsideTextKey,
-                      width: 48,
-                      height: 24,
-                    ),
+                    SizedBox(key: outsideTextKey, width: 48, height: 24),
                   ],
                 ),
               ),
@@ -427,10 +676,7 @@ void main() {
           child: const MessageQuickReplyDetector(
             child: MessageBubble(
               child: MessageSelectionArea(
-                child: SizedBox(
-                  width: 240,
-                  child: CustomText('first line\nx'),
-                ),
+                child: SizedBox(width: 240, child: CustomText('first line\nx')),
               ),
             ),
           ),
@@ -464,6 +710,181 @@ void main() {
     blinkNotifier.dispose();
   });
 
+  testWidgets('a message builds its selection region when the mouse enters', (
+    tester,
+  ) async {
+    final blinkNotifier = BlinkNotifier(tester);
+    await tester.pumpWidget(
+      _MessageTestScope(
+        blinkNotifier: blinkNotifier,
+        child: MessageContext.fromMessageItem(
+          message: testMessage('1'),
+          child: const Center(
+            child: MessageSelectionArea(child: CustomText('hello world')),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(message_selectable.SelectableRegion), findsNothing);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.byType(CustomText)));
+    await tester.pump();
+    expect(find.byType(message_selectable.SelectableRegion), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    blinkNotifier.dispose();
+  });
+
+  testWidgets('the keyboard can select and copy an untouched message', (
+    tester,
+  ) async {
+    final blinkNotifier = BlinkNotifier(tester);
+    final before = FocusNode(debugLabel: 'before');
+    addTearDown(before.dispose);
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    await tester.pumpWidget(
+      _MessageTestScope(
+        blinkNotifier: blinkNotifier,
+        child: MessageContext.fromMessageItem(
+          message: testMessage('1'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Focus(focusNode: before, child: const SizedBox(height: 10)),
+              const MessageSelectionArea(child: CustomText('hello world')),
+            ],
+          ),
+        ),
+      ),
+    );
+    before.requestFocus();
+    await tester.pump();
+    expect(find.byType(message_selectable.SelectableRegion), findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(find.byType(message_selectable.SelectableRegion), findsOneWidget);
+    final region = tester.widget<message_selectable.SelectableRegion>(
+      find.byType(message_selectable.SelectableRegion),
+    );
+    expect(region.focusNode.hasPrimaryFocus, isTrue);
+
+    final modifier = defaultTargetPlatform == TargetPlatform.macOS
+        ? LogicalKeyboardKey.metaLeft
+        : LogicalKeyboardKey.controlLeft;
+    await tester.sendKeyDownEvent(modifier);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(modifier);
+    await tester.pump();
+    expect(copied, 'hello world');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    blinkNotifier.dispose();
+  }, variant: TargetPlatformVariant.desktop());
+
+  testWidgets('the first touch long press selects a word of a fresh row', (
+    tester,
+  ) async {
+    final blinkNotifier = BlinkNotifier(tester);
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    await tester.pumpWidget(
+      _MessageTestScope(
+        blinkNotifier: blinkNotifier,
+        child: MessageContext.fromMessageItem(
+          message: testMessage('1'),
+          child: const MessageSelectionArea(child: CustomText('hello world')),
+        ),
+      ),
+    );
+    expect(find.byType(message_selectable.SelectableRegion), findsNothing);
+
+    final text = find.byWidgetPredicate(
+      (widget) =>
+          widget is RichText && widget.text.toPlainText() == 'hello world',
+    );
+    final hello = tester.getRect(text).centerLeft + const Offset(12, 0);
+    final touch = await tester.startGesture(hello);
+    // The press builds the selection region in the next frame.
+    await tester.pump();
+    await tester.pump(kLongPressTimeout);
+    await touch.up();
+    await tester.pump();
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    expect(copied, 'hello');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    blinkNotifier.dispose();
+  });
+
+  testWidgets('a short touch on a fresh row does not select', (tester) async {
+    final blinkNotifier = BlinkNotifier(tester);
+    await tester.pumpWidget(
+      _MessageTestScope(
+        blinkNotifier: blinkNotifier,
+        child: MessageContext.fromMessageItem(
+          message: testMessage('1'),
+          child: const MessageSelectionArea(child: CustomText('hello world')),
+        ),
+      ),
+    );
+    final touch = await tester.startGesture(
+      tester.getCenter(find.byType(CustomText)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await touch.up();
+    await tester.pump(kLongPressTimeout);
+
+    final region = tester.state<message_selectable.SelectableRegionState>(
+      find.byType(message_selectable.SelectableRegion),
+    );
+    // The region has no other public view of its selection.
+    // ignore: deprecated_member_use_from_same_package
+    expect(region.textEditingValue.selection.isCollapsed, isTrue);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    blinkNotifier.dispose();
+  });
+
   testWidgets('blink keeps bubble content mounted', (tester) async {
     final notifier = BlinkNotifier(tester);
     final mountCount = ValueNotifier(0);
@@ -492,6 +913,93 @@ void main() {
     notifier.dispose();
   });
 
+  testWidgets('only an unread mention watches its visibility', (tester) async {
+    Future<bool> watches(bool? mentionRead) async {
+      final message = testMessage(
+        'mention',
+        type: MessageCategory.secret,
+        mentionRead: mentionRead,
+      );
+      await tester.pumpWidget(
+        _MessageTestScope(
+          child: Localizations(
+            locale: const Locale('en'),
+            delegates: const [
+              Localization.delegate,
+              GlobalWidgetsLocalizations.delegate,
+            ],
+            child: MessageItemWidget(
+              message: message,
+              row: MessageRowModel(message: message, prev: message),
+              isGroupOrBotGroupConversation: false,
+              enableShowAvatar: false,
+              blink: false,
+              showUnreadBar: false,
+            ),
+          ),
+        ),
+      );
+      return find.byType(VisibilityDetector).evaluate().isNotEmpty;
+    }
+
+    expect(await watches(false), isTrue);
+    expect(await watches(true), isFalse);
+    expect(await watches(null), isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('selection mode slides the selection icon in and out', (
+    tester,
+  ) async {
+    final message = testMessage('1', type: MessageCategory.messageRecall);
+    await tester.pumpWidget(
+      _MessageTestScope(
+        child: Localizations(
+          locale: const Locale('en'),
+          delegates: const [
+            Localization.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          child: MessageItemWidget(
+            message: message,
+            row: MessageRowModel(message: message, prev: message),
+            isGroupOrBotGroupConversation: false,
+            enableShowAvatar: false,
+            blink: false,
+            showUnreadBar: false,
+          ),
+        ),
+      ),
+    );
+    double iconWidth() => tester
+        .getSize(
+          find
+              .descendant(
+                of: find.byType(MessageItemWidget),
+                matching: find.byType(SizedBox),
+              )
+              .first,
+        )
+        .width;
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MessageItemWidget)),
+    );
+    final selection = container.read(messageSelectionProvider);
+    expect(iconWidth(), 0);
+
+    selection.toggleSelection(message);
+    await tester.pumpAndSettle();
+    expect(iconWidth(), 48);
+
+    selection.clearSelection();
+    await tester.pumpAndSettle();
+    expect(iconWidth(), 0);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   test('mention read marker only fires for fully visible unread mentions', () {
     expect(shouldMarkMentionRead(false, 1), isTrue);
     expect(shouldMarkMentionRead(false, 0.99), isFalse);
@@ -501,9 +1009,7 @@ void main() {
 
   testWidgets(
     'prewarmed mention provider renders display name on first frame',
-    (
-      tester,
-    ) async {
+    (tester) async {
       final container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWith((ref) => DatabaseOpener()),
@@ -534,19 +1040,137 @@ void main() {
       expect(_richTextPlainText(tester), contains('@Alice'));
     },
   );
+  group('the message menu', () {
+    setUpAll(EventBus.initialize);
+
+    // Text rows under an input. A row's menu takes the focus from the input
+    // and from other rows, and keeps the selection of its own row, which its
+    // copy action reads.
+    Future<(FocusNode, Finder, Finder)> pumpRows(WidgetTester tester) async {
+      tester.view
+        ..physicalSize = const Size(1000, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final input = FocusNode();
+      addTearDown(input.dispose);
+      final messages = buildMessages(20, imagePath: '', withImages: false);
+      await tester.pumpWidget(
+        ChatTimelineFixture(
+          controller: FakeMessageController(messages, initial: 20),
+          blinkNotifier: BlinkNotifier(tester),
+          database: createFixtureDatabase(),
+          header: TextField(focusNode: input),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Finder row(int index) => find.byWidgetPredicate(
+        (w) =>
+            w is MessageItemWidget &&
+            w.message.messageId == messages[index].messageId,
+      );
+      return (input, row(18), row(19));
+    }
+
+    Future<void> select(WidgetTester tester, Finder row) async {
+      final text = find.descendant(
+        of: find.descendant(of: row, matching: find.byType(MessageTextWidget)),
+        matching: find.byType(CustomText),
+      );
+      final rect = tester.getRect(text);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: rect.centerLeft + const Offset(1, 0));
+      await tester.pump();
+      await mouse.down(rect.centerLeft + const Offset(1, 0));
+      await tester.pump();
+      await mouse.moveTo(rect.centerRight - const Offset(1, 0));
+      await tester.pump();
+      await mouse.up();
+      await tester.pump();
+      await mouse.removePointer();
+    }
+
+    SelectionStatus? status(WidgetTester tester, Finder row) {
+      final region = find.descendant(
+        of: row,
+        matching: find.byType(message_selectable.SelectableRegion),
+      );
+      if (region.evaluate().isEmpty) return null;
+      return tester
+          .state<message_selectable.SelectableRegionState>(region)
+          .selectable
+          ?.value
+          .status;
+    }
+
+    Future<void> showMenu(WidgetTester tester, Finder row) async {
+      final menu = tester.widget<CustomContextMenuWidget>(
+        find.descendant(
+          of: row,
+          matching: find.byType(CustomContextMenuWidget),
+        ),
+      );
+      final shown = ValueNotifier(0);
+      addTearDown(shown.dispose);
+      try {
+        await menu.menuProvider(
+          MenuRequest(
+            onShowMenu: shown,
+            onHideMenu: ValueNotifier<MenuResult?>(null),
+            onPreviewAction: ChangeNotifier(),
+            location: Offset.zero,
+          ),
+        );
+      } on Object catch (_) {
+        // The menu items need services this test does not provide; the show
+        // listener is added before them.
+      }
+      shown.value++;
+      await tester.pump();
+    }
+
+    testWidgets('keeps the selection of its own row', (tester) async {
+      final (_, a, _) = await pumpRows(tester);
+      await select(tester, a);
+      expect(status(tester, a), SelectionStatus.uncollapsed);
+
+      await showMenu(tester, a);
+      expect(status(tester, a), SelectionStatus.uncollapsed);
+      await _disposeFixture(tester);
+    });
+
+    testWidgets('clears the selection of another row', (tester) async {
+      final (_, a, b) = await pumpRows(tester);
+      await select(tester, a);
+      expect(status(tester, a), SelectionStatus.uncollapsed);
+
+      await showMenu(tester, b);
+      expect(status(tester, a), isNot(SelectionStatus.uncollapsed));
+      await _disposeFixture(tester);
+    });
+
+    testWidgets('takes the focus from the input', (tester) async {
+      final (input, a, _) = await pumpRows(tester);
+      input.requestFocus();
+      await tester.pump();
+      expect(input.hasFocus, isTrue);
+
+      await showMenu(tester, a);
+      expect(input.hasFocus, isFalse);
+      await _disposeFixture(tester);
+    });
+  });
 }
 
 class _MessageIdText extends HookWidget {
-  const _MessageIdText();
+  const new();
 
   @override
-  Widget build(BuildContext context) => Text(
-    useMessageConverter(converter: (message) => message.messageId),
-  );
+  Widget build(BuildContext context) =>
+      Text(useMessageConverter(converter: (message) => message.messageId));
 }
 
 class _MountCounter extends StatefulWidget {
-  const _MountCounter({required this.count});
+  const new({required this.count});
 
   final ValueNotifier<int> count;
 
@@ -566,7 +1190,7 @@ class _MountCounterState extends State<_MountCounter> {
 }
 
 class _MentionTextHarness extends HookConsumerWidget {
-  const _MentionTextHarness({required this.content});
+  const new({required this.content});
 
   final String content;
 
@@ -581,9 +1205,7 @@ class _MentionTextHarness extends HookConsumerWidget {
 
     return CustomText(
       content,
-      textMatchers: [
-        MentionTextMatcher(context, mentionMap),
-      ],
+      textMatchers: [MentionTextMatcher(context, mentionMap)],
     );
   }
 }
@@ -606,20 +1228,27 @@ List<CustomPaint> _highlightPainters(WidgetTester tester) => tester
 
 MessageItem testMessage(
   String id, {
+  String type = MessageCategory.plainText,
   String userId = 'user',
   UserRelationship relationship = UserRelationship.friend,
+  MessageStatus status = MessageStatus.read,
+  DateTime? createdAt,
+  ConversationCategory? conversionCategory,
+  String? conversationOwnerId,
   String? quoteId,
   String? quoteContent,
   bool? mentionRead,
 }) => MessageItem(
   messageId: id,
   conversationId: 'conversation',
-  type: 'PLAIN_TEXT',
+  type: type,
   content: 'body',
-  createdAt: DateTime(2026),
-  status: MessageStatus.read,
+  createdAt: createdAt ?? DateTime(2026),
+  status: status,
   userId: userId,
   relationship: relationship,
+  conversionCategory: conversionCategory,
+  conversationOwnerId: conversationOwnerId,
   userIdentityNumber: '0',
   isVerified: false,
   sharedUserIsVerified: false,
@@ -636,7 +1265,7 @@ const _quoteContent =
     '"content":"q","createdAt":1767225600000,"status":"READ"}';
 
 class _MessageTestScope extends StatelessWidget {
-  const _MessageTestScope({required this.child, this.blinkNotifier});
+  const new({required this.child, this.blinkNotifier});
 
   final Widget child;
   final BlinkNotifier? blinkNotifier;
@@ -649,6 +1278,9 @@ class _MessageTestScope extends StatelessWidget {
         databaseProvider.overrideWith((ref) => DatabaseOpener()),
         mentionCacheProvider.overrideWithValue(MentionCache(null)),
         settingProvider.overrideWith((ref) => SettingChangeNotifier()),
+        messageSelectionProvider.overrideWith(
+          (ref) => MessageSelectionNotifier(),
+        ),
       ],
       child: MaterialApp(
         home: BrightnessData(
@@ -667,4 +1299,10 @@ class _MessageTestScope extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> _disposeFixture(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  // isBotGroupProvider closes its keep-alive 10 minutes after dispose.
+  await tester.pump(const Duration(minutes: 11));
 }

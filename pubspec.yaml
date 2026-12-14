@@ -12,16 +12,16 @@ publish_to: none
 # In iOS, build-name is used as CFBundleShortVersionString while build-number used as CFBundleVersion.
 # Read more about iOS versioning at
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
-version: 5.1.2+557
+version: 7.1.5+636
 
 environment:
-  sdk: "^3.10.0"
-  flutter: ^3.38.0
+  sdk: "^3.14.0"
+  flutter: ^3.50.0
 
 dependencies:
-  android_id: ^0.5.1
+  android_id: ^0.6.0
   ansicolor: ^2.0.3
-  archive: ^4.0.9
+  archive: ^4.3.0
   async: ^2.13.1
   audio_session: ^0.2.3
   auto_size_text: ^3.0.0
@@ -36,27 +36,28 @@ dependencies:
       url: https://github.com/MixinNetwork/flutter-plugins.git
       ref: af28658a415cf89383e3c9cf9f8230c79be5566c
       path: packages/common_crypto
-  dbus: ^0.7.12
-  decimal: ^3.2.4
+  crypto: ^3.0.8
+  dbus: ^0.7.15
+  decimal: ^3.2.6
   desktop_drop:
     git:
       url: https://github.com/MixinNetwork/flutter-plugins.git
       ref: ceca9081fbdccb2e3a71e32f9bfcc7b3e9c2b360
       path: packages/desktop_drop
   desktop_keep_screen_on: ^0.0.3
-  desktop_webview_window: ^0.3.0
+  desktop_webview_window: ^0.4.3
   device_info_plus: ^11.3.0
   dio: ^5.10.0
   dio_smart_retry: ^7.0.1
   dio_compatibility_layer: ^0.1.1
   rhttp: ^0.18.0
-  flutter_rust_bridge: ^2.12.0
-  drift: ^2.33.0
+  drift: ^2.34.3
   sqlite3_flutter_libs: ^0.5.41
-  ecache: ^2.2.0
-  emojis: ^3.2.0
+  ecache: ^2.3.0
+  ed25519_edwards: ^0.3.2
+  emojis: ^3.3.0
   equatable: ^2.1.0
-  file_picker: ^11.0.2
+  file_picker: ^11.0.3
   file_selector: ^1.1.0
   file_selector_linux: ^0.9.4
   file_selector_macos: ^0.9.5
@@ -76,14 +77,11 @@ dependencies:
     git:
       url: https://github.com/boyan01/gal.git
       ref: b42e314284a09c9f0f9fe1e0e76e0c563402449e
-  github: ^9.25.1
   hive: ^2.2.3
   hive_ce: ^2.13.2
-  hive_flutter: ^1.0.0
   hooks_riverpod: ^2.5.1
   http: ^1.6.0
-  http_client_helper: ^3.0.0
-  image: ^4.8.0
+  image: ^4.9.2
   image_picker: ^1.2.2
   intl: ^0.20.2
   intl_phone_number_input: ^0.7.5
@@ -93,40 +91,34 @@ dependencies:
   local_auth: ^3.0.1
   lottie: ^3.3.3
   map: ^2.0.2
-  markdown_widget: ^2.3.2+2
+  mixin_markdown_widget: ^0.5.0
   mime: ^2.0.0
-  mixin_bot_sdk_dart: ^1.5.0
-  mixin_logger: ^0.1.3
+  mixin_bot_sdk_dart: ^2.0.0
+  mixin_logger: ^0.2.0
+  nativeapi: ^0.6.2
   network_info_plus: ^7.0.0
-  octo_image: ^2.0.0
-  ogg_opus_player: ^0.8.0
+  ogg_opus_player: ^0.8.2
   open_file: ^4.0.0
   overlay_support: ^2.1.0
   package_info_plus: ^9.0.1
   path: ^1.8.0
   path_provider: ^2.1.2
-  photo_view: ^0.15.0
-  pin_code_fields: ^8.0.1
+  pin_code_fields: ^10.1.1
   pretty_qr_code: ^3.6.0
   protocol_handler: ^0.2.0
   provider: ^6.1.5
   recase: ^4.1.0
   rxdart: ^0.28.0
-  scrollable_positioned_list: ^0.3.5
+  # The upstream repository (google/flutter.widgets) is archived.
+  scrollable_positioned_list:
+    path: third_party/scrollable_positioned_list
   simple_animations: ^5.3.0
   sliver_tools: ^0.2.12
-  stream_transform: ^2.1.1
-  string_tokenizer:
-    git:
-      url: https://github.com/MixinNetwork/flutter-plugins.git
-      path: packages/string_tokenizer
-      ref: 66a8ed5f955fa35c9aaac76842b9dab83c51db92
+  stream_transform: ^2.1.2
   super_clipboard: ^0.9.1
   super_context_menu: ^0.9.1
   super_native_extensions: ^0.9.1
-  synchronized: 3.4.0+1
-  system_tray:
-    path: third_party/system_tray
+  synchronized: ^3.6.1+1
   ui_device:
     git:
       url: https://github.com/MixinNetwork/flutter-plugins.git
@@ -134,22 +126,25 @@ dependencies:
       path: packages/ui_device
   ulid: ^2.0.0
   url_launcher: ^6.3.2
-  uuid: ^4.5.3
+  uuid: ^4.6.0
+  vector_graphics: ^1.2.2
   visibility_detector: ^0.4.0+2
   watcher: ^1.2.1
   web_socket_channel: ^3.0.3
-  webview_flutter: ^4.14.0
+  webview_flutter: ^4.14.1
   win32: ^5.15.0
   win_toast: ^0.4.0
-  window_manager: 0.5.1
+  window_manager: ^0.7.1
+  word_segmenter: ^0.1.0
+  xml: ^6.6.1
   window_size:
     git:
       url: https://github.com/google/flutter-desktop-embedding.git
       path: plugins/window_size
       ref: 12decbe0f592e14e03223f6f2c0c7e0e2dbd70a1
   html: ^0.15.6
-  video_player: ^2.11.1
-  cupertino_icons: ^1.0.9
+  video_player: ^2.14.0
+  cupertino_icons: ^2.0.0
   video_compress: ^3.1.4
   webcrypto:
     git:
@@ -162,32 +157,34 @@ dependencies:
       url: https://github.com/MixinNetwork/flutter-plugins.git
       ref: 08c1ce40eb6abfad6049fb6aad8bd30312ec5319
       path: packages/data_detector
-  envied: ^1.3.7
-
+  material_ui: ^1.11.0
+  cupertino_ui: ^1.1.6
+  material_hooks: ^0.1.0
 dev_dependencies:
-  build_runner: ^2.15.0
+  build_runner: ^2.16.1
   debug_info_collector:
     git:
       url: https://github.com/MixinNetwork/flutter-plugins.git
       ref: 77f03330001941f0ac303de6276dd2380f5bcc7e
       path: packages/debug_info_collector
-  drift_dev: ^2.34.0
+  drift_dev: ^2.35.3
   flutter_test:
     sdk: flutter
+  flutter_driver:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
   intl_utils: ^2.8.16
-  json_serializable: ^6.14.0
+  json_serializable: ^6.15.2
   msix:
     git:
       url: https://github.com/riccardo-lomazzi/msix.git
       ref: 75190427070d1a57873cfd895fb9251d0713ebd8
   flutter_lints: ^6.0.0
-  very_good_analysis: ^10.2.0
-  envied_generator: ^1.3.7
-
-# For information on the generic Dart part of this file, see the
-# following page: https://dart.dev/tools/pub/pubspec
-
-# The following section is specific to Flutter.
+  plugin_platform_interface: ^2.1.8
+  very_good_analysis: ^11.1.0
+  video_player_platform_interface: ^6.9.0
+  vm_service: ^15.4.0
 flutter:
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

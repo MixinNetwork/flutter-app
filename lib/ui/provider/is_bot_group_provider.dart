@@ -5,8 +5,7 @@ import '../../utils/rivepod.dart';
 import 'database_provider.dart';
 
 class _IsBotGroupState extends DistinctStateNotifier<bool> {
-  _IsBotGroupState(String conversationId, ConversationDao? conversationDao)
-    : super(false) {
+  new(String conversationId, ConversationDao? conversationDao) : super(false) {
     if (conversationDao == null) return;
 
     conversationDao

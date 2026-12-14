@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../provider/conversation_provider.dart';
 import '../chat_slide_page/chat_info_page.dart';
@@ -16,7 +16,7 @@ import '../conversation_info_destination.dart';
 import '../desktop_shell_layout.dart';
 
 class ChatSideRouter extends StatelessWidget {
-  const ChatSideRouter({
+  const new({
     required this.destinations,
     required this.constraints,
     required this.routeMode,
@@ -33,10 +33,7 @@ class ChatSideRouter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      ...leadingPages,
-      ...destinations.map(_pageFor),
-    ];
+    final pages = [...leadingPages, ...destinations.map(_pageFor)];
     return routeMode
         ? SizedBox(
             width: constraints.maxWidth,
@@ -110,7 +107,7 @@ MaterialPage _pageFor(ConversationInfoDestination destination) {
 }
 
 class _ChatSidePageBuilder extends HookConsumerWidget {
-  const _ChatSidePageBuilder(this.builder);
+  const new(this.builder);
 
   final Widget Function(ConversationState conversationState) builder;
 
@@ -137,7 +134,7 @@ class _ChatSidePageBuilder extends HookConsumerWidget {
 }
 
 class _AnimatedChatSlide extends HookWidget {
-  const _AnimatedChatSlide({
+  const new({
     required this.pages,
     required this.constraints,
     required this.onDidRemovePage,
@@ -158,7 +155,11 @@ class _AnimatedChatSlide extends HookWidget {
     useEffect(() {
       if (pages.isNotEmpty) {
         displayedPages.value = pages;
-        controller.forward();
+        // The page builds in a frame of its own at zero width, so the first
+        // frame of the animation does not also lay out the narrower chat.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted) controller.forward();
+        });
       } else {
         controller.reverse().whenComplete(() {
           displayedPages.value = pages;
@@ -173,7 +174,9 @@ class _AnimatedChatSlide extends HookWidget {
         width:
             kChatSidePageWidth * Curves.easeInOut.transform(controller.value),
         height: constraints.maxHeight,
-        child: controller.value != 0 ? child : null,
+        child: controller.value != 0 || displayedPages.value.isNotEmpty
+            ? child
+            : null,
       ),
       child: ClipRect(
         child: OverflowBox(

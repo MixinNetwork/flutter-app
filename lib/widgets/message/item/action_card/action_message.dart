@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../ui/provider/conversation_provider.dart';
 import '../../../../utils/extension/extension.dart';
@@ -20,7 +20,7 @@ import 'action_card_data.dart';
 import 'actions_card.dart';
 
 class ActionCardMessage extends HookConsumerWidget {
-  const ActionCardMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -62,7 +62,7 @@ class ActionCardMessage extends HookConsumerWidget {
 }
 
 class AppCardItem extends HookConsumerWidget {
-  const AppCardItem({required this.data, super.key});
+  const new({required this.data, super.key});
 
   final AppCardData data;
 

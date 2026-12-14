@@ -1,12 +1,14 @@
 import 'package:equatable/equatable.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart' as sdk;
 import 'package:mixin_logger/mixin_logger.dart';
 import 'package:sliver_tools/sliver_tools.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../constants/brightness_theme_data.dart';
 import '../../constants/constants.dart';
@@ -23,6 +25,7 @@ import '../conversation/badges_widget.dart';
 import '../dialog.dart';
 import '../high_light_text.dart';
 import '../interactive_decorated_box.dart';
+import '../text_field_hint.dart';
 import 'conversation_filter_notifier.dart';
 
 String _getConversationName(dynamic item) {
@@ -114,8 +117,8 @@ Future<List<ConversationSelector>?> showConversationSelector({
   ),
 );
 
-class ConversationSelector with EquatableMixin {
-  const ConversationSelector({
+class ConversationSelector with Equatable {
+  const new({
     required this.conversationId,
     required this.userId,
     this.encryptCategory,
@@ -140,7 +143,7 @@ class ConversationSelector with EquatableMixin {
 }
 
 class _ConversationSelector extends HookConsumerWidget {
-  const _ConversationSelector({
+  const new({
     required this.singleSelect,
     required this.title,
     required this.onlyContact,
@@ -207,13 +210,13 @@ class _ConversationSelector extends HookConsumerWidget {
             selectItem(element);
           });
         },
+        selectedConversationIds: initSelected.map((e) => e.conversationId),
       ),
-      [accountServer, onlyContact, filteredIds],
+      [accountServer, onlyContact, filteredIds, initSelected],
     );
-    useEffect(
-      () => conversationFilterNotifier.dispose,
-      [conversationFilterNotifier],
-    );
+    useEffect(() => conversationFilterNotifier.dispose, [
+      conversationFilterNotifier,
+    ]);
 
     final conversationFilterState = useValueListenable(
       conversationFilterNotifier,
@@ -230,22 +233,19 @@ class _ConversationSelector extends HookConsumerWidget {
       keys: [conversationFilterState],
     ).requireData;
 
-    useEffect(
-      () {
-        void handleSelection() {
-          final selection = selector.value;
-          if (selection.isEmpty || !singleSelect) return;
-          final item = selection.first;
-          Navigator.pop(context, [
-            ConversationSelector.init(item, context, appMap),
-          ]);
-        }
+    useEffect(() {
+      void handleSelection() {
+        final selection = selector.value;
+        if (selection.isEmpty || !singleSelect) return;
+        final item = selection.first;
+        Navigator.pop(context, [
+          ConversationSelector.init(item, context, appMap),
+        ]);
+      }
 
-        selector.addListener(handleSelection);
-        return () => selector.removeListener(handleSelection);
-      },
-      [selector, singleSelect, appMap],
-    );
+      selector.addListener(handleSelection);
+      return () => selector.removeListener(handleSelection);
+    }, [selector, singleSelect, appMap]);
     final selected = useValueListenable(selector);
 
     const boxDecoration = BoxDecoration(
@@ -401,6 +401,7 @@ class _ConversationSelector extends HookConsumerWidget {
                               verified: item.ownerVerified,
                               isBot: item.isBotConversation,
                               membership: item.membership,
+                              isGroup: item.isGroupConversation,
                               selected: selected.any(
                                 (element) =>
                                     _getConversationId(element, context) ==
@@ -477,78 +478,65 @@ class _ConversationSelector extends HookConsumerWidget {
 }
 
 class _FilterTextField extends HookConsumerWidget {
-  const _FilterTextField({required this.conversationFilterNotifier});
+  const new({required this.conversationFilterNotifier});
 
   final ConversationFilterNotifier conversationFilterNotifier;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final filterState = useValueListenable(conversationFilterNotifier);
-    final isTextEmpty = filterState.keyword?.isEmpty ?? true;
-    return Container(
-      height: 32,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      margin: const EdgeInsets.only(top: 8, right: 24, left: 24),
-      decoration: BoxDecoration(
-        color: context.theme.background,
-        borderRadius: const BorderRadius.all(Radius.circular(16)),
-      ),
-      alignment: Alignment.center,
-      child: Stack(
-        children: [
-          TextField(
-            onChanged: (string) => conversationFilterNotifier.keyword = string,
-            style: TextStyle(color: context.theme.text, fontSize: 14),
-            inputFormatters: [
-              LengthLimitingTextInputFormatter(kDefaultTextInputLimit),
-            ],
-            autofocus: true,
-            scrollPadding: EdgeInsets.zero,
-            decoration: InputDecoration(
-              prefixIcon: Padding(
-                padding: const EdgeInsetsDirectional.only(end: 8),
-                child: SvgPicture.asset(
-                  Resources.assetsImagesIcSearchSmallSvg,
-                  colorFilter: ColorFilter.mode(
-                    context.theme.secondaryText,
-                    BlendMode.srcIn,
-                  ),
-                ),
-              ),
-              prefixIconConstraints: const BoxConstraints(
-                minHeight: 16,
-                minWidth: 16,
-              ),
-              isDense: true,
-              focusedBorder: InputBorder.none,
-              enabledBorder: InputBorder.none,
+  Widget build(BuildContext context, WidgetRef ref) => Container(
+    height: 32,
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    margin: const EdgeInsets.only(top: 8, right: 24, left: 24),
+    decoration: BoxDecoration(
+      color: context.theme.background,
+      borderRadius: const BorderRadius.all(Radius.circular(16)),
+    ),
+    alignment: Alignment.center,
+    child: TextField(
+      onChanged: (string) => conversationFilterNotifier.keyword = string,
+      style: TextStyle(color: context.theme.text, fontSize: 14),
+      inputFormatters: [
+        LengthLimitingTextInputFormatter(kDefaultTextInputLimit),
+      ],
+      autofocus: true,
+      scrollPadding: EdgeInsets.zero,
+      decoration: InputDecoration(
+        prefixIcon: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 8),
+          child: SvgPicture.asset(
+            Resources.assetsImagesIcSearchSmallSvg,
+            renderingStrategy: RenderingStrategy.raster,
+            colorFilter: ColorFilter.mode(
+              context.theme.secondaryText,
+              BlendMode.srcIn,
             ),
-            contextMenuBuilder: (context, state) =>
-                MixinAdaptiveSelectionToolbar(editableTextState: state),
           ),
-          if (isTextEmpty)
-            IgnorePointer(
-              child: Padding(
-                padding: const EdgeInsets.only(left: 24, top: 7),
-                child: Text(
-                  context.l10n.search,
-                  style: TextStyle(
-                    color: context.theme.secondaryText,
-                    height: 1,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-        ],
+        ),
+        prefixIconConstraints: const BoxConstraints(
+          minHeight: 16,
+          minWidth: 16,
+        ),
+        isDense: true,
+        focusedBorder: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        hint: TextFieldHint(
+          context.l10n.search,
+          style: Theme.of(context).textTheme.bodyLarge!.merge(
+            TextStyle(color: context.theme.secondaryText, fontSize: 14),
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        hintFadeDuration: Duration.zero,
       ),
-    );
-  }
+      contextMenuBuilder: (context, state) =>
+          MixinAdaptiveSelectionToolbar(editableTextState: state),
+    ),
+  );
 }
 
 class _AvatarSmallCloseIcon extends StatelessWidget {
-  const _AvatarSmallCloseIcon({required this.onTap});
+  const new({required this.onTap});
 
   final VoidCallback onTap;
 
@@ -579,6 +567,7 @@ class _AvatarSmallCloseIcon extends StatelessWidget {
             child: Center(
               child: SvgPicture.asset(
                 Resources.assetsImagesSmallCloseSvg,
+                renderingStrategy: RenderingStrategy.raster,
                 colorFilter: ColorFilter.mode(
                   Colors.white.withValues(alpha: 0.9),
                   BlendMode.srcIn,
@@ -593,11 +582,7 @@ class _AvatarSmallCloseIcon extends StatelessWidget {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({
-    required this.builder,
-    required this.title,
-    required this.count,
-  });
+  const new({required this.builder, required this.title, required this.count});
 
   final IndexedWidgetBuilder builder;
   final String title;
@@ -628,13 +613,14 @@ class _Section extends StatelessWidget {
 }
 
 class _BaseItem extends StatelessWidget {
-  const _BaseItem({
+  const new({
     required this.keyword,
     required this.title,
     required this.avatar,
     required this.verified,
     required this.isBot,
     required this.membership,
+    this.isGroup = false,
     this.showSelector = false,
     this.selected = false,
   });
@@ -648,6 +634,7 @@ class _BaseItem extends StatelessWidget {
   final bool verified;
   final bool isBot;
   final sdk.Membership? membership;
+  final bool isGroup;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -668,7 +655,10 @@ class _BaseItem extends StatelessWidget {
                       : context.theme.secondaryText,
                 ),
                 alignment: Alignment.center,
-                child: SvgPicture.asset(Resources.assetsImagesSelectedSvg),
+                child: SvgPicture.asset(
+                  Resources.assetsImagesSelectedSvg,
+                  renderingStrategy: RenderingStrategy.raster,
+                ),
               ),
             ),
           ),
@@ -698,6 +688,7 @@ class _BaseItem extends StatelessWidget {
                 verified: verified,
                 isBot: isBot,
                 membership: membership,
+                isGroup: isGroup,
               ),
             ],
           ),

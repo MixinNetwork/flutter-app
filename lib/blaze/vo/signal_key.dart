@@ -13,7 +13,7 @@ part 'signal_key.g.dart';
 
 @JsonSerializable()
 class SignalKey {
-  SignalKey(
+  new(
     this.identityKey,
     this.signedPreKey,
     this.preKey,
@@ -22,8 +22,7 @@ class SignalKey {
     this.sessionId,
   );
 
-  factory SignalKey.fromJson(Map<String, dynamic> json) =>
-      _$SignalKeyFromJson(json);
+  factory fromJson(Map<String, dynamic> json) => _$SignalKeyFromJson(json);
 
   @JsonKey(name: 'identity_key')
   String identityKey;

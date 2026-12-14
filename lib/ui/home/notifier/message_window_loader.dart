@@ -1,30 +1,30 @@
 part of 'message_controller.dart';
 
-typedef RecentMessagesQuery =
-    Future<List<MessageItem>> Function(String conversationId, int limit);
-typedef MessageOrderInfoQuery =
-    Future<MessageOrderInfo?> Function(String messageId);
-typedef AroundMessageIdsQuery =
-    Future<List<String>> Function(
-      MessageOrderInfo anchor,
-      String conversationId,
-      int limit,
-    );
-typedef AroundMessagesQuery =
-    Future<List<MessageItem>> Function(
-      MessageOrderInfo anchor,
-      String conversationId,
-      int limit,
-    );
-typedef MessagesByIdsQuery =
-    Future<List<MessageItem>> Function(
-      List<String> messageIds,
-    );
+typedef RecentMessagesQuery = Future<List<MessageItem>> Function(
+  String conversationId,
+  int limit,
+);
+typedef MessageOrderInfoQuery = Future<MessageOrderInfo?> Function(
+  String messageId,
+);
+typedef AroundMessageIdsQuery = Future<List<String>> Function(
+  MessageOrderInfo anchor,
+  String conversationId,
+  int limit,
+);
+typedef AroundMessagesQuery = Future<List<MessageItem>> Function(
+  MessageOrderInfo anchor,
+  String conversationId,
+  int limit,
+);
+typedef MessagesByIdsQuery = Future<List<MessageItem>> Function(
+  List<String> messageIds,
+);
 
 enum MessageWindowDirection { older, newer }
 
 class MessageWindowLoader {
-  const MessageWindowLoader({
+  const new({
     required this.recentMessages,
     required this.messageOrderInfo,
     required this.beforeMessages,
@@ -34,7 +34,7 @@ class MessageWindowLoader {
     required this.messagesByIds,
   });
 
-  factory MessageWindowLoader.fromDao(MessageDao messageDao) {
+  factory fromDao(MessageDao messageDao) {
     Future<List<MessageItem>> messagesByIds(List<String> ids) async {
       if (ids.isEmpty) return const [];
       final messages = await messageDao.messageItemByMessageIds(ids).get();
@@ -54,7 +54,7 @@ class MessageWindowLoader {
           conversationId,
           limit,
         );
-        return messagesByIds(ids);
+        return await messagesByIds(ids);
       },
       afterMessages: (anchor, conversationId, limit) async {
         final ids = await messageDao.afterMessageIdsByConversationId(
@@ -62,7 +62,7 @@ class MessageWindowLoader {
           conversationId,
           limit,
         );
-        return messagesByIds(ids);
+        return await messagesByIds(ids);
       },
       beforeMessageIds: (anchor, conversationId, limit) => messageDao
           .beforeMessageIdsByConversationId(anchor, conversationId, limit),
@@ -80,40 +80,37 @@ class MessageWindowLoader {
   final AroundMessageIdsQuery afterMessageIds;
   final MessagesByIdsQuery messagesByIds;
 
-  Future<MessageState> loadBefore(
+  /// The page before the top of [state], oldest first. Add it with
+  /// [MessageState.addOlder].
+  Future<List<MessageItem>> loadBefore(
     MessageState state,
     String conversationId,
     int limit,
   ) async {
     final topMessageId = state.topMessage?.messageId;
-    if (topMessageId == null) return state.copyWith(isOldest: true);
+    if (topMessageId == null) return const [];
 
     final info = await messageOrderInfo(topMessageId);
-    if (info == null) return state.copyWith(isOldest: true);
+    if (info == null) return const [];
 
     final messages = await beforeMessages(info, conversationId, limit);
-    return state.copyWith(
-      top: [...messages.reversed, ...state.top],
-      isOldest: messages.length < limit,
-    );
+    return messages.reversed.toList();
   }
 
-  Future<MessageState> loadAfter(
+  /// The page after the bottom of [state], oldest first. Add it with
+  /// [MessageState.addNewer].
+  Future<List<MessageItem>> loadAfter(
     MessageState state,
     String conversationId,
     int limit,
   ) async {
     final bottomMessageId = state.bottomMessage?.messageId;
-    if (bottomMessageId == null) return state.copyWith(isLatest: true);
+    if (bottomMessageId == null) return const [];
 
     final info = await messageOrderInfo(bottomMessageId);
-    if (info == null) return state.copyWith(isLatest: true);
+    if (info == null) return const [];
 
-    final messages = await afterMessages(info, conversationId, limit);
-    return state.copyWith(
-      bottom: [...state.bottom, ...messages],
-      isLatest: messages.length < limit ? true : null,
-    );
+    return await afterMessages(info, conversationId, limit);
   }
 
   Future<MessageWindowDirection?> directionFromSource({
@@ -168,7 +165,7 @@ class MessageWindowLoader {
       );
     }
 
-    if (resolvedCenterMessageId == null) return recent();
+    if (resolvedCenterMessageId == null) return await recent();
 
     final info = await messageOrderInfo(resolvedCenterMessageId);
     if (info == null) {
@@ -176,7 +173,7 @@ class MessageWindowLoader {
         'query center missing-order '
         'target=${shortMessageId(resolvedCenterMessageId)}',
       );
-      return recent();
+      return await recent();
     }
 
     final halfLimit = limit ~/ 2;

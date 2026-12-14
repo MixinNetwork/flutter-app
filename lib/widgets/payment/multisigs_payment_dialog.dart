@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../constants/resources.dart';
 import '../../db/dao/asset_dao.dart';
@@ -14,7 +16,7 @@ import '../message/item/transfer/transfer_page.dart';
 import '../qr_code.dart';
 
 class MultisigsPaymentItem {
-  const MultisigsPaymentItem({
+  const new({
     required this.senders,
     required this.receivers,
     required this.threshold,
@@ -36,7 +38,7 @@ class MultisigsPaymentItem {
 }
 
 class Multi2MultiItem extends MultisigsPaymentItem {
-  Multi2MultiItem({
+  new({
     required super.senders,
     required super.receivers,
     required super.threshold,
@@ -65,7 +67,7 @@ extension _PaymentCodeResponseExt on MultisigsPaymentItem {
 }
 
 class _PaymentDialog extends StatelessWidget {
-  const _PaymentDialog({required this.item});
+  const new({required this.item});
 
   final MultisigsPaymentItem item;
 
@@ -96,7 +98,7 @@ class _PaymentDialog extends StatelessWidget {
 }
 
 class _MultisigsPaymentBody extends HookConsumerWidget {
-  const _MultisigsPaymentBody({required this.item});
+  const new({required this.item});
 
   final MultisigsPaymentItem item;
 
@@ -136,7 +138,7 @@ class _MultisigsPaymentBody extends HookConsumerWidget {
 }
 
 class _UsersLayout extends StatelessWidget {
-  const _UsersLayout({required this.senders, required this.receivers});
+  const new({required this.senders, required this.receivers});
 
   final List<String> senders;
   final List<String> receivers;
@@ -158,6 +160,7 @@ class _UsersLayout extends StatelessWidget {
         dimension: 24,
         child: SvgPicture.asset(
           Resources.assetsImagesIcArrowRightSvg,
+          renderingStrategy: RenderingStrategy.raster,
           colorFilter: ColorFilter.mode(context.theme.green, BlendMode.srcIn),
         ),
       ),
@@ -176,7 +179,7 @@ class _UsersLayout extends StatelessWidget {
 }
 
 class _UserCountIcon extends StatelessWidget {
-  const _UserCountIcon({required this.count});
+  const new({required this.count});
 
   final int count;
 
@@ -198,7 +201,7 @@ class _UserCountIcon extends StatelessWidget {
 }
 
 class _OverlappedUserAvatars extends StatelessWidget {
-  const _OverlappedUserAvatars({required this.children});
+  const new({required this.children});
 
   final List<Widget> children;
 
@@ -221,7 +224,7 @@ class _OverlappedUserAvatars extends StatelessWidget {
 }
 
 class _UserIcon extends HookConsumerWidget {
-  const _UserIcon({required this.userId});
+  const new({required this.userId});
 
   final String userId;
 
@@ -265,7 +268,7 @@ class _UserIcon extends HookConsumerWidget {
 }
 
 class _QrCodeLayout extends StatelessWidget {
-  const _QrCodeLayout({required this.uri});
+  const new({required this.uri});
 
   final Uri uri;
 
@@ -283,7 +286,7 @@ class _QrCodeLayout extends StatelessWidget {
 }
 
 class _DoneLayout extends StatelessWidget {
-  const _DoneLayout();
+  const new();
 
   @override
   Widget build(BuildContext context) => Column(
@@ -301,6 +304,7 @@ class _DoneLayout extends StatelessWidget {
             dimension: 60,
             child: SvgPicture.asset(
               Resources.assetsImagesCheckedSvg,
+              renderingStrategy: RenderingStrategy.raster,
               colorFilter: ColorFilter.mode(
                 context.theme.green,
                 BlendMode.srcIn,

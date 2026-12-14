@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     hide ChangeNotifierProvider, Provider;
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../../blaze/vo/transcript_minimal.dart';
 import '../../../constants/resources.dart';
@@ -31,13 +33,13 @@ import 'audio_message.dart';
 import 'unknown_message.dart';
 
 class TranscriptMessagesWatcher {
-  const TranscriptMessagesWatcher(this.watchMessages);
+  const new(this.watchMessages);
 
   final Stream<List<MessageItem>> Function() watchMessages;
 }
 
 class TranscriptMessageWidget extends HookConsumerWidget {
-  const TranscriptMessageWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -54,8 +56,8 @@ class TranscriptMessageWidget extends HookConsumerWidget {
             )
             .toList();
       } catch (error) {
-        e('TranscriptMessageWidget.build $error');
-        e('parse json failed: $content');
+        e('TranscriptMessageWidget.build ${error.runtimeType}');
+        e('parse json failed, content length: ${content.length}');
         return null;
       }
     }, [content]);
@@ -151,6 +153,7 @@ class TranscriptMessageWidget extends HookConsumerWidget {
                               alignment: Alignment.center,
                               child: SvgPicture.asset(
                                 Resources.assetsImagesPostDetailSvg,
+                                renderingStrategy: RenderingStrategy.raster,
                                 width: 20,
                                 height: 20,
                               ),
@@ -216,7 +219,7 @@ class TranscriptMessageWidget extends HookConsumerWidget {
 }
 
 class TranscriptPage extends HookConsumerWidget {
-  const TranscriptPage({
+  const new({
     required this.vlcService,
     required this.transcriptMessage,
     super.key,
@@ -247,9 +250,7 @@ class TranscriptPage extends HookConsumerWidget {
         )
         .map(
           (list) => list
-              .map(
-                (transcriptMessageItem) => transcriptMessageItem.messageItem,
-              )
+              .map((transcriptMessageItem) => transcriptMessageItem.messageItem)
               .toList(),
         );
 
@@ -262,10 +263,9 @@ class TranscriptPage extends HookConsumerWidget {
           SearchConversationKeywordNotifier(chatSideNotifier: chatSideNotifier),
       [chatSideNotifier],
     );
-    useEffect(
-      () => searchConversationKeywordNotifier.dispose,
-      [searchConversationKeywordNotifier],
-    );
+    useEffect(() => searchConversationKeywordNotifier.dispose, [
+      searchConversationKeywordNotifier,
+    ]);
 
     final tickerProvider = useSingleTickerProvider();
     final blinkNotifier = useMemoized(() => BlinkNotifier(tickerProvider));

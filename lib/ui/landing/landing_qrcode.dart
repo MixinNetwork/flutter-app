@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart' as provider;
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../constants/resources.dart';
 import '../../utils/extension/extension.dart';
@@ -13,7 +15,7 @@ import 'landing_state.dart';
 import 'notifier/landing_qrcode_notifier.dart';
 
 class LandingQrCodeWidget extends HookConsumerWidget {
-  const LandingQrCodeWidget({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,7 +69,7 @@ class LandingQrCodeWidget extends HookConsumerWidget {
 }
 
 class _QrCode extends HookConsumerWidget {
-  const _QrCode();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -146,7 +148,7 @@ class _QrCode extends HookConsumerWidget {
 }
 
 class _Loading extends StatelessWidget {
-  const _Loading({required this.title, required this.message});
+  const new({required this.title, required this.message});
 
   final String title;
   final String message;
@@ -190,7 +192,7 @@ class _Loading extends StatelessWidget {
 }
 
 class _Retry extends StatelessWidget {
-  const _Retry({required this.onTap, this.errorMessage});
+  const new({required this.onTap, this.errorMessage});
 
   final VoidCallback onTap;
 
@@ -211,6 +213,7 @@ class _Retry extends StatelessWidget {
             children: [
               SvgPicture.asset(
                 Resources.assetsImagesIcRetrySvg,
+                renderingStrategy: RenderingStrategy.raster,
                 width: 40,
                 height: 40,
               ),

@@ -28,9 +28,9 @@ extension _DatabaseExt on MixinDatabase {
 }
 
 class DatabaseOpener extends DistinctStateNotifier<AsyncValue<Database>> {
-  DatabaseOpener() : super(const AsyncValue.loading());
+  new() : super(const AsyncValue.loading());
 
-  DatabaseOpener.open(this.identityNumber) : super(const AsyncValue.loading()) {
+  new open(this.identityNumber) : super(const AsyncValue.loading()) {
     open();
   }
 

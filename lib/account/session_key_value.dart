@@ -9,7 +9,7 @@ import '../utils/hive_key_values.dart';
 import '../utils/logger.dart';
 
 class SessionKeyValue extends HiveKeyValue {
-  SessionKeyValue._() : super('session_box');
+  new _() : super('session_box');
 
   static SessionKeyValue? _instance;
 
@@ -46,8 +46,6 @@ String? encryptPin(String code) {
     e('pinToken is null');
     return null;
   }
-
-  d('pinToken: $pinToken');
 
   final pinBytes = Uint8List.fromList(utf8.encode(code));
   final timeBytes = Uint8List(8);

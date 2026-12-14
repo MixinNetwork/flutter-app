@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../constants/constants.dart';
 import '../constants/resources.dart';
@@ -10,9 +12,10 @@ import '../utils/extension/extension.dart';
 import '../utils/hook.dart';
 import 'high_light_text.dart';
 import 'interactive_decorated_box.dart';
+import 'text_field_hint.dart';
 
 class SearchTextField extends HookConsumerWidget {
-  const SearchTextField({
+  const new({
     required this.controller,
     super.key,
     this.focusNode,
@@ -83,6 +86,7 @@ class SearchTextField extends HookConsumerWidget {
               padding: const EdgeInsets.only(left: 16, right: 8),
               child: SvgPicture.asset(
                 Resources.assetsImagesIcSearchSmallSvg,
+                renderingStrategy: RenderingStrategy.raster,
                 colorFilter: ColorFilter.mode(hintColor, BlendMode.srcIn),
               ),
             ),
@@ -102,13 +106,11 @@ class SearchTextField extends HookConsumerWidget {
                         fontSize: fontSize,
                       ),
                       scrollPadding: EdgeInsets.zero,
+                      // Not filled: Material 3 adds 4 px before the text of a
+                      // filled field, which moves it away from the hint.
                       decoration: const InputDecoration(
                         isDense: true,
-                        filled: true,
                         border: InputBorder.none,
-                        fillColor: Colors.transparent,
-                        hoverColor: Colors.transparent,
-                        focusColor: Colors.transparent,
                         contentPadding: EdgeInsets.zero,
                       ),
                       inputFormatters: [
@@ -126,7 +128,7 @@ class SearchTextField extends HookConsumerWidget {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: IgnorePointer(
-                        child: Text(
+                        child: TextFieldHint(
                           hintText!,
                           style: TextStyle(
                             color: hintColor,
@@ -157,7 +159,7 @@ class SearchTextField extends HookConsumerWidget {
 }
 
 class _SearchClearIcon extends HookConsumerWidget {
-  const _SearchClearIcon({required this.onTap});
+  const new({required this.onTap});
 
   final VoidCallback onTap;
 

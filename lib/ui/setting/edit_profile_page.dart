@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../utils/extension/extension.dart';
 import '../../widgets/app_bar.dart';
@@ -14,7 +14,7 @@ import '../../widgets/toast.dart';
 import '../provider/multi_auth_provider.dart';
 
 class EditProfilePage extends HookConsumerWidget {
-  const EditProfilePage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -127,7 +127,7 @@ class EditProfilePage extends HookConsumerWidget {
 }
 
 class _Item extends StatelessWidget {
-  const _Item({
+  const new({
     required this.title,
     required this.controller,
     this.readOnly = false,
@@ -211,7 +211,7 @@ class _Item extends StatelessWidget {
 }
 
 class _DynamicHorizontalPadding extends StatelessWidget {
-  const _DynamicHorizontalPadding({required this.child});
+  const new({required this.child});
 
   final Widget child;
 

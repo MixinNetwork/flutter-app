@@ -1,10 +1,12 @@
 import 'dart:io';
 
 import 'package:auto_size_text/auto_size_text.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../account/account_key_value.dart';
 import '../../constants/resources.dart';
@@ -22,7 +24,7 @@ import '../provider/major_navigation_provider.dart';
 import '../provider/multi_auth_provider.dart';
 
 class SettingPage extends HookConsumerWidget {
-  const SettingPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,7 +41,7 @@ class SettingPage extends HookConsumerWidget {
     );
 
     return ColoredBox(
-      color: context.theme.background,
+      color: context.theme.primary,
       child: Column(
         children: [
           const SizedBox(height: 64),
@@ -86,6 +88,8 @@ class SettingPage extends HookConsumerWidget {
                                       child: SvgPicture.asset(
                                         Resources
                                             .assetsImagesTriangleWarningSvg,
+                                        renderingStrategy:
+                                            RenderingStrategy.raster,
                                         colorFilter: ColorFilter.mode(
                                           context.theme.red,
                                           BlendMode.srcIn,
@@ -140,11 +144,9 @@ class SettingPage extends HookConsumerWidget {
                       leadingAssetName: Resources.assetsImagesIcSignOutSvg,
                       title: context.l10n.signOut,
                       onTap: () async {
-                        final succeed = await runFutureWithToast(
+                        await runFutureWithToast(
                           context.accountServer.signOutAndClear(),
                         );
-                        if (!succeed) return;
-                        context.multiAuthChangeNotifier.signOut();
                       },
                       color: context.theme.red,
                       trailing: const SizedBox(),
@@ -161,7 +163,7 @@ class SettingPage extends HookConsumerWidget {
 }
 
 class _Item extends HookConsumerWidget {
-  const _Item({
+  const new({
     required this.title,
     this.leadingAssetName,
     this.destination,
@@ -191,6 +193,7 @@ class _Item extends HookConsumerWidget {
       leading: (leadingAssetName != null
           ? SvgPicture.asset(
               leadingAssetName!,
+              renderingStrategy: RenderingStrategy.raster,
               width: 24,
               height: 24,
               colorFilter: ColorFilter.mode(
@@ -218,7 +221,7 @@ class _Item extends HookConsumerWidget {
 }
 
 class _UserProfile extends HookConsumerWidget {
-  const _UserProfile();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

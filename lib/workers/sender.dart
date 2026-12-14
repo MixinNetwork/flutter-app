@@ -20,16 +20,18 @@ import '../db/mixin_database.dart' as db;
 import '../enum/message_category.dart';
 import '../utils/extension/extension.dart';
 import '../utils/logger.dart';
+import '../utils/mixin_api_client.dart';
 
 class Sender {
-  Sender(
+  new(
     this.signalProtocol,
     this.blaze,
     this.client,
     this.sessionId,
     this.accountId,
-    this.database,
-  );
+    this.database, {
+    required this.upgradeGate,
+  });
 
   final SignalProtocol signalProtocol;
   final Blaze blaze;
@@ -37,8 +39,12 @@ class Sender {
   final String sessionId;
   final String accountId;
   final Database database;
+  final ApiUpgradeGate upgradeGate;
 
   Future<MessageResult> deliver(BlazeMessage blazeMessage) async {
+    if (upgradeGate.isRequired) {
+      throw const ApiUpgradeRequiredException();
+    }
     final params = blazeMessage.params as BlazeMessageParam;
     final cid = params.conversationId;
     if (cid != null) {
@@ -47,9 +53,12 @@ class Sender {
     }
     i('deliver blazeMessage: ${blazeMessage.id}');
     final bm = await blaze.sendMessage(blazeMessage);
+    if (upgradeGate.isRequired) {
+      throw const ApiUpgradeRequiredException();
+    }
     if (bm == null) {
       await _sleep(1);
-      return deliver(blazeMessage);
+      return await deliver(blazeMessage);
     } else if (bm.error != null) {
       w(
         'deliver error code: ${bm.error?.code}, description: ${bm.error?.description}',
@@ -67,7 +76,7 @@ class Sender {
         return MessageResult(true, false, bm.error?.code);
       } else {
         await _sleep(1);
-        return deliver(blazeMessage);
+        return await deliver(blazeMessage);
       }
     } else {
       return MessageResult(true, false, bm.error?.code);
@@ -75,22 +84,28 @@ class Sender {
   }
 
   Future<BlazeMessage?> signalKeysChannel(BlazeMessage blazeMessage) async {
+    if (upgradeGate.isRequired) {
+      throw const ApiUpgradeRequiredException();
+    }
     final bm = await blaze.sendMessage(blazeMessage);
+    if (upgradeGate.isRequired) {
+      throw const ApiUpgradeRequiredException();
+    }
     if (bm == null) {
       await _sleep(1);
-      return signalKeysChannel(blazeMessage);
+      return await signalKeysChannel(blazeMessage);
     } else if (bm.error != null) {
       if (bm.error?.code == forbidden) {
         return null;
       } else {
         await _sleep(1);
-        return signalKeysChannel(blazeMessage);
+        return await signalKeysChannel(blazeMessage);
       }
     }
     return bm;
   }
 
-  Future<void> _sleep(int seconds) async =>
+  Future<void> _sleep(int seconds) =>
       Future.delayed(Duration(seconds: seconds));
 
   Future<bool> checkSignalSession(String recipientId, String sessionId) async {
@@ -232,7 +247,7 @@ class Sender {
     final result = await deliver(bm);
     i('result retry:${result.retry}, success: ${result.success}');
     if (result.retry) {
-      return checkSessionSenderKey(conversationId);
+      return await checkSessionSenderKey(conversationId);
     }
     if (result.success) {
       final messageIds = signalKeyMessages.map(
@@ -366,6 +381,7 @@ class Sender {
         participants: <ParticipantRequest>[
           ParticipantRequest(userId: conversation.ownerId!),
         ],
+        randomId: const Uuid().v4(),
       ),
     );
 
@@ -449,7 +465,7 @@ class Sender {
     );
     final result = await deliver(bm);
     if (result.retry) {
-      return sendSenderKey(conversationId, recipientId, sessionId);
+      return await sendSenderKey(conversationId, recipientId, sessionId);
     }
     if (result.success) {
       await database.participantSessionDao.insert(
@@ -468,14 +484,9 @@ class Sender {
     String conversationId,
     String recipientId,
   ) async {
-    final plainText = PlainJsonMessage(
-      kNoKey,
-      null,
-      null,
-      null,
-      null,
-      null,
-    ).toJson().toString();
+    final plainText = jsonEncode(
+      PlainJsonMessage(kNoKey, null, null, null, null, null),
+    );
     final encoded = base64Encode(utf8.encode(plainText));
     final blazeParam = BlazeMessageParam(
       conversationId: conversationId,

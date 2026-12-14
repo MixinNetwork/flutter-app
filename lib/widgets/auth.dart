@@ -1,13 +1,15 @@
 import 'dart:async';
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:rxdart/rxdart.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../account/security_key_value.dart';
 import '../constants/resources.dart';
@@ -18,13 +20,17 @@ import '../utils/event_bus.dart';
 import '../utils/extension/extension.dart';
 import '../utils/hook.dart';
 import 'dialog.dart';
+import 'pin_field.dart';
 
 const _lockDuration = Duration(minutes: 1);
 
 enum LockEvent { lock, unlock }
 
+/// Whether the main window shows the lock screen, for views outside it.
+final appLocked = ValueNotifier(false);
+
 class AuthGuard extends HookConsumerWidget {
-  const AuthGuard({required this.child, super.key});
+  const new({required this.child, super.key});
 
   final Widget child;
 
@@ -41,7 +47,7 @@ class AuthGuard extends HookConsumerWidget {
 }
 
 class _AuthGuard extends HookConsumerWidget {
-  const _AuthGuard({required this.child});
+  const new({required this.child});
 
   final Widget child;
 
@@ -49,6 +55,10 @@ class _AuthGuard extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final focusNode = useFocusNode();
     final textEditingController = useTextEditingController();
+    final pinController = usePinInputController(
+      textController: textEditingController,
+      focusNode: focusNode,
+    );
 
     final hasPasscode =
         useMemoizedStream(SecurityKeyValue.instance.watchHasPasscode).data ??
@@ -60,6 +70,27 @@ class _AuthGuard extends HookConsumerWidget {
 
     final hasError = useState(false);
     final lock = useState(SecurityKeyValue.instance.hasPasscode);
+    final attempt = useRef(0);
+
+    // A check that ends after an unlock or relock must not affect the new state.
+    useEffect(() {
+      attempt.value++;
+      hasError.value = false;
+      return null;
+    }, [lock.value]);
+
+    useEffect(() {
+      appLocked.value = lock.value;
+      return null;
+    }, [lock.value]);
+
+    // A cleanup of the effect above would run after the next effect, and so
+    // would mark the app as unlocked on each lock.
+    useEffect(
+      () =>
+          () => appLocked.value = false,
+      const [],
+    );
 
     useEffect(() {
       final listen = EventBus.instance.on.whereType<LockEvent>().listen((
@@ -151,6 +182,7 @@ class _AuthGuard extends HookConsumerWidget {
                       children: [
                         SvgPicture.asset(
                           Resources.assetsImagesLockSvg,
+                          renderingStrategy: RenderingStrategy.raster,
                           width: 68,
                           height: 68,
                           colorFilter: ColorFilter.mode(
@@ -172,35 +204,46 @@ class _AuthGuard extends HookConsumerWidget {
                         SizedBox(
                           width: 204,
                           // height: 14,
-                          child: PinCodeTextField(
-                            appContext: context,
+                          child: MaterialPinField(
                             length: 6,
-                            controller: textEditingController,
+                            pinController: pinController,
                             inputFormatters: [
                               FilteringTextInputFormatter.digitsOnly,
                             ],
-                            pinTheme: PinTheme(
-                              activeColor: context.theme.text,
-                              inactiveColor: context.theme.text,
-                              selectedColor: context.theme.text,
-                              fieldWidth: 15,
+                            theme: borderPinTheme(
+                              borderColor: context.theme.text,
+                              focusedBorderColor: context.theme.text,
+                              filledBorderColor: context.theme.text,
                               borderWidth: 1,
-                              shape: PinCodeFieldShape.circle,
+                              // (204 - 6 * 15) / 5
+                              spacing: 22.8,
+                              shape: MaterialPinShape.circle,
                             ),
                             obscureText: true,
-                            autoDisposeControllers: false,
+                            blinkWhenObscuring: false,
+                            enableHapticFeedback: false,
                             obscuringWidget: Container(
+                              width: 15,
+                              height: 15,
                               decoration: BoxDecoration(
                                 color: context.theme.text,
                                 shape: BoxShape.circle,
                               ),
                             ),
                             autoFocus: true,
-                            focusNode: focusNode,
-                            showCursor: false,
-                            onCompleted: (value) {
-                              textEditingController.text = '';
-                              if (SecurityKeyValue.instance.passcode == value) {
+                            onCompleted: (value) async {
+                              final currentAttempt = ++attempt.value;
+                              // Clearing inside the callback would leave the
+                              // field thinking it is still complete.
+                              scheduleMicrotask(pinController.clear);
+                              final matches = await SecurityKeyValue.instance
+                                  .verifyPasscode(value);
+                              if (!context.mounted ||
+                                  !lock.value ||
+                                  attempt.value != currentAttempt) {
+                                return;
+                              }
+                              if (matches) {
                                 lock.value = false;
                               } else {
                                 hasError.value = true;

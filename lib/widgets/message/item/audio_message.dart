@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 import '../../../db/mixin_database.dart' hide Message, Offset;
@@ -20,11 +20,12 @@ import '../message_style.dart';
 import 'transcript_message.dart';
 
 class AudioMessage extends HookConsumerWidget {
-  const AudioMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isTranscriptPage = useIsTranscriptPage();
+    final transcriptId = TranscriptPage.of(context)?.messageId;
     final messageId = useMessageConverter(
       converter: (state) => state.messageId,
     );
@@ -42,9 +43,8 @@ class AudioMessage extends HookConsumerWidget {
     );
 
     final duration = useMessageConverter(
-      converter: (state) => Duration(
-        milliseconds: int.tryParse(state.mediaDuration ?? '') ?? 0,
-      ),
+      converter: (state) =>
+          Duration(milliseconds: int.tryParse(state.mediaDuration ?? '') ?? 0),
     );
 
     final isMessageSentOut =
@@ -79,9 +79,8 @@ class AudioMessage extends HookConsumerWidget {
             case MediaStatus.canceled:
               if (isMessageSentOut && message.mediaUrl?.isNotEmpty == true) {
                 if (isTranscriptPage) {
-                  final transcriptMessageId = TranscriptPage.of(
-                    context,
-                  )?.messageId;
+                  final transcriptMessageId = TranscriptPage.of(context)
+                      ?.messageId;
                   context.accountServer.reUploadTranscriptAttachment(
                     transcriptMessageId!,
                   );
@@ -89,11 +88,15 @@ class AudioMessage extends HookConsumerWidget {
                   context.accountServer.reUploadAttachment(message);
                 }
               } else {
-                context.accountServer.downloadAttachment(message.messageId);
+                context.accountServer.downloadAttachment(
+                  message.messageId,
+                  transcriptId: transcriptId,
+                );
               }
             case MediaStatus.pending:
               context.accountServer.cancelProgressAttachmentJob(
                 message.messageId,
+                transcriptId: transcriptId,
               );
             case MediaStatus.expired:
             case null:
@@ -111,7 +114,7 @@ class AudioMessage extends HookConsumerWidget {
                         ? const StatusUpload()
                         : const StatusDownload();
                   case MediaStatus.pending:
-                    return const StatusPending();
+                    return StatusPending(transcriptId: transcriptId);
                   case MediaStatus.expired:
                     return const StatusWarning();
                   case MediaStatus.done:
@@ -152,7 +155,7 @@ class AudioMessage extends HookConsumerWidget {
 }
 
 class _AnimatedWave extends HookConsumerWidget {
-  const _AnimatedWave({required this.duration});
+  const new({required this.duration});
 
   final Duration duration;
 
@@ -205,10 +208,8 @@ class _AnimatedWave extends HookConsumerWidget {
 }
 
 class AudioMessagesPlayAgent {
-  AudioMessagesPlayAgent(
-    List<MessageItem> list,
-    this.convertMessageAbsolutePath,
-  ) : _list = list.where((e) => e.type.isAudio).toList();
+  new(List<MessageItem> list, this.convertMessageAbsolutePath)
+    : _list = list.where((e) => e.type.isAudio).toList();
 
   final List<MessageItem> _list;
   final String Function(MessageItem? messageItem) convertMessageAbsolutePath;

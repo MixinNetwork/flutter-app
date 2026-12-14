@@ -7,7 +7,7 @@ part 'offset_dao.g.dart';
 
 @DriftAccessor()
 class OffsetDao extends DatabaseAccessor<MixinDatabase> with _$OffsetDaoMixin {
-  OffsetDao(super.db);
+  new(super.db);
 
   Future<int> insert(Offset offset) =>
       into(db.offsets).insertOnConflictUpdate(offset);

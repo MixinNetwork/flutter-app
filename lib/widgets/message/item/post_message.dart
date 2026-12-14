@@ -1,7 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../../constants/resources.dart';
 import '../../../db/mixin_database.dart' hide Message, Offset;
@@ -21,7 +24,7 @@ const _decoration = BoxDecoration(
 );
 
 class PostMessage extends HookConsumerWidget {
-  const PostMessage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,7 +37,14 @@ class PostMessage extends HookConsumerWidget {
         constraints: const BoxConstraints(maxWidth: 400),
         child: DefaultTextStyle.merge(
           style: TextStyle(fontSize: context.messageStyle.primaryFontSize),
-          child: MessagePost(showStatus: true, content: content),
+          child: MessagePost(
+            showStatus: true,
+            content: content,
+            cacheKey: buildMarkdownCacheKey(
+              namespace: 'post',
+              id: context.message.messageId,
+            ),
+          ),
         ),
       ),
     );
@@ -42,13 +52,14 @@ class PostMessage extends HookConsumerWidget {
 }
 
 class MessagePost extends StatelessWidget {
-  const MessagePost({
+  const new({
     required this.showStatus,
     required this.content,
     super.key,
     this.padding,
     this.decoration,
     this.clickable = true,
+    this.cacheKey,
   });
 
   final EdgeInsetsGeometry? padding;
@@ -56,6 +67,7 @@ class MessagePost extends StatelessWidget {
   final bool showStatus;
   final String content;
   final bool clickable;
+  final String? cacheKey;
 
   @override
   Widget build(BuildContext context) => InteractiveDecoratedBox(
@@ -79,12 +91,14 @@ class MessagePost extends StatelessWidget {
                   maxHeight: 400,
                 ),
                 child: ScrollConfiguration(
-                  behavior: ScrollConfiguration.of(
-                    context,
-                  ).copyWith(scrollbars: false),
+                  behavior: ScrollConfiguration.of(context)
+                      .copyWith(scrollbars: false),
                   child: SingleChildScrollView(
                     physics: const NeverScrollableScrollPhysics(),
-                    child: MarkdownColumn(data: postContent),
+                    child: MarkdownColumn(
+                      data: postContent,
+                      cacheKey: cacheKey,
+                    ),
                   ),
                 ),
               );
@@ -110,7 +124,7 @@ class MessagePost extends StatelessWidget {
 }
 
 class PostDetailIcon extends StatelessWidget {
-  const PostDetailIcon({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -118,6 +132,7 @@ class PostDetailIcon extends StatelessWidget {
     alignment: Alignment.center,
     child: SvgPicture.asset(
       Resources.assetsImagesPostDetailSvg,
+      renderingStrategy: RenderingStrategy.raster,
       width: 20,
       height: 20,
     ),
@@ -125,48 +140,69 @@ class PostDetailIcon extends StatelessWidget {
 }
 
 class PostPreview extends StatelessWidget {
-  const PostPreview({required this.message, super.key});
+  const new({required this.content, this.cacheKey, super.key});
 
   static Future<void> push(
     BuildContext context, {
     required MessageItem message,
+    String? content,
   }) => showGeneralDialog(
     context: context,
     barrierColor: Colors.transparent,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    pageBuilder:
-        (
-          buildContext,
-          animation,
-          secondaryAnimation,
-        ) => InheritedTheme.capture(
+    requestFocus: true,
+    pageBuilder: (buildContext, animation, secondaryAnimation) =>
+        InheritedTheme.capture(
           from: context,
           to: Navigator.of(context, rootNavigator: true).context,
-        ).wrap(PostPreview(message: message)),
-  );
-
-  final MessageItem message;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: context.theme.background,
-    child: Column(
-      children: [
-        MixinAppBar(
-          leading: const SizedBox(),
-          actions: [MixinCloseButton(onTap: () => Navigator.pop(context))],
-        ),
-        Expanded(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: Markdown(
-              data: message.content ?? '',
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 32),
+        ).wrap(
+          PostPreview(
+            content: content ?? message.content ?? '',
+            cacheKey: buildMarkdownCacheKey(
+              namespace: content == null ? 'post-preview' : 'file-preview',
+              id: message.messageId,
             ),
           ),
         ),
-      ],
+  );
+
+  final String content;
+  final String? cacheKey;
+
+  @override
+  Widget build(BuildContext context) => FocusableActionDetector(
+    shortcuts: const {
+      SingleActivator(LogicalKeyboardKey.escape): _PostPreviewEscapeIntent(),
+    },
+    actions: {
+      _PostPreviewEscapeIntent: CallbackAction<Intent>(
+        onInvoke: (intent) => Navigator.maybePop(context),
+      ),
+    },
+    autofocus: true,
+    child: Material(
+      color: context.theme.background,
+      child: Column(
+        children: [
+          MixinAppBar(
+            leading: const SizedBox(),
+            actions: [MixinCloseButton(onTap: () => Navigator.pop(context))],
+          ),
+          Expanded(
+            child: Markdown(
+              data: content,
+              cacheKey: cacheKey,
+              maxContentWidth: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 32),
+            ),
+          ),
+        ],
+      ),
     ),
   );
+}
+
+class _PostPreviewEscapeIntent extends Intent {
+  const new();
 }

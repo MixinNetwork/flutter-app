@@ -1,13 +1,16 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../constants/resources.dart';
 import '../../db/mixin_database.dart';
 import '../../ui/provider/conversation_provider.dart';
+import '../../utils/datetime_format_utils.dart';
 import '../../utils/extension/extension.dart';
 import '../message_status_icon.dart';
 import 'message.dart';
@@ -24,11 +27,7 @@ bool _isRepresentative(
     (message.userId != userId);
 
 class MessageDatetimeAndStatus extends HookConsumerWidget {
-  const MessageDatetimeAndStatus({
-    super.key,
-    this.color,
-    this.hideStatus = false,
-  });
+  const new({super.key, this.color, this.hideStatus = false});
 
   final Color? color;
   final bool hideStatus;
@@ -105,7 +104,7 @@ class MessageDatetimeAndStatus extends HookConsumerWidget {
 }
 
 class _ChatIcon extends StatelessWidget {
-  const _ChatIcon({required this.assetName, this.color});
+  const new({required this.assetName, this.color});
 
   final Color? color;
   final String assetName;
@@ -113,6 +112,7 @@ class _ChatIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SvgPicture.asset(
     assetName,
+    renderingStrategy: RenderingStrategy.raster,
     width: 8,
     height: 8,
     colorFilter: ColorFilter.mode(
@@ -127,16 +127,18 @@ class _ChatIcon extends StatelessWidget {
 }
 
 class _MessageDatetime extends HookConsumerWidget {
-  const _MessageDatetime({required this.dateTime, this.color});
+  const new({required this.dateTime, this.color});
 
   final DateTime dateTime;
   final Color? color;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final text = useMemoized(() => DateFormat.Hm().format(dateTime.toLocal()), [
-      dateTime,
-    ]);
+    final text = useMemoized(
+      () =>
+          cachedDateFormat(DateFormat.HOUR24_MINUTE).format(dateTime.toLocal()),
+      [dateTime],
+    );
 
     return Text(
       text,

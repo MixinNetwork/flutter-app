@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     hide ChangeNotifierProvider, Provider;
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../db/mixin_database.dart' as db;
@@ -13,7 +13,7 @@ import 'message.dart';
 import 'message_style.dart';
 
 class MessageDayTime extends HookConsumerWidget {
-  const MessageDayTime({required this.dateTime, super.key});
+  const new({required this.dateTime, super.key});
 
   final DateTime dateTime;
 
@@ -31,7 +31,7 @@ class MessageDayTime extends HookConsumerWidget {
 }
 
 class MessageDayTimeChip extends HookConsumerWidget {
-  const MessageDayTimeChip({required this.dateTime, super.key});
+  const new({required this.dateTime, super.key});
 
   final DateTime dateTime;
 
@@ -64,7 +64,7 @@ class MessageDayTimeChip extends HookConsumerWidget {
 }
 
 class _CurrentShowingMessages {
-  _CurrentShowingMessages();
+  new();
 
   final List<db.MessageItem> items = [];
   final List<Element> elements = [];
@@ -89,9 +89,7 @@ class _CurrentShowingMessages {
     final prev = widget.row?.prev ?? widget.prev;
 
     final dayTimeElement = !isSameDay(message.createdAt, prev?.createdAt)
-        ? element.descendantFirstOfOrNull(
-            (e) => e.widget is MessageDayTimeChip,
-          )
+        ? element.descendantFirstOfOrNull((e) => e.widget is MessageDayTimeChip)
         : null;
     if (!reverse) {
       items.add(message);
@@ -106,11 +104,7 @@ class _CurrentShowingMessages {
 }
 
 class MessageDayTimeViewportEntry {
-  const MessageDayTimeViewportEntry({
-    required this.message,
-    required this.messageKey,
-    this.dayTimeKey,
-  });
+  const new({required this.message, required this.messageKey, this.dayTimeKey});
 
   final db.MessageItem message;
   final GlobalKey messageKey;
@@ -118,7 +112,7 @@ class MessageDayTimeViewportEntry {
 }
 
 class MessageDayTimeViewportWidget extends HookConsumerWidget {
-  const MessageDayTimeViewportWidget._create(
+  const new _create(
     this._traversalCurrentShowingMessageElements, {
     required this.child,
     required this.scrollController,
@@ -126,7 +120,7 @@ class MessageDayTimeViewportWidget extends HookConsumerWidget {
     super.key,
   });
 
-  factory MessageDayTimeViewportWidget.chatPage({
+  factory chatPage({
     required Widget child,
     required ScrollController scrollController,
     required List<MessageDayTimeViewportEntry> entries,
@@ -143,7 +137,7 @@ class MessageDayTimeViewportWidget extends HookConsumerWidget {
     child: child,
   );
 
-  factory MessageDayTimeViewportWidget.singleList({
+  factory singleList({
     required Widget child,
     required ScrollController scrollController,
     required GlobalKey listKey,
@@ -296,11 +290,12 @@ class MessageDayTimeViewportWidget extends HookConsumerWidget {
       dateTime.value = items.getOrNull(firstInScreenIndex)?.createdAt;
     }
 
+    // The listener outlives this build, so it runs the latest traversal.
+    final traversal = useRef(doTraversal)..value = doTraversal;
     useEffect(() {
-      scrollController.addListener(doTraversal);
-      return () {
-        scrollController.removeListener(doTraversal);
-      };
+      void listener() => traversal.value();
+      scrollController.addListener(listener);
+      return () => scrollController.removeListener(listener);
     }, [scrollController]);
 
     useEffect(() {
@@ -332,9 +327,7 @@ class MessageDayTimeViewportWidget extends HookConsumerWidget {
                       ),
                       child: Align(
                         alignment: Alignment.topCenter,
-                        child: MessageDayTimeChip(
-                          dateTime: dateTime.value!,
-                        ),
+                        child: MessageDayTimeChip(dateTime: dateTime.value!),
                       ),
                     ),
                 ],

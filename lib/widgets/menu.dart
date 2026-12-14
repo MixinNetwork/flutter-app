@@ -4,13 +4,13 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_portal/flutter_portal.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart'
     hide ChangeNotifierProvider, Provider;
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_logger/mixin_logger.dart';
 import 'package:provider/provider.dart';
 import 'package:super_context_menu/src/default_builder/group_intrinsic_width.dart';
@@ -19,6 +19,8 @@ import 'package:super_context_menu/src/mobile.dart';
 import 'package:super_context_menu/src/scaffold/desktop/menu_widget_builder.dart';
 import 'package:super_context_menu/src/scaffold/mobile/menu_widget_builder.dart';
 import 'package:super_context_menu/super_context_menu.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../constants/resources.dart';
 import '../utils/extension/extension.dart';
@@ -29,17 +31,14 @@ import 'interactive_decorated_box.dart';
 import 'portal_providers.dart';
 
 class MenusWithSeparator extends Menu {
-  MenusWithSeparator({
-    required List<List<MenuElement>> childrens,
-    super.title,
-    super.image,
-  }) : super(
-         children: childrens
-             .where((element) => element.isNotEmpty)
-             .joinList([MenuSeparator()])
-             .expand((element) => element.toList())
-             .toList(),
-       );
+  new({required List<List<MenuElement>> childrens, super.title, super.image})
+    : super(
+        children: childrens
+            .where((element) => element.isNotEmpty)
+            .joinList([MenuSeparator()])
+            .expand((element) => element.toList())
+            .toList(),
+      );
 }
 
 extension ContextMenuPortalEntrySender on BuildContext {
@@ -49,11 +48,12 @@ extension ContextMenuPortalEntrySender on BuildContext {
   void closeMenu() => read<ValueNotifier<Offset?>?>()?.value = null;
 }
 
-typedef CustomPopupMenuItemBuilder<T> =
-    List<CustomPopupMenuItem<T>> Function(BuildContext context);
+typedef CustomPopupMenuItemBuilder<T> = List<CustomPopupMenuItem<T>> Function(
+  BuildContext context,
+);
 
 class CustomPopupMenuButton<T> extends HookConsumerWidget {
-  const CustomPopupMenuButton({
+  const new({
     required this.itemBuilder,
     super.key,
     this.onSelected,
@@ -109,7 +109,7 @@ class CustomPopupMenuButton<T> extends HookConsumerWidget {
 }
 
 class CustomPopupMenuItem<T> {
-  CustomPopupMenuItem({
+  new({
     required this.title,
     required this.value,
     this.isDestructiveAction = false,
@@ -123,7 +123,7 @@ class CustomPopupMenuItem<T> {
 }
 
 class ContextMenuPortalEntry extends HookConsumerWidget {
-  const ContextMenuPortalEntry({
+  const new({
     required this.child,
     required this.buildMenus,
     super.key,
@@ -216,7 +216,7 @@ class ContextMenuPortalEntry extends HookConsumerWidget {
 }
 
 class Barrier extends StatelessWidget {
-  const Barrier({
+  const new({
     required this.onClose,
     required this.visible,
     required this.child,
@@ -242,7 +242,7 @@ class Barrier extends StatelessWidget {
 }
 
 class PositionedLayoutDelegate extends SingleChildLayoutDelegate {
-  PositionedLayoutDelegate({required this.position});
+  new({required this.position});
 
   final Offset position;
 
@@ -274,7 +274,7 @@ class PositionedLayoutDelegate extends SingleChildLayoutDelegate {
 }
 
 class ContextMenuPage extends StatelessWidget {
-  const ContextMenuPage({required this.menus, super.key});
+  const new({required this.menus, super.key});
 
   final List<Widget> menus;
 
@@ -289,7 +289,7 @@ class ContextMenuPage extends StatelessWidget {
 }
 
 class _ContextMenuContainerLayout extends StatelessWidget {
-  const _ContextMenuContainerLayout({required this.child});
+  const new({required this.child});
 
   final Widget child;
 
@@ -335,7 +335,7 @@ class _ContextMenuContainerLayout extends StatelessWidget {
 }
 
 class ContextMenu extends StatelessWidget {
-  const ContextMenu({
+  const new({
     required this.title,
     super.key,
     this.isDestructiveAction = false,
@@ -343,7 +343,7 @@ class ContextMenu extends StatelessWidget {
     this.icon,
   }) : _subMenuMode = false;
 
-  const ContextMenu._sub({
+  const new _sub({
     required this.title,
     this.isDestructiveAction = false,
     this.icon,
@@ -394,6 +394,7 @@ class ContextMenu extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 8),
                   child: SvgPicture.asset(
                     icon!,
+                    renderingStrategy: RenderingStrategy.raster,
                     colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
                     width: 20,
                     height: 20,
@@ -408,6 +409,7 @@ class ContextMenu extends StatelessWidget {
               if (_subMenuMode)
                 SvgPicture.asset(
                   Resources.assetsImagesIcArrowRightSvg,
+                  renderingStrategy: RenderingStrategy.raster,
                   width: 20,
                   height: 20,
                   colorFilter: ColorFilter.mode(
@@ -424,7 +426,7 @@ class ContextMenu extends StatelessWidget {
 }
 
 class SubContextMenu extends StatelessWidget {
-  const SubContextMenu({
+  const new({
     required this.title,
     required this.menus,
     super.key,
@@ -457,11 +459,11 @@ class SubContextMenu extends StatelessWidget {
 }
 
 class SubMenuClickedByTouchNotification extends Notification {
-  const SubMenuClickedByTouchNotification();
+  const new();
 }
 
 class CustomDesktopMenuWidgetBuilder extends DefaultDesktopMenuWidgetBuilder {
-  CustomDesktopMenuWidgetBuilder();
+  new();
 
   static DefaultDesktopMenuTheme _themeForContext(BuildContext context) =>
       DefaultDesktopMenuTheme.themeForBrightness(context.brightness);
@@ -664,14 +666,15 @@ extension on SingleActivator {
   String stringRepresentation() => [
     if (control) 'Ctrl',
     if (alt) 'Alt',
-    if (meta) defaultTargetPlatform == TargetPlatform.macOS ? 'Cmd' : 'Meta',
+    if (meta)
+      if (defaultTargetPlatform == TargetPlatform.macOS) 'Cmd' else 'Meta',
     if (shift) 'Shift',
     trigger.keyLabel,
   ].join('+');
 }
 
 class CustomContextMenuWidget extends StatelessWidget {
-  CustomContextMenuWidget({
+  new({
     required this.child,
     required this.menuProvider,
     super.key,

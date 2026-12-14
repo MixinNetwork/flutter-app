@@ -17,7 +17,7 @@ import '../util/util.dart';
 part 'message_dao.g.dart';
 
 class MessageOrderInfo {
-  MessageOrderInfo({required this.rowId, required this.createdAt});
+  new({required this.rowId, required this.createdAt});
 
   final int rowId;
   final int createdAt;
@@ -26,7 +26,10 @@ class MessageOrderInfo {
 @DriftAccessor(include: {'../moor/dao/message.drift'})
 class MessageDao extends DatabaseAccessor<MixinDatabase>
     with _$MessageDaoMixin {
-  MessageDao(super.db);
+  new(super.db);
+
+  final Map<String, _PendingConversationProjection> _pendingProjections = {};
+  Timer? _projectionTimer;
 
   Stream<List<MessageItem>> watchInsertOrReplaceMessageStream(
     String conversationId,
@@ -47,7 +50,7 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
                 .reduce((value, element) => [...value, ...element])
                 .toList();
             final messages = <MessageItem>[];
-            final chunked = miniMessageItems.chunked(kMarkLimit);
+            final chunked = miniMessageItems.slices(kMarkLimit);
             for (final miniMessageItems in chunked) {
               messages.addAll(
                 await _baseMessageItems(
@@ -168,60 +171,100 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     if (result is int && result <= 0) return result;
     final miniMessage = await miniMessageByIds(messageIds).get();
     DataBaseEventBus.instance.insertOrReplaceMessages(miniMessage);
+    miniMessage
+        .map((message) => message.conversationId)
+        .toSet()
+        .forEach(DataBaseEventBus.instance.updateConversation);
     return result;
   }
 
-  final Map<String, void Function()> _conversationUnseenTaskRunner = {};
-
-  void _updateConversationUnseenCount(
+  void _scheduleConversationProjection(
     Message message,
     String currentUserId, {
     bool cleanDraft = true,
   }) {
-    final conversationId = message.conversationId;
+    _pendingProjections.update(
+      message.conversationId,
+      (pending) => pending.merge(
+        hasIncoming: message.userId != currentUserId,
+        cleanDraft: cleanDraft && message.userId == currentUserId,
+      ),
+      ifAbsent: () => _PendingConversationProjection(
+        currentUserId: currentUserId,
+        hasIncoming: message.userId != currentUserId,
+        cleanDraft: cleanDraft && message.userId == currentUserId,
+      ),
+    );
+    _projectionTimer ??= Timer(Duration.zero, _flushConversationProjections);
+  }
 
-    if (message.userId == currentUserId) {
-      db.conversationDao.updateLastSentMessage(
-        conversationId,
-        message.messageId,
-        message.createdAt,
-        cleanDraft: cleanDraft,
+  Future<void> _flushConversationProjections() async {
+    _projectionTimer = null;
+    final pending = Map.of(_pendingProjections);
+    _pendingProjections.clear();
+    try {
+      await Future.wait([
+        for (final entry in pending.entries)
+          _updateConversationProjection(entry.key, entry.value),
+      ]);
+    } catch (error, stackTrace) {
+      e('conversation projection failed: $error $stackTrace');
+    }
+    if (_pendingProjections.isNotEmpty) {
+      _projectionTimer = Timer(Duration.zero, _flushConversationProjections);
+    }
+  }
+
+  Future<void> _updateConversationProjection(
+    String conversationId,
+    _PendingConversationProjection pending,
+  ) async {
+    final messages = db.messages;
+    final latest =
+        await (selectOnly(messages)
+              ..addColumns([messages.messageId, messages.createdAt])
+              ..where(messages.conversationId.equals(conversationId))
+              ..orderBy([
+                OrderingTerm.desc(messages.createdAt),
+                OrderingTerm.desc(messages.rowId),
+              ])
+              ..limit(1))
+            .map(
+              (row) => (
+                messageId: row.read(messages.messageId)!,
+                createdAt: messages.createdAt.converter.fromSql(
+                  row.read(messages.createdAt),
+                ),
+              ),
+            )
+            .getSingleOrNull();
+    if (latest == null) {
+      e(
+        'failed to update conversation last message, latest message is null $conversationId',
       );
       return;
     }
 
-    Future<void> _update(String conversationId) async {
-      final latest = await messagesByConversationId(
+    if (!pending.hasIncoming) {
+      await db.conversationDao.updateLastSentMessage(
         conversationId,
-        1,
-      ).getSingleOrNull();
-      if (latest == null) {
-        e(
-          'failed to update conversation last message, latest message is null $conversationId',
-        );
-        return;
-      }
-
-      await db.conversationDao.updateUnseenMessageCountAndLastMessageId(
-        conversationId,
-        currentUserId,
         latest.messageId,
         latest.createdAt,
+        cleanDraft: pending.cleanDraft,
       );
-    }
-
-    if (_conversationUnseenTaskRunner[conversationId] != null) {
-      _conversationUnseenTaskRunner[conversationId] = () =>
-          _update(conversationId);
       return;
-    } else {
-      _conversationUnseenTaskRunner[conversationId] = () =>
-          _update(conversationId);
-      Future.delayed(kDefaultThrottleDuration).then((value) {
-        final runner = _conversationUnseenTaskRunner.remove(conversationId);
-        runner?.call();
-      });
     }
+    if (pending.cleanDraft) {
+      await (db.update(db.conversations)
+            ..where((row) => row.conversationId.equals(conversationId)))
+          .write(const ConversationsCompanion(draft: Value('')));
+    }
+    await db.conversationDao.updateUnseenMessageCountAndLastMessageId(
+      conversationId,
+      pending.currentUserId,
+      latest.messageId,
+      latest.createdAt,
+    );
   }
 
   Future<int> insert(
@@ -241,7 +284,7 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     ];
     final result = (await Future.wait(futures)).first as int;
 
-    _updateConversationUnseenCount(
+    _scheduleConversationProjection(
       message,
       currentUserId,
       cleanDraft: cleanDraft,
@@ -368,11 +411,9 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
           db.messages.status.equalsValue(status),
     );
     if (already) return -1;
-    return _sendInsertOrReplaceEventWithFuture(
+    return await _sendInsertOrReplaceEventWithFuture(
       [messageId],
-      (db.update(db.messages)..where(
-            (tbl) => tbl.messageId.equals(messageId),
-          ))
+      (db.update(db.messages)..where((tbl) => tbl.messageId.equals(messageId)))
           .write(MessagesCompanion(status: Value(status))),
     );
   }
@@ -383,30 +424,43 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     required int mediaSize,
     required MediaStatus mediaStatus,
     String? content,
+    String? transcriptId,
   }) async {
-    final [messageResult, transcriptMessageResult] = await db.transaction(
-      () => Future.wait([
-        (db.update(
-          db.messages,
-        )..where((tbl) => tbl.messageId.equals(messageId))).write(
-          MessagesCompanion(
-            mediaUrl: Value(path.pathBasename),
-            mediaSize: Value(mediaSize),
-            mediaStatus: Value(mediaStatus),
-          ),
+    var messageResult = 0;
+    var transcriptMessageResult = 0;
+    await db.transaction(() async {
+      if (transcriptId == null) {
+        messageResult =
+            await (db.update(
+              db.messages,
+            )..where((tbl) => tbl.messageId.equals(messageId))).write(
+              MessagesCompanion(
+                mediaUrl: Value(path.pathBasename),
+                mediaSize: Value(mediaSize),
+                mediaStatus: Value(mediaStatus),
+              ),
+            );
+      }
+
+      final update = db.update(db.transcriptMessages);
+      if (transcriptId == null) {
+        update.where((tbl) => tbl.messageId.equals(messageId));
+      } else {
+        update.where(
+          (tbl) =>
+              tbl.transcriptId.equals(transcriptId) &
+              tbl.messageId.equals(messageId),
+        );
+      }
+      transcriptMessageResult = await update.write(
+        TranscriptMessagesCompanion(
+          mediaUrl: Value(path.pathBasename),
+          mediaSize: Value(mediaSize),
+          mediaStatus: Value(mediaStatus),
+          content: content != null ? Value(content) : const Value.absent(),
         ),
-        (db.update(
-          db.transcriptMessages,
-        )..where((tbl) => tbl.messageId.equals(messageId))).write(
-          TranscriptMessagesCompanion(
-            mediaUrl: Value(path.pathBasename),
-            mediaSize: Value(mediaSize),
-            mediaStatus: Value(mediaStatus),
-            content: content != null ? Value(content) : const Value.absent(),
-          ),
-        ),
-      ]),
-    );
+      );
+    });
 
     await _notifyEventByMessageId(
       messageId,
@@ -415,21 +469,45 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     );
   }
 
-  Future<void> updateMediaStatus(String messageId, MediaStatus status) async {
-    if (!await hasMediaStatus(messageId, status, true)) return;
+  Future<void> updateMediaStatus(
+    String messageId,
+    MediaStatus status, {
+    String? transcriptId,
+  }) async {
+    final hasStatus = transcriptId == null
+        ? await hasMediaStatus(messageId, status, true)
+        : await transcriptMessageHasMediaStatusById(
+            transcriptId,
+            messageId,
+            status,
+            true,
+          );
+    if (!hasStatus) return;
 
-    final [messageResult, transcriptMessageResult] = await db.transaction(
-      () => Future.wait([
-        (db.update(db.messages)..where(
-              (tbl) => tbl.messageId.equals(messageId),
-            ))
-            .write(MessagesCompanion(mediaStatus: Value(status))),
-        (db.update(db.transcriptMessages)..where(
-              (tbl) => tbl.messageId.equals(messageId),
-            ))
-            .write(TranscriptMessagesCompanion(mediaStatus: Value(status))),
-      ]),
-    );
+    var messageResult = 0;
+    var transcriptMessageResult = 0;
+    await db.transaction(() async {
+      if (transcriptId == null) {
+        messageResult =
+            await (db.update(db.messages)
+                  ..where((tbl) => tbl.messageId.equals(messageId)))
+                .write(MessagesCompanion(mediaStatus: Value(status)));
+      }
+
+      final update = db.update(db.transcriptMessages);
+      if (transcriptId == null) {
+        update.where((tbl) => tbl.messageId.equals(messageId));
+      } else {
+        update.where(
+          (tbl) =>
+              tbl.transcriptId.equals(transcriptId) &
+              tbl.messageId.equals(messageId),
+        );
+      }
+      transcriptMessageResult = await update.write(
+        TranscriptMessagesCompanion(mediaStatus: Value(status)),
+      );
+    });
 
     await _notifyEventByMessageId(
       messageId,
@@ -488,7 +566,7 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     String messageId,
     MediaStatus mediaStatus, [
     bool not = false,
-  ]) async {
+  ]) {
     final equalsId = db.messages.messageId.equals(messageId);
     final equalsStatus = db.messages.mediaStatus.equalsValue(mediaStatus);
     final predicate = not
@@ -501,7 +579,7 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     String messageId,
     MediaStatus mediaStatus, [
     bool not = false,
-  ]) async {
+  ]) {
     final equalsId = db.transcriptMessages.messageId.equals(messageId);
     final equalsStatus = db.transcriptMessages.mediaStatus.equalsValue(
       mediaStatus,
@@ -509,6 +587,25 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     final predicate = not
         ? equalsId & equalsStatus.not()
         : equalsId & equalsStatus;
+    return db.hasData(db.transcriptMessages, [], predicate);
+  }
+
+  Future<bool> transcriptMessageHasMediaStatusById(
+    String transcriptId,
+    String messageId,
+    MediaStatus mediaStatus, [
+    bool not = false,
+  ]) {
+    final equalsTranscript = db.transcriptMessages.transcriptId.equals(
+      transcriptId,
+    );
+    final equalsId = db.transcriptMessages.messageId.equals(messageId);
+    final equalsStatus = db.transcriptMessages.mediaStatus.equalsValue(
+      mediaStatus,
+    );
+    final predicate =
+        equalsTranscript &
+        (not ? equalsId & equalsStatus.not() : equalsId & equalsStatus);
     return db.hasData(db.transcriptMessages, [], predicate);
   }
 
@@ -615,7 +712,7 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     // For reduce update event
     if (already) return -1;
 
-    return (update(db.conversations)
+    return await (update(db.conversations)
           ..where((tbl) => tbl.conversationId.equals(conversationId)))
         .write(
           ConversationsCompanion(
@@ -636,7 +733,7 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     bool updateExpired = true,
   }) async {
     final messageIds = miniMessageItems.map((e) => e.messageId);
-    final chunked = messageIds.toList().chunked(kMarkLimit);
+    final chunked = messageIds.slices(kMarkLimit);
 
     for (final messageIds in chunked) {
       await (db.update(db.messages)..where(
@@ -714,24 +811,28 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     String conversationId,
     String messageId,
   ) => _baseQuoteMessageItem(
-    (message, sender, sticker, shareUser, messageMention) =>
+    (message, sender, sticker, shareUser, participant, messageMention) =>
         message.conversationId.equals(conversationId) &
         message.messageId.equals(messageId) &
         message.status.equalsValue(MessageStatus.failed).not(),
-    (message, sender, sticker, shareUser, messageMention) => ignoreOrderBy,
-    (message, sender, sticker, shareUser, messageMention) => Limit(1, 0),
+    (message, sender, sticker, shareUser, participant, messageMention) =>
+        ignoreOrderBy,
+    (message, sender, sticker, shareUser, participant, messageMention) =>
+        Limit(1, 0),
   ).getSingleOrNull();
 
   Future<QuoteMessageItem?> findMessageItemByMessageId(
     String? messageId,
   ) async {
     if (messageId == null) return null;
-    return _baseQuoteMessageItem(
-      (message, sender, sticker, shareUser, messageMention) =>
+    return await _baseQuoteMessageItem(
+      (message, sender, sticker, shareUser, participant, messageMention) =>
           message.messageId.equals(messageId) &
           message.status.equalsValue(MessageStatus.failed).not(),
-      (message, sender, sticker, shareUser, messageMention) => ignoreOrderBy,
-      (message, sender, sticker, shareUser, messageMention) => Limit(1, 0),
+      (message, sender, sticker, shareUser, participant, messageMention) =>
+          ignoreOrderBy,
+      (message, sender, sticker, shareUser, participant, messageMention) =>
+          Limit(1, 0),
     ).getSingleOrNull();
   }
 
@@ -740,9 +841,7 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     String? quoteContent,
   ) => _sendInsertOrReplaceEventWithFuture(
     [messageId],
-    (update(db.messages)..where(
-          (tbl) => tbl.messageId.equals(messageId),
-        ))
+    (update(db.messages)..where((tbl) => tbl.messageId.equals(messageId)))
         .write(MessagesCompanion(quoteContent: Value(quoteContent))),
   );
 
@@ -778,7 +877,7 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
   Future<List<String>> findFailedMessages(
     String conversationId,
     String userId,
-  ) async =>
+  ) =>
       (db.selectOnly(db.messages)
             ..addColumns([db.messages.messageId])
             ..where(
@@ -868,13 +967,11 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
         [messageId],
         db.transaction<num>(() async {
           final results = await Future.wait([
-            (db.update(db.messages)..where(
-                  (tbl) => tbl.messageId.equals(messageId),
-                ))
+            (db.update(db.messages)
+                  ..where((tbl) => tbl.messageId.equals(messageId)))
                 .write(MessagesCompanion(content: Value(content))),
-            (db.update(db.transcriptMessages)..where(
-                  (tbl) => tbl.messageId.equals(messageId),
-                ))
+            (db.update(db.transcriptMessages)
+                  ..where((tbl) => tbl.messageId.equals(messageId)))
                 .write(TranscriptMessagesCompanion(content: Value(content))),
           ]);
           return results.fold<num>(
@@ -899,7 +996,7 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     );
     if (already) return -1;
 
-    return _sendInsertOrReplaceEventWithFuture(
+    return await _sendInsertOrReplaceEventWithFuture(
       [messageId],
       (db.update(db.messages)..where(
             (tbl) =>
@@ -918,7 +1015,7 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
   Future<int> updateAttachmentMessage(
     String messageId,
     MessagesCompanion messagesCompanion,
-  ) async => _sendInsertOrReplaceEventWithFuture(
+  ) => _sendInsertOrReplaceEventWithFuture(
     [messageId],
     (update(
       db.messages,
@@ -1241,7 +1338,7 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
       e('findNextAudioMessageItem: message not found: $messageId');
       return null;
     }
-    return _baseMessageItems(
+    return await _baseMessageItems(
       (message, _, _, _, _, _, _, _, _, _, _, conversation, _, _, em) =>
           conversation.conversationId.equals(conversationId) &
           message.category.isIn([
@@ -1281,12 +1378,10 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
 
     if (messageIds.isEmpty) return;
 
-    final chunked = messageIds.toList().chunked(kMarkLimit);
+    final chunked = messageIds.slices(kMarkLimit);
 
     for (final ids in chunked) {
-      await (db.update(messages)..where(
-            (tbl) => tbl.messageId.isIn(ids),
-          ))
+      await (db.update(messages)..where((tbl) => tbl.messageId.isIn(ids)))
           .write(const MessagesCompanion(content: Value(null)));
     }
 
@@ -1297,47 +1392,68 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     );
   }
 
-  Future<void> recallMessage(String conversationId, String messageId) async {
+  /// Recalls [messageId] and keeps [actorUserId], the user who recalled it, in
+  /// `participant_id`. A FAILED message becomes DELIVERED, so it shows and
+  /// counts as an unseen recalled message, as on iOS.
+  Future<void> recallMessage(
+    String conversationId,
+    String messageId, {
+    required String actorUserId,
+    required String currentUserId,
+  }) async {
+    final failed =
+        await (db.update(db.messages)..where(
+              (tbl) =>
+                  tbl.messageId.equals(messageId) &
+                  tbl.status.equalsValue(MessageStatus.failed),
+            ))
+            .write(
+              const MessagesCompanion(status: Value(MessageStatus.delivered)),
+            );
     await (db.update(
       db.messages,
     )..where((tbl) => tbl.messageId.equals(messageId))).write(
-      const MessagesCompanion(
-        category: Value(MessageCategory.messageRecall),
-        content: Value(null),
-        mediaUrl: Value(null),
-        mediaMimeType: Value(null),
-        mediaSize: Value(null),
-        mediaDuration: Value(null),
-        mediaWidth: Value(null),
-        mediaHeight: Value(null),
-        mediaHash: Value(null),
-        thumbImage: Value(null),
-        mediaKey: Value(null),
-        mediaDigest: Value(null),
-        mediaStatus: Value(null),
-        action: Value(null),
-        participantId: Value(null),
-        snapshotId: Value(null),
-        hyperlink: Value(null),
-        name: Value(null),
-        albumId: Value(null),
-        stickerId: Value(null),
-        sharedUserId: Value(null),
-        mediaWaveform: Value(null),
-        quoteMessageId: Value(null),
-        quoteContent: Value(null),
+      MessagesCompanion(
+        category: const Value(MessageCategory.messageRecall),
+        content: const Value(null),
+        mediaUrl: const Value(null),
+        mediaMimeType: const Value(null),
+        mediaSize: const Value(null),
+        mediaDuration: const Value(null),
+        mediaWidth: const Value(null),
+        mediaHeight: const Value(null),
+        mediaHash: const Value(null),
+        thumbImage: const Value(null),
+        mediaKey: const Value(null),
+        mediaDigest: const Value(null),
+        mediaStatus: const Value(null),
+        action: const Value(null),
+        participantId: Value(actorUserId),
+        snapshotId: const Value(null),
+        hyperlink: const Value(null),
+        name: const Value(null),
+        albumId: const Value(null),
+        stickerId: const Value(null),
+        sharedUserId: const Value(null),
+        mediaWaveform: const Value(null),
+        quoteMessageId: const Value(null),
+        quoteContent: const Value(null),
       ),
     );
+
+    if (failed > 0) await takeUnseen(currentUserId, conversationId);
 
     await _recallPinMessage(conversationId, messageId);
 
     await db.pinMessageDao.deleteByIds([messageId]);
-    final miniMessageItem = MiniMessageItem(
-      messageId: messageId,
-      conversationId: conversationId,
-    );
+    notifyRecalled(conversationId, messageId);
+  }
 
-    DataBaseEventBus.instance.insertOrReplaceMessages([miniMessageItem]);
+  void notifyRecalled(String conversationId, String messageId) {
+    DataBaseEventBus.instance.insertOrReplaceMessages([
+      MiniMessageItem(messageId: messageId, conversationId: conversationId),
+    ]);
+    DataBaseEventBus.instance.updateConversation(conversationId);
     DataBaseEventBus.instance.notificationMessage(
       MiniNotificationMessage(
         messageId: messageId,
@@ -1393,20 +1509,28 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     String mediaUrl,
     int mediaSize,
     String? thumbImage,
-  ) => (db.update(db.messages)..where((tbl) => tbl.messageId.equals(messageId)))
-      .write(
+  ) async {
+    await _sendInsertOrReplaceEventWithFuture(
+      [messageId],
+      (db.update(
+        db.messages,
+      )..where((tbl) => tbl.messageId.equals(messageId))).write(
         MessagesCompanion(
           mediaUrl: Value(mediaUrl),
           mediaSize: Value(mediaSize),
           thumbImage: Value(thumbImage),
         ),
-      );
+      ),
+    );
+  }
 
-  Future<void> updateCategoryById(String messageId, String category) =>
-      (db.update(db.messages)..where(
-            (tbl) => tbl.messageId.equals(messageId),
-          ))
-          .write(MessagesCompanion(category: Value(category)));
+  Future<void> updateCategoryById(String messageId, String category) async {
+    await _sendInsertOrReplaceEventWithFuture(
+      [messageId],
+      (db.update(db.messages)..where((tbl) => tbl.messageId.equals(messageId)))
+          .write(MessagesCompanion(category: Value(category))),
+    );
+  }
 
   Future<List<(int, Message)>> getMessages(int? rowid, int limit) async {
     final messages =
@@ -1420,13 +1544,10 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
           final rowId = row.read<int>('rowid');
           return (rowId, message);
         }).get();
-    return Future.wait(messages);
+    return await Future.wait(messages);
   }
 
-  Future<List<(int, Message)>> getDeviceTransferMessages(
-    int rowid,
-    int limit,
-  ) async {
+  Future<List<(int, Message)>> getDeviceTransferMessages(int rowid, int limit) {
     final messages =
         customSelect(
           'SELECT rowid, * FROM messages WHERE rowid > $rowid '
@@ -1464,7 +1585,7 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
               )
               .getSingleOrNull();
     }
-    return _searchMessage((m, c, u, o) {
+    return await _searchMessage((m, c, u, o) {
       var predicate =
           m.conversationId.equals(conversationId) & m.userId.equals(userId);
       if (categories?.isNotEmpty ?? false) {
@@ -1481,4 +1602,25 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
       return predicate;
     }, (m, c, u, o) => Limit(limit, null)).get();
   }
+}
+
+class _PendingConversationProjection {
+  const new({
+    required this.currentUserId,
+    required this.hasIncoming,
+    required this.cleanDraft,
+  });
+
+  final String currentUserId;
+  final bool hasIncoming;
+  final bool cleanDraft;
+
+  _PendingConversationProjection merge({
+    required bool hasIncoming,
+    required bool cleanDraft,
+  }) => _PendingConversationProjection(
+    currentUserId: currentUserId,
+    hasIncoming: this.hasIncoming || hasIncoming,
+    cleanDraft: this.cleanDraft || cleanDraft,
+  );
 }

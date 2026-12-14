@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../db/mixin_database.dart' hide Offset;
 import 'chat_jump_trace.dart';
@@ -10,13 +10,13 @@ import 'chat_jump_trace.dart';
 enum ChatScrollRestoreDirection { towardOlder, towardNewer }
 
 class MessageGlobalKey extends GlobalObjectKey<State<StatefulWidget>> {
-  const MessageGlobalKey(String super.value);
+  const new(String super.value);
 
   String get messageId => value as String;
 }
 
 class ChatRenderedMessage extends StatefulWidget {
-  const ChatRenderedMessage({
+  const new({
     required this.coordinator,
     required this.messageId,
     required this.child,
@@ -60,7 +60,7 @@ class _ChatRenderedMessageState extends State<ChatRenderedMessage> {
 }
 
 class ChatScrollCoordinator {
-  ChatScrollCoordinator() {
+  new() {
     scrollController.addListener(_scheduleScrollPositionUpdate);
   }
 
@@ -78,7 +78,6 @@ class ChatScrollCoordinator {
   static const loadedJumpViewportCount = 2.0;
 
   final scrollController = ScrollController();
-  final visibleDateTime = ValueNotifier<DateTime?>(null);
   final showJumpToLatest = ValueNotifier<bool>(false);
 
   _ChatRestoreRequest? _restoreRequest;
@@ -90,6 +89,9 @@ class ChatScrollCoordinator {
   GlobalKey? _viewportKey;
   final _renderedMessageIds = <String>{};
   bool _tailFollowEligible = true;
+  // Whether the shown window ends at the latest message. Only then do rows
+  // added at the bottom come from new messages that the view follows.
+  bool _windowIsLatest = true;
   _TailFollowAnchorSnapshot? _tailFollowAnchorSnapshot;
   bool _tailFollowMessageWindowChanged = false;
   _ViewportAnchorSnapshot? _viewportAnchorSnapshot;
@@ -97,7 +99,6 @@ class ChatScrollCoordinator {
   ChatScrollRestoreDirection? _animatedRestoreDirection;
   bool _restoreScheduled = false;
   bool _viewportStateUpdateScheduled = false;
-  bool _viewportStateUpdateIncludesVisibleDate = false;
   bool _blockPreloadUntilUserScroll = false;
   bool _disposed = false;
   int _programmaticScrollDepth = 0;
@@ -115,7 +116,9 @@ class ChatScrollCoordinator {
     if (!scrollController.hasClients) return;
     final messageWindowChanged = !_hasSameMessageIds(messages);
     _setMessages(messages, keysByMessageId);
-    _tailFollowEligible = _isTailFollowEligible();
+    // A page added below an older window keeps the view where it is, so the
+    // next scroll can load the page after it.
+    _tailFollowEligible = _windowIsLatest && _isTailFollowEligible();
     _tailFollowAnchorSnapshot = _tailFollowEligible
         ? _tailFollowAnchorSnapshotFromViewport()
         : null;
@@ -207,11 +210,17 @@ class ChatScrollCoordinator {
       _animatedRestoreComplete = null;
       _animateNextRestore = false;
       _blockPreloadUntilUserScroll = true;
-      if (!animated && (hasCenteredAnchor || centerMessageId != null)) {
+      // A latest window starts at the center too: an offset left from the
+      // previous window makes the lists build every row up to it first. An
+      // animation with a direction moves to its own start offset, so it does
+      // not need the old offset either.
+      if ((!animated || animatedRestoreDirection != null) &&
+          (hasCenteredAnchor || centerMessageId != null || isLatest)) {
         _resetCenteredOffsetBeforePaint();
       }
     }
     _setMessages(messages, keysByMessageId);
+    _windowIsLatest = isLatest;
     _restoreRequest = _ChatRestoreRequest(
       messages: messages,
       keysByMessageId: keysByMessageId,
@@ -271,9 +280,7 @@ class ChatScrollCoordinator {
     required VoidCallback loadAfter,
   }) {
     _setMessages(messages, keysByMessageId);
-    _scheduleViewportStateUpdate(
-      updateVisibleDate: notification is ScrollEndNotification,
-    );
+    _scheduleViewportStateUpdate();
     if (notification is ScrollStartNotification ||
         notification is ScrollEndNotification ||
         notification is UserScrollNotification) {
@@ -403,10 +410,7 @@ class ChatScrollCoordinator {
     final snapshot = _viewportAnchorSnapshot;
     _viewportAnchorSnapshot = null;
     if (snapshot == null || !scrollController.hasClients) return null;
-    final top = _messageTopInViewport(
-      snapshot.messageId,
-      _keysByMessageId,
-    );
+    final top = _messageTopInViewport(snapshot.messageId, _keysByMessageId);
     if (top == null) {
       traceChatJump(
         'viewport-anchor missing anchor=${shortMessageId(snapshot.messageId)} '
@@ -436,7 +440,6 @@ class ChatScrollCoordinator {
     scrollController
       ..removeListener(_scheduleScrollPositionUpdate)
       ..dispose();
-    visibleDateTime.dispose();
     showJumpToLatest.dispose();
   }
 
@@ -525,11 +528,7 @@ class ChatScrollCoordinator {
         stageDistant: false,
         animationDirection: animated ? animatedDirection : null,
       ).whenComplete(() {
-        _traceTargetAfterLayout(
-          'restore-after',
-          messageId,
-          keysByMessageId,
-        );
+        _traceTargetAfterLayout('restore-after', messageId, keysByMessageId);
         onComplete?.call();
       }),
     );
@@ -543,14 +542,14 @@ class ChatScrollCoordinator {
     final render = _messageRender(messageId, keysByMessageId);
     final viewport = _viewportRender;
     if (render == null || viewport == null) return null;
+    // A row that left the cache extent can keep its key but is detached.
+    if (!render.attached || !viewport.attached) return null;
     if (!render.hasSize || !viewport.hasSize) return null;
 
-    final viewportOrigin = _globalOrigin(viewport);
-    final renderOrigin = _globalOrigin(render);
-    if (viewportOrigin == null || renderOrigin == null) return null;
+    final origin = _originInViewport(render, viewport);
+    if (origin == null) return null;
 
-    final viewportTop = viewportOrigin.dy;
-    final top = renderOrigin.dy - viewportTop;
+    final top = origin.dy;
     final height = render.size.height;
     final target =
         scrollController.offset +
@@ -571,18 +570,19 @@ class ChatScrollCoordinator {
     final render = _messageRender(messageId, keysByMessageId);
     final viewport = _viewportRender;
     if (render == null || viewport == null) return null;
+    // A row that left the cache extent can keep its key but is detached.
+    if (!render.attached || !viewport.attached) return null;
     if (!render.hasSize || !viewport.hasSize) return null;
 
-    final viewportOrigin = _globalOrigin(viewport);
-    final renderOrigin = _globalOrigin(render);
-    if (viewportOrigin == null || renderOrigin == null) return null;
-
-    return renderOrigin.dy - viewportOrigin.dy;
+    return _originInViewport(render, viewport)?.dy;
   }
 
-  Offset? _globalOrigin(RenderBox render) {
+  // The viewport is an ancestor of every row. The transform to it is short,
+  // while the transforms of both to the screen walk the whole app tree, and a
+  // snapshot of the viewport anchor measures every built row.
+  Offset? _originInViewport(RenderBox render, RenderBox viewport) {
     try {
-      return render.localToGlobal(Offset.zero);
+      return render.localToGlobal(Offset.zero, ancestor: viewport);
     } catch (error) {
       if (error is StateError &&
           error.message.contains('RenderBox was not laid out')) {
@@ -663,56 +663,50 @@ class ChatScrollCoordinator {
       _scheduleViewportStateUpdate();
       return Future<void>.value();
     }
-    return _runProgrammaticScroll(
-      () {
-        prepareAnimationStart?.call();
-        final position = scrollController.position;
-        final maxAnimatedDistance = _maxAnimatedDistance(position);
-        if (maxAnimatedDistance <= 0) {
-          scrollController.jumpTo(target);
-          return Future<void>.value();
-        }
-        final distance = target - position.pixels;
-        if (animationDirection == null && distance.abs() <= _jumpToTolerance) {
-          return scrollController.animateTo(
-            target,
-            duration: _jumpAnimationDuration,
-            curve: _jumpAnimationCurve,
-          );
-        }
-        if (animationDirection != null) {
-          _jumpToDirectionalAnimationStart(
-            target,
-            animationDirection,
-            position,
-          );
-          return scrollController.animateTo(
-            target,
-            duration: _jumpAnimationDuration,
-            curve: _jumpAnimationCurve,
-          );
-        }
-        if (stageDistant && distance.abs() > maxAnimatedDistance) {
-          final stagedTarget = target - maxAnimatedDistance * distance.sign;
-          traceChatJump(
-            'jump staged target=${formatDouble(stagedTarget)} '
-            'final=${formatDouble(target)} '
-            'maxAnimated=${formatDouble(maxAnimatedDistance)}',
-          );
-          scrollController.jumpTo(
-            stagedTarget.clamp(
-              position.minScrollExtent,
-              position.maxScrollExtent,
-            ),
-          );
-        }
+    return _runProgrammaticScroll(() {
+      prepareAnimationStart?.call();
+      final position = scrollController.position;
+      final maxAnimatedDistance = _maxAnimatedDistance(position);
+      if (maxAnimatedDistance <= 0) {
+        scrollController.jumpTo(target);
+        return Future<void>.value();
+      }
+      final distance = target - position.pixels;
+      if (animationDirection == null && distance.abs() <= _jumpToTolerance) {
         return scrollController.animateTo(
           target,
           duration: _jumpAnimationDuration,
           curve: _jumpAnimationCurve,
         );
-      },
-    );
+      }
+      if (animationDirection != null) {
+        _jumpToDirectionalAnimationStart(target, animationDirection, position);
+        return scrollController.animateTo(
+          target,
+          duration: _jumpAnimationDuration,
+          curve: _jumpAnimationCurve,
+        );
+      }
+      if (stageDistant && distance.abs() > maxAnimatedDistance) {
+        final stagedTarget = target - maxAnimatedDistance * distance.sign;
+        traceChatJump(
+          'jump staged target=${formatDouble(stagedTarget)} '
+          'final=${formatDouble(target)} '
+          'maxAnimated=${formatDouble(maxAnimatedDistance)}',
+        );
+        scrollController.jumpTo(
+          stagedTarget.clamp(
+            position.minScrollExtent,
+            position.maxScrollExtent,
+          ),
+        );
+      }
+      return scrollController.animateTo(
+        target,
+        duration: _jumpAnimationDuration,
+        curve: _jumpAnimationCurve,
+      );
+    });
   }
 
   Future<void> _runProgrammaticScroll(Future<void> Function() scroll) async {
@@ -802,22 +796,6 @@ class ChatScrollCoordinator {
     return math.max(0, position.maxScrollExtent - position.pixels);
   }
 
-  String? _firstVisibleMessageId() {
-    String? firstVisibleMessageId;
-    double? firstVisibleTop;
-
-    for (final messageId in _currentRenderedMessageIds()) {
-      final geometry = _messageTargetGeometry(messageId, _keysByMessageId);
-      if (geometry == null || geometry.bottom <= 0) continue;
-      if (firstVisibleTop == null || geometry.top < firstVisibleTop) {
-        firstVisibleMessageId = messageId;
-        firstVisibleTop = geometry.top;
-      }
-    }
-
-    return firstVisibleMessageId;
-  }
-
   _TailFollowAnchorSnapshot? _tailFollowAnchorSnapshotFromViewport() {
     _TailFollowAnchorSnapshot? snapshot;
     final viewportHeight = scrollController.position.viewportDimension;
@@ -892,25 +870,21 @@ class ChatScrollCoordinator {
 
   void _scheduleScrollPositionUpdate() {
     _traceScrollPosition();
-    _scheduleViewportStateUpdate(updateVisibleDate: false);
+    _scheduleViewportStateUpdate();
   }
 
-  void _scheduleViewportStateUpdate({bool updateVisibleDate = true}) {
+  void _scheduleViewportStateUpdate() {
     if (_disposed) return;
-    _viewportStateUpdateIncludesVisibleDate =
-        _viewportStateUpdateIncludesVisibleDate || updateVisibleDate;
     if (_viewportStateUpdateScheduled) return;
     _viewportStateUpdateScheduled = true;
     scheduleMicrotask(() {
-      final updateVisibleDate = _viewportStateUpdateIncludesVisibleDate;
       _viewportStateUpdateScheduled = false;
-      _viewportStateUpdateIncludesVisibleDate = false;
       if (_disposed) return;
-      _updateViewportState(updateVisibleDate: updateVisibleDate);
+      _updateViewportState();
     });
   }
 
-  void _updateViewportState({bool updateVisibleDate = true}) {
+  void _updateViewportState() {
     if (!scrollController.hasClients) return;
     if (_jumpButtonFrozenUpdates <= 0) {
       final nextShowJumpToLatest = _shouldShowJumpToLatest();
@@ -919,15 +893,6 @@ class ChatScrollCoordinator {
       }
     } else {
       _jumpButtonFrozenUpdates--;
-    }
-
-    if (!updateVisibleDate) return;
-    final firstVisibleMessageId = _firstVisibleMessageId();
-    final nextDateTime = firstVisibleMessageId == null
-        ? null
-        : _messagesById[firstVisibleMessageId]?.createdAt;
-    if (visibleDateTime.value != nextDateTime) {
-      visibleDateTime.value = nextDateTime;
     }
   }
 
@@ -1053,13 +1018,9 @@ class ChatScrollCoordinator {
         'rendered=${geometry != null} '
         '${geometry?.format() ?? ''} '
         'focusY=${formatDouble(focusY)} '
-        'topDelta=${formatDouble(
-          geometry == null ? null : geometry.top - focusY,
-        )} '
+        'topDelta=${formatDouble(geometry == null ? null : geometry.top - focusY)} '
         'unreadY=${formatDouble(unreadY)} '
-        'bottomDelta=${formatDouble(
-          geometry == null ? null : geometry.bottom - unreadY,
-        )} '
+        'bottomDelta=${formatDouble(geometry == null ? null : geometry.bottom - unreadY)} '
         '${formatScrollMetrics(scrollController.position)}',
       );
     }
@@ -1090,27 +1051,21 @@ class ChatScrollCoordinator {
 }
 
 class _TailFollowAnchorSnapshot {
-  const _TailFollowAnchorSnapshot({
-    required this.messageId,
-    required this.bottom,
-  });
+  const new({required this.messageId, required this.bottom});
 
   final String messageId;
   final double bottom;
 }
 
 class _ViewportAnchorSnapshot {
-  const _ViewportAnchorSnapshot({
-    required this.messageId,
-    required this.top,
-  });
+  const new({required this.messageId, required this.top});
 
   final String messageId;
   final double top;
 }
 
 class _MessageTargetGeometry {
-  const _MessageTargetGeometry({
+  const new({
     required this.target,
     required this.top,
     required this.bottom,
@@ -1128,7 +1083,7 @@ class _MessageTargetGeometry {
 }
 
 class _ChatRestoreRequest {
-  const _ChatRestoreRequest({
+  const new({
     required this.messages,
     required this.keysByMessageId,
     required this.reset,

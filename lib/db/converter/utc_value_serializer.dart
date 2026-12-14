@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 
 class UtcValueSerializer extends ValueSerializer {
-  const UtcValueSerializer();
+  const new();
 
   @override
   T fromJson<T>(dynamic json) {

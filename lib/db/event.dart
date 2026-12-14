@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-class MiniNotificationMessage with EquatableMixin {
-  MiniNotificationMessage({
+class MiniNotificationMessage with Equatable {
+  new({
     required this.conversationId,
     required this.messageId,
     required this.type,
@@ -25,8 +25,8 @@ class MiniNotificationMessage with EquatableMixin {
   ];
 }
 
-class MiniSticker with EquatableMixin {
-  MiniSticker({this.stickerId, this.albumId});
+class MiniSticker with Equatable {
+  new({this.stickerId, this.albumId});
 
   final String? stickerId;
   final String? albumId;
@@ -35,8 +35,8 @@ class MiniSticker with EquatableMixin {
   List<Object?> get props => [stickerId, albumId];
 }
 
-class MiniTranscriptMessage with EquatableMixin {
-  MiniTranscriptMessage({required this.transcriptId, this.messageId});
+class MiniTranscriptMessage with Equatable {
+  new({required this.transcriptId, this.messageId});
 
   final String transcriptId;
   final String? messageId;

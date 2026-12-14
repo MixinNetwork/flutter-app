@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -14,9 +16,9 @@ typedef GetCurrentConversationId = String? Function();
 
 class AccountServerOpener
     extends DistinctStateNotifier<AsyncValue<AccountServer>> {
-  AccountServerOpener() : super(const AsyncValue.loading());
+  new() : super(const AsyncValue.loading());
 
-  AccountServerOpener.open({
+  new open({
     required this.multiAuthChangeNotifier,
     required this.settingChangeNotifier,
     required this.database,
@@ -39,8 +41,12 @@ class AccountServerOpener
   late final String privateKey;
   late final GetCurrentConversationId currentConversationId;
 
+  AccountServer? _accountServer;
+
+  AccountServer? get startingServer => _accountServer;
+
   Future<void> _init() async {
-    final accountServer = AccountServer(
+    final accountServer = _accountServer = AccountServer(
       multiAuthNotifier: multiAuthChangeNotifier,
       settingChangeNotifier: settingChangeNotifier,
       database: database,
@@ -54,19 +60,45 @@ class AccountServerOpener
       privateKey,
     );
 
-    state = AsyncValue.data(accountServer);
+    _publishIfInitialized(accountServer);
+  }
+
+  Future<void> retryInitialization() async {
+    final server = _accountServer;
+    if (server == null ||
+        server.startupState.value != AccountStartupState.retryRequired) {
+      return;
+    }
+    await server.retryInitialization();
+    _publishIfInitialized(server);
+  }
+
+  void _publishIfInitialized(AccountServer server) {
+    if (!mounted) return;
+    switch (server.startupState.value) {
+      case AccountStartupState.ready ||
+          AccountStartupState.clockError ||
+          AccountStartupState.upgradeRequired:
+        state = AsyncValue.data(server);
+      case AccountStartupState.loading ||
+          AccountStartupState.retryRequired ||
+          AccountStartupState.checkingClock ||
+          AccountStartupState.signedOut ||
+          AccountStartupState.stopped:
+        break;
+    }
   }
 
   @override
-  Future<void> dispose() async {
-    await state.valueOrNull?.stop();
+  void dispose() {
+    unawaited(_accountServer?.stop());
     super.dispose();
   }
 }
 
 // create _Args for equatable
 class _Args extends Equatable {
-  const _Args({
+  const new({
     required this.database,
     required this.userId,
     required this.sessionId,

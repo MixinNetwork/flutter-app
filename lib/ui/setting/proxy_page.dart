@@ -1,10 +1,12 @@
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../constants/constants.dart';
 import '../../constants/resources.dart';
@@ -17,9 +19,10 @@ import '../../widgets/app_bar.dart';
 import '../../widgets/cell.dart';
 import '../../widgets/dialog.dart';
 import '../../widgets/high_light_text.dart';
+import '../../widgets/text_field_hint.dart';
 
 class ProxyPage extends StatelessWidget {
-  const ProxyPage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -35,7 +38,7 @@ class ProxyPage extends StatelessWidget {
 }
 
 class _ProxySettingWidget extends HookConsumerWidget {
-  const _ProxySettingWidget();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -99,7 +102,7 @@ class _ProxySettingWidget extends HookConsumerWidget {
 }
 
 class _ProxyItemList extends HookConsumerWidget {
-  const _ProxyItemList();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -129,7 +132,7 @@ class _ProxyItemList extends HookConsumerWidget {
 }
 
 class _ProxyItemWidget extends StatelessWidget {
-  const _ProxyItemWidget({required this.proxy, required this.selected});
+  const new({required this.proxy, required this.selected});
 
   final ProxyConfig proxy;
 
@@ -177,7 +180,7 @@ class _ProxyItemWidget extends StatelessWidget {
 }
 
 class _ProxyAddDialog extends HookConsumerWidget {
-  const _ProxyAddDialog();
+  const new();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -273,7 +276,7 @@ class _ProxyAddDialog extends HookConsumerWidget {
 }
 
 class _ProxyTypeWidget extends StatelessWidget {
-  const _ProxyTypeWidget({required this.proxyType});
+  const new({required this.proxyType});
 
   final ValueNotifier<ProxyType> proxyType;
 
@@ -290,6 +293,7 @@ class _ProxyTypeWidget extends StatelessWidget {
             trailing: proxyType.value == ProxyType.http
                 ? SvgPicture.asset(
                     Resources.assetsImagesCheckedSvg,
+                    renderingStrategy: RenderingStrategy.raster,
                     width: 24,
                     height: 24,
                   )
@@ -303,7 +307,7 @@ class _ProxyTypeWidget extends StatelessWidget {
 }
 
 class _ProxyInputWidget extends StatelessWidget {
-  const _ProxyInputWidget({
+  const new({
     required this.firstController,
     required this.secondController,
     required this.firstHintText,
@@ -328,10 +332,13 @@ class _ProxyInputWidget extends StatelessWidget {
         ],
         decoration: InputDecoration(
           isDense: true,
-          hintText: firstHintText,
-          hintStyle: TextStyle(
-            color: context.theme.secondaryText,
-            fontSize: 14,
+          hint: TextFieldHint(
+            firstHintText,
+            style: Theme.of(context).textTheme.bodyLarge!.merge(
+              TextStyle(color: context.theme.secondaryText, fontSize: 14),
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
@@ -356,10 +363,13 @@ class _ProxyInputWidget extends StatelessWidget {
         ],
         decoration: InputDecoration(
           isDense: true,
-          hintText: secondHintText,
-          hintStyle: TextStyle(
-            color: context.theme.secondaryText,
-            fontSize: 14,
+          hint: TextFieldHint(
+            secondHintText,
+            style: Theme.of(context).textTheme.bodyLarge!.merge(
+              TextStyle(color: context.theme.secondaryText, fontSize: 14),
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,

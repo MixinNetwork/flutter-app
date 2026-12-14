@@ -48,10 +48,7 @@ void main() {
 
     test('expiration automatically refreshes qr code once', () async {
       final authNotifier = MultiAuthStateNotifier(const MultiAuthState());
-      final pollingStreams = [
-        StreamController<int>(),
-        StreamController<int>(),
-      ];
+      final pollingStreams = [StreamController<int>(), StreamController<int>()];
       var pollingIndex = 0;
       var requestCount = 0;
 

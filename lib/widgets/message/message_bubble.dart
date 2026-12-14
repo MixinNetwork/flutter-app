@@ -1,11 +1,11 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:equatable/equatable.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart' as provider;
 
 import '../../constants/resources.dart';
@@ -13,7 +13,6 @@ import '../../ui/home/chat/message_jump.dart';
 import '../../ui/home/notifier/blink_notifier.dart';
 import '../../utils/extension/extension.dart';
 import '../action_button.dart';
-import '../toast.dart';
 import 'item/quote_message.dart';
 import 'message.dart';
 
@@ -30,7 +29,7 @@ extension BubbleColor on BuildContext {
 }
 
 class MessageBubble extends HookConsumerWidget {
-  const MessageBubble({
+  const new({
     required this.child,
     super.key,
     this.showBubble = true,
@@ -56,9 +55,6 @@ class MessageBubble extends HookConsumerWidget {
     final isPinnedPage = useIsPinnedPage();
     final highlightEnabled = useMessageHighlightEnabled();
     final menuHighlighted = useMessageMenuHighlighted();
-    final isDisappearingMessage = useMessageConverter<bool>(
-      converter: (message) => message.expireIn != null && message.expireIn! > 0,
-    );
 
     final quoteId = useMessageConverter(converter: (state) => state.quoteId);
 
@@ -180,49 +176,6 @@ class MessageBubble extends HookConsumerWidget {
       );
     }
 
-    if (isDisappearingMessage) {
-      Widget icon = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        child: SvgPicture.asset(
-          context.brightness == Brightness.dark
-              ? Resources.assetsImagesExpiringDarkSvg
-              : Resources.assetsImagesExpiringSvg,
-          width: 16,
-          height: 16,
-        ),
-      );
-
-      if (!kReleaseMode) {
-        icon = GestureDetector(
-          child: icon,
-          onTap: () async {
-            final message = context.message;
-            final expireAt = await context
-                .accountServer
-                .database
-                .expiredMessageDao
-                .getMessageExpireAt([message.messageId]);
-            final time =
-                (expireAt[message.messageId] ?? 0) -
-                DateTime.now().millisecondsSinceEpoch ~/ 1000;
-            showToast(
-              'expire in: ${message.expireIn}. '
-              'will delete after: ${time < 0 ? 0 : time} seconds',
-            );
-          },
-        );
-      }
-
-      _child = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (isCurrentUser) icon,
-          Flexible(child: _child),
-          if (!isCurrentUser) icon,
-        ],
-      );
-    }
-
     return Align(
       alignment: isCurrentUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Column(
@@ -242,7 +195,7 @@ class MessageBubble extends HookConsumerWidget {
 }
 
 class MessageBubbleHighlight extends StatefulWidget {
-  const MessageBubbleHighlight({
+  const new({
     required this.messageId,
     required this.enabled,
     required this.clipper,
@@ -355,8 +308,8 @@ double messageHighlightOpacityForTesting(
   required bool media,
 }) => _highlightOpacity(context, currentUser: currentUser, media: media);
 
-class _MessageBubbleHighlightPainter extends CustomPainter with EquatableMixin {
-  _MessageBubbleHighlightPainter({
+class _MessageBubbleHighlightPainter extends CustomPainter with Equatable {
+  new({
     required this.clipper,
     required this.color,
     required this.maxOpacity,
@@ -388,11 +341,7 @@ class _MessageBubbleHighlightPainter extends CustomPainter with EquatableMixin {
 }
 
 class MessageBubbleNipPadding extends StatelessWidget {
-  const MessageBubbleNipPadding({
-    required this.currentUser,
-    required this.child,
-    super.key,
-  });
+  const new({required this.currentUser, required this.child, super.key});
 
   final bool currentUser;
   final Widget child;
@@ -407,8 +356,17 @@ class MessageBubbleNipPadding extends StatelessWidget {
   );
 }
 
-class BubbleClipper extends CustomClipper<Path> with EquatableMixin {
-  BubbleClipper({
+/// A bubble shape: a rounded rectangle and a nip.
+abstract class BubbleShapeClipper extends CustomClipper<Path> {
+  const new();
+
+  /// The edges of a bubble of [size] that keep their shape when the bubble
+  /// grows: the corners and the nip. The rest is straight.
+  EdgeInsets fixedInsets(Size size);
+}
+
+class BubbleClipper extends BubbleShapeClipper with Equatable {
+  new({
     required this.currentUser,
     required this.showNip,
     this.nipPadding = true,
@@ -420,22 +378,33 @@ class BubbleClipper extends CustomClipper<Path> with EquatableMixin {
 
   @override
   Path getClip(Size size) {
-    final nipWidth = nipPadding ? _nipWidth : 0.0;
-
-    final bubblePath = _bubblePath(
-      Size(size.width - nipWidth, size.height),
-    ).shift(Offset(currentUser ? 0 : nipWidth, 0));
-
+    final bubblePath = Path()..addRRect(bodyRRect(size));
     if (!showNip) return bubblePath;
 
     final nipPath = currentUser ? _rightNipPath(size) : _leftNipPath(size);
     return Path.combine(PathOperation.union, bubblePath, nipPath);
   }
 
-  Path _bubblePath(Size size) => Path()
-    ..addRRect(
-      const BorderRadius.all(Radius.circular(8)).toRRect(Offset.zero & size),
+  @override
+  EdgeInsets fixedInsets(Size size) {
+    final nipWidth = nipPadding ? _nipWidth : 0.0;
+    // The nip spans the 21 points above the bottom at its side.
+    return EdgeInsets.fromLTRB(
+      currentUser ? 8 : nipWidth + 8,
+      8,
+      currentUser ? nipWidth + 8 : 8,
+      21,
     );
+  }
+
+  /// The rounded rectangle of the bubble without its nip.
+  RRect bodyRRect(Size size) {
+    final nipWidth = nipPadding ? _nipWidth : 0.0;
+    return const BorderRadius.all(Radius.circular(8)).toRRect(
+      Offset(currentUser ? 0 : nipWidth, 0) &
+          Size(size.width - nipWidth, size.height),
+    );
+  }
 
   Path _leftNipPath(Size bubbleSize) {
     const size = Size(_nipWidth, 12);
@@ -554,14 +523,7 @@ class BubbleClipper extends CustomClipper<Path> with EquatableMixin {
         size.width * 0.13,
         size.height,
       )
-      ..cubicTo(
-        size.width * 0.09,
-        size.height,
-        0,
-        size.height,
-        0,
-        size.height,
-      )
+      ..cubicTo(size.width * 0.09, size.height, 0, size.height, 0, size.height)
       ..cubicTo(0, size.height, 0, size.height, 0, size.height);
 
     return path.shift(
@@ -573,11 +535,116 @@ class BubbleClipper extends CustomClipper<Path> with EquatableMixin {
   bool shouldReclip(covariant BubbleClipper oldClipper) => this != oldClipper;
 
   @override
-  List<Object?> get props => [currentUser, showNip];
+  List<Object?> get props => [currentUser, showNip, nipPadding];
 }
 
-class BubblePainter extends CustomPainter with EquatableMixin {
-  BubblePainter({
+// Impeller draws the shadow of a path that is not a rounded rectangle
+// through an offscreen blur, in every frame for every bubble. So the shadow of
+// each bubble shape is drawn once, and stretched along the straight edges
+// between the corners and the nip, as the iOS and Android apps stretch their
+// bubble images.
+final _shadowImages = <Object, (ui.Image, Paint)>{};
+const _shadowMargin = 4.0;
+
+void _paintShadow(
+  Canvas canvas,
+  Size size,
+  BubbleShapeClipper clipper,
+  Color color,
+  double elevation,
+) {
+  final dpr = ui.PlatformDispatcher.instance.views.first.devicePixelRatio;
+  final fixed = clipper.fixedInsets(size);
+  final template = Size(fixed.horizontal + 1, fixed.vertical + 1);
+  final (
+    image,
+    paint,
+  ) = _shadowImages[(clipper, template, color, elevation, dpr)] ??= () {
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder)
+      ..scale(dpr)
+      ..translate(_shadowMargin, _shadowMargin)
+      ..drawShadow(clipper.getClip(template), color, elevation, false);
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(
+      ((template.width + _shadowMargin * 2) * dpr).ceil(),
+      ((template.height + _shadowMargin * 2) * dpr).ceil(),
+    );
+    picture.dispose();
+    return (
+      image,
+      Paint()
+        ..shader = ImageShader(
+          image,
+          TileMode.clamp,
+          TileMode.clamp,
+          Matrix4.identity().storage,
+        ),
+    );
+  }();
+  final destination = (Offset.zero & size).inflate(_shadowMargin);
+  // One mesh of nine quads, in device pixels so that the corners draw one
+  // to one. Impeller draws a nine patch image as nine separate images.
+  List<double> stops(double start, double end, double first, double last) {
+    final scale = math.min(1, (end - start) / (first + last));
+    return [start, start + first * scale, end - last * scale, end];
+  }
+
+  final left = (fixed.left + _shadowMargin) * dpr;
+  final top = (fixed.top + _shadowMargin) * dpr;
+  final right = image.width - left - dpr;
+  final bottom = image.height - top - dpr;
+  final xs = stops(
+    destination.left * dpr,
+    destination.right * dpr,
+    left,
+    right,
+  );
+  final ys = stops(
+    destination.top * dpr,
+    destination.bottom * dpr,
+    top,
+    bottom,
+  );
+  final us = [0.0, left, image.width - right, image.width.toDouble()];
+  final vs = [0.0, top, image.height - bottom, image.height.toDouble()];
+  final positions = <Offset>[
+    for (final y in ys)
+      for (final x in xs) Offset(x, y),
+  ];
+  final textures = <Offset>[
+    for (final v in vs)
+      for (final u in us) Offset(u, v),
+  ];
+  final indices = <int>[
+    for (var row = 0; row < 3; row++)
+      for (var column = 0; column < 3; column++) ...[
+        row * 4 + column,
+        row * 4 + column + 1,
+        row * 4 + column + 4,
+        row * 4 + column + 1,
+        row * 4 + column + 5,
+        row * 4 + column + 4,
+      ],
+  ];
+  canvas
+    ..save()
+    ..scale(1 / dpr)
+    ..drawVertices(
+      ui.Vertices(
+        ui.VertexMode.triangles,
+        positions,
+        textureCoordinates: textures,
+        indices: indices,
+      ),
+      BlendMode.srcOver,
+      paint,
+    )
+    ..restore();
+}
+
+class BubblePainter extends CustomPainter with Equatable {
+  new({
     required this.clipper,
     required Color color,
     this.elevation = 0.6,
@@ -597,7 +664,12 @@ class BubblePainter extends CustomPainter with EquatableMixin {
     final clip = clipper.getClip(size);
 
     if (elevation != 0.0) {
-      canvas.drawShadow(clip, shadowColor, elevation, false);
+      final clipper = this.clipper;
+      if (clipper is BubbleShapeClipper) {
+        _paintShadow(canvas, size, clipper, shadowColor, elevation);
+      } else {
+        canvas.drawShadow(clip, shadowColor, elevation, false);
+      }
     }
 
     canvas.drawPath(clip, _fillPaint);

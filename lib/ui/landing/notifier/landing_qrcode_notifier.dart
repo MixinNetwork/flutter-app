@@ -4,8 +4,9 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:ed25519_edwards/ed25519_edwards.dart' as ed;
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart' as signal;
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 import '../../../account/account_key_value.dart';
@@ -15,21 +16,22 @@ import '../../../generated/l10n.dart';
 import '../../../utils/extension/extension.dart';
 import '../../../utils/logger.dart';
 import '../../../utils/platform.dart';
+import '../../../utils/proxy.dart';
 import '../../../utils/system/package_info.dart';
 import '../../provider/multi_auth_provider.dart';
 import '../landing_state.dart';
 
 typedef ProvisioningIdLoader = Future<MixinResponse<ProvisioningId>> Function();
-typedef ProvisioningLoader =
-    Future<MixinResponse<Provisioning>> Function(String deviceId);
-typedef ProvisioningVerifier =
-    FutureOr<(Account, String)> Function(
-      String secret,
-      signal.ECKeyPair keyPair,
-    );
+typedef ProvisioningLoader = Future<MixinResponse<Provisioning>> Function(
+  String deviceId,
+);
+typedef ProvisioningVerifier = FutureOr<(Account, String)> Function(
+  String secret,
+  signal.ECKeyPair keyPair,
+);
 
 class LandingQrCodeNotifier extends ValueNotifier<LandingState> {
-  LandingQrCodeNotifier(
+  new(
     MultiAuthStateNotifier multiAuthChangeNotifier,
     Locale locale, {
     this.autoStart = true,
@@ -44,7 +46,18 @@ class LandingQrCodeNotifier extends ValueNotifier<LandingState> {
          dioOptions: BaseOptions(
            headers: {'Accept-Language': locale.languageCode},
          ),
-       ),
+         // ignore: avoid_redundant_argument_values
+         httpLogLevel: kReleaseMode ? null : HttpLogLevel.all,
+         interceptors: [
+           InterceptorsWrapper(
+             onRequest: (options, handler) async {
+               options.headers['User-Agent'] = await generateUserAgent();
+               options.headers['Mixin-Device-Id'] = await getDeviceId();
+               handler.next(options);
+             },
+           ),
+         ],
+       )..dio.applyProxy(null),
        multiAuthChangeNotifier = multiAuthChangeNotifier,
        super(
          LandingState(
@@ -55,9 +68,8 @@ class LandingQrCodeNotifier extends ValueNotifier<LandingState> {
        ) {
     _provisioningIdLoader =
         provisioningIdLoader ??
-        (() => client.provisioningApi.getProvisioningId(
-          Platform.operatingSystem,
-        ));
+        (() =>
+            client.provisioningApi.getProvisioningId(Platform.operatingSystem));
     _provisioningLoader =
         provisioningLoader ??
         ((deviceId) => client.provisioningApi.getProvisioning(deviceId));
@@ -104,17 +116,11 @@ class LandingQrCodeNotifier extends ValueNotifier<LandingState> {
     _pollingFailureCount = 0;
     if (value.authUrl == null) {
       _setState(
-        value.copyWith(
-          status: LandingStatus.init,
-          clearErrorMessage: true,
-        ),
+        value.copyWith(status: LandingStatus.init, clearErrorMessage: true),
       );
     } else if (value.status == LandingStatus.needReload) {
       _setState(
-        value.copyWith(
-          status: LandingStatus.ready,
-          clearErrorMessage: true,
-        ),
+        value.copyWith(status: LandingStatus.ready, clearErrorMessage: true),
       );
     }
     try {
@@ -218,7 +224,7 @@ class LandingQrCodeNotifier extends ValueNotifier<LandingState> {
   ) async {
     final provisioningVerifier = _provisioningVerifier;
     if (provisioningVerifier != null) {
-      return provisioningVerifier(secret, keyPair);
+      return await provisioningVerifier(secret, keyPair);
     }
 
     final result = signal.decrypt(

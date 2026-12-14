@@ -6,7 +6,7 @@ import 'package:mixin_logger/mixin_logger.dart';
 
 class SafeWithdrawalTypeConverter
     extends TypeConverter<SafeWithdrawal?, String?> {
-  const SafeWithdrawalTypeConverter();
+  const new();
 
   @override
   SafeWithdrawal? fromSql(String? fromDb) {

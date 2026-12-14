@@ -1,11 +1,13 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../constants/resources.dart';
 import '../../db/database_event_bus.dart';
@@ -62,7 +64,7 @@ void _jumpToPosition(ScrollController scrollController, int length, int index) {
 }
 
 class _SearchState {
-  const _SearchState({
+  const new({
     required this.users,
     required this.conversations,
     required this.items,
@@ -132,7 +134,7 @@ _SearchState _useSearchState({
 }
 
 class _NavigationState {
-  const _NavigationState({
+  const new({
     required this.selectedIndex,
     required this.next,
     required this.prev,
@@ -195,7 +197,7 @@ _NavigationState _useNavigationState({
 }
 
 class CommandPaletteAction extends Action<ToggleCommandPaletteIntent> {
-  CommandPaletteAction(this.context);
+  new(this.context);
 
   final BuildContext context;
   static bool _commandPaletteShowing = false;
@@ -216,7 +218,7 @@ class CommandPaletteAction extends Action<ToggleCommandPaletteIntent> {
 }
 
 class CommandPalettePage extends HookConsumerWidget {
-  const CommandPalettePage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -311,6 +313,7 @@ class CommandPalettePage extends HookConsumerWidget {
                       children: [
                         SvgPicture.asset(
                           Resources.assetsImagesEmptyFileSvg,
+                          renderingStrategy: RenderingStrategy.raster,
                           height: 80,
                           width: 80,
                           colorFilter: ColorFilter.mode(
@@ -333,10 +336,7 @@ class CommandPalettePage extends HookConsumerWidget {
                     controller: scrollController,
                     slivers: [
                       SliverList(
-                        delegate: SliverChildBuilderDelegate((
-                          context,
-                          index,
-                        ) {
+                        delegate: SliverChildBuilderDelegate((context, index) {
                           final item = searchState.items[index];
                           return Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -363,6 +363,7 @@ class CommandPalettePage extends HookConsumerWidget {
                                 verified: item.isVerified,
                                 isBot: item.type == 'BOT',
                                 membership: item.membership,
+                                isGroup: item.type == 'GROUP',
                               ),
                               keyword: keyword.trim(),
                               onTap: () => navigationState.select(index),

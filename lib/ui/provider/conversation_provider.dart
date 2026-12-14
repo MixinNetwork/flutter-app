@@ -20,7 +20,7 @@ import 'chat_navigation_intent_provider.dart';
 import 'major_navigation_provider.dart';
 
 class ConversationState extends Equatable {
-  const ConversationState({
+  const new({
     required this.conversationId,
     required this.refreshKey,
     this.userId,
@@ -132,14 +132,11 @@ EncryptCategory _getEncryptCategory(App? app) {
 class ConversationStateNotifier
     extends DistinctStateNotifier<ConversationState?>
     with SubscriberMixin {
-  ConversationStateNotifier({
-    required AccountServer accountServer,
-    required MajorNavigationNotifier majorNavigationNotifier,
-    required ChatNavigationIntentNotifier chatNavigationIntentNotifier,
-  }) : _majorNavigationNotifier = majorNavigationNotifier,
-       _chatNavigationIntentNotifier = chatNavigationIntentNotifier,
-       _accountServer = accountServer,
-       super(null) {
+  new({
+    required this._accountServer,
+    required this._majorNavigationNotifier,
+    required this._chatNavigationIntentNotifier,
+  }) : super(null) {
     addSubscription(
       stream
           .map((event) => event?.conversationId)
@@ -148,25 +145,14 @@ class ConversationStateNotifier
     );
     addSubscription(
       stream
-          .map((event) => (event?.conversationId, event?.userId))
-          .where((event) => event.$1 != null)
+          .map((event) => event?.conversationId)
+          .where((conversationId) => conversationId != null)
           .distinct()
-          .switchMap((event) {
-            final (String? conversationId, String? userId) = event;
-            return _database.conversationDao
-                .conversationItem(conversationId!)
-                .watchSingleOrNullWithStream(
-                  eventStreams: [
-                    DataBaseEventBus.instance.watchUpdateConversationStream([
-                      conversationId,
-                    ]),
-                    if (userId != null)
-                      DataBaseEventBus.instance.watchUpdateUserStream([userId]),
-                  ],
-                  duration: kSlowThrottleDuration,
-                  prepend: false,
-                );
-          })
+          .switchMap(
+            (conversationId) => _accountServer.conversationListStore.events.map(
+              (_) => _accountServer.conversationListStore.item(conversationId!),
+            ),
+          )
           .listen((event) {
             String? userId;
             if (event != null && !event.isGroupConversation) {
@@ -250,7 +236,9 @@ class ConversationStateNotifier
   }
 
   void requestLatestJump() {
-    _chatNavigationIntentNotifier.requestLatestJump();
+    final conversationId = state?.conversationId;
+    if (conversationId == null) return;
+    _chatNavigationIntentNotifier.requestLatestJump(conversationId);
     openChatPage();
   }
 
@@ -262,7 +250,7 @@ class ConversationStateNotifier
 
 class _LastConversationNotifier
     extends DistinctStateNotifier<ConversationState?> {
-  _LastConversationNotifier(super.state);
+  new(super.state);
 
   set _state(ConversationState? value) => super.state = value;
 }

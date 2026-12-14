@@ -13,7 +13,7 @@ import '../user/user_dialog.dart';
 import 'message_style.dart';
 
 class MessageName extends ConsumerWidget {
-  const MessageName({
+  const new({
     required this.userName,
     required this.userId,
     required this.userIdentityNumber,

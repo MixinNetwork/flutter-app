@@ -115,7 +115,7 @@ extension _DatabasePreset on Database {
 }
 
 class _SlowDeviceTransferSender extends DeviceTransferSender {
-  _SlowDeviceTransferSender({
+  new({
     required super.database,
     required super.attachmentUtil,
     required super.protocolTempFileDir,

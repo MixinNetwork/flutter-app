@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:super_context_menu/super_context_menu.dart';
 
@@ -27,7 +27,7 @@ import 'group_invite/group_invite_dialog.dart';
 
 /// The participants of group.
 class GroupParticipantsPage extends HookConsumerWidget {
-  const GroupParticipantsPage(this.conversationState, {super.key});
+  const new(this.conversationState, {super.key});
 
   final ConversationState conversationState;
 
@@ -68,7 +68,7 @@ class GroupParticipantsPage extends HookConsumerWidget {
       appBar: MixinAppBar(
         title: Text(context.l10n.groupParticipants),
         actions: [
-          if (currentUser?.role != null)
+          if (hasParticipant && currentUser?.role != null)
             _ActionAddParticipants(participants: participants),
         ],
       ),
@@ -99,7 +99,7 @@ class GroupParticipantsPage extends HookConsumerWidget {
 }
 
 class _ParticipantList extends HookConsumerWidget {
-  const _ParticipantList({
+  const new({
     required this.filterKeyword,
     required this.participants,
     required this.currentUser,
@@ -143,7 +143,7 @@ class _ParticipantList extends HookConsumerWidget {
 }
 
 class _ParticipantTile extends HookWidget {
-  const _ParticipantTile({
+  const new({
     required this.participant,
     required this.currentUser,
     required this.keyword,
@@ -230,7 +230,7 @@ class _ParticipantTile extends HookWidget {
 }
 
 class _ParticipantMenuEntry extends HookConsumerWidget {
-  const _ParticipantMenuEntry({
+  const new({
     required this.child,
     required this.participant,
     required this.currentUser,
@@ -258,10 +258,7 @@ class _ParticipantMenuEntry extends HookConsumerWidget {
                 participant.fullName ?? '?',
               ),
               callback: () {
-                ConversationFocus.selectUser(
-                  context,
-                  participant.userId,
-                );
+                ConversationFocus.selectUser(context, participant.userId);
               },
             ),
           ],
@@ -337,7 +334,7 @@ class _ParticipantMenuEntry extends HookConsumerWidget {
 }
 
 class _RoleWidget extends StatelessWidget {
-  const _RoleWidget({required this.role});
+  const new({required this.role});
 
   final ParticipantRole? role;
 
@@ -355,7 +352,7 @@ class _RoleWidget extends StatelessWidget {
 }
 
 class _RoleLabel extends StatelessWidget {
-  const _RoleLabel(this.label);
+  const new(this.label);
 
   final String label;
 
@@ -369,7 +366,7 @@ class _RoleLabel extends StatelessWidget {
 enum _ActionType { addParticipants, inviteByLink }
 
 class _ActionAddParticipants extends HookConsumerWidget {
-  const _ActionAddParticipants({required this.participants});
+  const new({required this.participants});
 
   final List<ParticipantUser> participants;
 

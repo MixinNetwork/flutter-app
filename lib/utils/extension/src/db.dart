@@ -52,12 +52,7 @@ extension SelectedableThrottle<T> on Selectable<T> {
 
 @immutable
 class LikeEscapeOperator extends Expression<bool> {
-  const LikeEscapeOperator(
-    this.target,
-    this.regex,
-    this.escape, {
-    this.operator = 'LIKE',
-  });
+  const new(this.target, this.regex, this.escape, {this.operator = 'LIKE'});
 
   final Expression<String> target;
   final Expression<String> regex;

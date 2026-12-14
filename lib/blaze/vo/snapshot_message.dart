@@ -4,7 +4,7 @@ part 'snapshot_message.g.dart';
 
 @JsonSerializable()
 class SnapshotMessage {
-  SnapshotMessage(
+  new(
     this.snapshotId,
     this.type,
     this.assetId,
@@ -22,7 +22,7 @@ class SnapshotMessage {
     this.closingBalance,
   );
 
-  factory SnapshotMessage.fromJson(Map<String, dynamic> json) =>
+  factory fromJson(Map<String, dynamic> json) =>
       _$SnapshotMessageFromJson(json);
 
   @JsonKey(name: 'type')

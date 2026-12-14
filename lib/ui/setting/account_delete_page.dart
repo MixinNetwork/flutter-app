@@ -1,9 +1,11 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart' hide encryptPin;
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 import '../../account/session_key_value.dart';
 import '../../constants/resources.dart';
@@ -21,7 +23,7 @@ import '../../widgets/user/pin_verification_dialog.dart';
 import '../../widgets/user/verification_dialog.dart';
 
 class AccountDeletePage extends StatelessWidget {
-  const AccountDeletePage({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -109,7 +111,6 @@ class AccountDeletePage extends StatelessWidget {
                     if (deleted) {
                       w('account deleted');
                       await context.accountServer.signOutAndClear();
-                      context.multiAuthChangeNotifier.signOut();
                     }
                   } else {
                     e('delete account no pin');
@@ -132,13 +133,14 @@ class AccountDeletePage extends StatelessWidget {
 }
 
 class _DeleteWarningWidget extends StatelessWidget {
-  const _DeleteWarningWidget();
+  const new();
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
       SvgPicture.asset(
         Resources.assetsImagesDeleteAccountSvg,
+        renderingStrategy: RenderingStrategy.raster,
         width: 70,
         height: 72,
       ),
@@ -159,7 +161,7 @@ class _DeleteWarningWidget extends StatelessWidget {
 }
 
 class _WarningItem extends StatelessWidget {
-  const _WarningItem({required this.title});
+  const new({required this.title});
 
   final String title;
 
@@ -199,7 +201,7 @@ Future<bool> _showDeleteAccountPinDialog(
 }
 
 class _DeleteAccountPinDialog extends StatelessWidget {
-  const _DeleteAccountPinDialog({required this.verificationId});
+  const new({required this.verificationId});
 
   final String verificationId;
 
@@ -220,10 +222,8 @@ class _DeleteAccountPinDialog extends StatelessWidget {
             text: context.l10n.learnMore,
             style: TextStyle(color: context.theme.accent),
             recognizer: TapGestureRecognizer()
-              ..onTap = () => openUri(
-                context,
-                context.l10n.settingDeleteAccountUrl,
-              ),
+              ..onTap = () =>
+                  openUri(context, context.l10n.settingDeleteAccountUrl),
           ),
           TextSpan(
             text: content.substring(index + context.l10n.learnMore.length),
