@@ -55,7 +55,7 @@ dependencies:
   sqlite3_flutter_libs: ^0.5.41
   ecache: ^2.3.0
   ed25519_edwards: ^0.3.2
-  emojis: ^3.2.0
+  emojis: ^3.3.0
   equatable: ^2.0.8
   file_picker: ^11.0.3
   file_selector: ^1.1.0
