@@ -9,6 +9,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_app/blaze/blaze.dart';
+import 'package:flutter_app/blaze/blaze_message.dart';
+import 'package:flutter_app/blaze/blaze_message_param.dart';
 import 'package:flutter_app/constants/constants.dart';
 import 'package:flutter_app/db/database.dart';
 import 'package:flutter_app/db/fts_database.dart';
@@ -151,6 +153,86 @@ void main() {
       },
     );
   }
+
+  test('Blaze sends CREATE_MESSAGE payloads as unpadded base64url', () async {
+    final database = Database(
+      MixinDatabase(NativeDatabase.memory()),
+      FtsDatabase(NativeDatabase.memory()),
+    );
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final frames = <Map<String, dynamic>>[];
+    final serverSubscription = server.listen((request) async {
+      final socket = await WebSocketTransformer.upgrade(request);
+      await for (final frame in socket.cast<List<int>>()) {
+        final message =
+            jsonDecode(utf8.decode(gzip.decode(frame))) as Map<String, dynamic>;
+        frames.add(message);
+        socket.add(
+          gzip.encode(
+            utf8.encode(
+              jsonEncode({'id': message['id'], 'action': message['action']}),
+            ),
+          ),
+        );
+      }
+    });
+    final client = Client(accessToken: 'test', httpLogLevel: null);
+    client.dio.httpClientAdapter = _ConnectedAdapter(
+      _AuthenticationAdapter(Completer<void>(), sessionValid: true),
+    );
+    final httpClient = HttpClient();
+    late Blaze blaze;
+    addTearDown(() async {
+      blaze.dispose();
+      client.dio.close();
+      await serverSubscription.cancel();
+      await server.close(force: true);
+      httpClient.close(force: true);
+      await database.dispose();
+    });
+
+    await HttpOverrides.runZoned(() async {
+      blaze = Blaze(
+        'user',
+        'session',
+        base64Encode(List.filled(64, 1)),
+        database,
+        client,
+        'test',
+        'test-device',
+        _UnusedAckJob(),
+        _UnusedFloodJob(),
+        loginByPhoneNumber: false,
+        upgradeGate: ApiUpgradeGate(),
+      );
+      final connected = blaze.connectedStateStream.firstWhere(
+        (state) => state == ConnectedState.connected,
+      );
+      await blaze.connect();
+      await connected.timeout(const Duration(seconds: 5));
+      expect(frames.single['action'], kListPendingMessage);
+
+      final params = BlazeMessageParam(data: '+/8=', messageId: 'message');
+      final message = createParamBlazeMessage(params);
+      expect((await blaze.sendMessage(message))?.id, message.id);
+
+      final wireParams = frames.last['params'] as Map<String, dynamic>;
+      expect(wireParams['data_base64'], '-_8');
+      expect(wireParams, isNot(contains('data')));
+      expect(wireParams['message_id'], 'message');
+      expect(params.data, '+/8=');
+
+      final call = BlazeMessage(
+        id: 'call',
+        action: kCreateCall,
+        params: params,
+      );
+      expect((await blaze.sendMessage(call))?.id, call.id);
+      final callParams = frames.last['params'] as Map<String, dynamic>;
+      expect(callParams['data'], '+/8=');
+      expect(callParams, isNot(contains('data_base64')));
+    }, createHttpClient: (_) => _RedirectClient(httpClient, server.port));
+  });
 
   test('Blaze signs a new token when it reconnects after a drop', () async {
     final database = Database(

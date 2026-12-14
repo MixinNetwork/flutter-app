@@ -463,7 +463,7 @@ class Blaze {
     final param = offset?.toIso8601String();
     final m = createPendingBlazeMessage(BlazeMessageParamOffset(offset: param));
     d('blaze send: ${m.action}');
-    await _sendGZip(m);
+    _sendGZip(m);
   }
 
   Future<void> _refreshOffset() async {
@@ -494,9 +494,28 @@ class Blaze {
     }
   }
 
-  Future<void> _sendGZip(BlazeMessage msg) async {
-    channel?.sink.add(
-      const GZipEncoder().encode(Uint8List.fromList(jsonEncode(msg).codeUnits)),
+  void _sendGZip(BlazeMessage msg) {
+    final sink = channel?.sink;
+    if (sink == null) return;
+
+    final json = msg.toJson();
+    final params = json['params'];
+    if (msg.action == kCreateMessage && params is Map<String, dynamic>) {
+      final wireParams = Map<String, dynamic>.of(params);
+      final data = wireParams.remove('data') as String?;
+      if (data != null) {
+        wireParams['data_base64'] = data
+            .replaceAll('+', '-')
+            .replaceAll('/', '_')
+            .replaceFirst(RegExp(r'=+$'), '');
+      }
+      json['params'] = wireParams;
+    }
+
+    sink.add(
+      const GZipEncoder().encode(
+        Uint8List.fromList(jsonEncode(json).codeUnits),
+      ),
     );
   }
 
@@ -534,14 +553,7 @@ class Blaze {
     final transaction = WebSocketTransaction<BlazeMessage>(blazeMessage.id);
     transactions[blazeMessage.id] = transaction;
     d('sendMessage transactions size: ${transactions.length}');
-    return await transaction.run(
-      () => channel?.sink.add(
-        const GZipEncoder().encode(
-          Uint8List.fromList(jsonEncode(blazeMessage).codeUnits),
-        ),
-      ),
-      () => null,
-    );
+    return await transaction.run(() => _sendGZip(blazeMessage), () => null);
   }
 
   // ==========================================================================
