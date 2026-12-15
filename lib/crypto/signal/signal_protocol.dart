@@ -6,7 +6,8 @@ import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart'
 
 // ignore: implementation_imports
 import 'package:libsignal_protocol_dart/src/invalid_message_exception.dart';
-import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart' show HexEncoder;
+import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart'
+    show HexEncoder, decodeBase64;
 import 'package:uuid/uuid.dart';
 
 import '../../blaze/blaze_message.dart';
@@ -353,7 +354,7 @@ class SignalProtocol {
   }
 
   ComposeMessageData decodeMessageData(String encoded) {
-    final cipherText = base64.decode(encoded);
+    final cipherText = decodeBase64(encoded);
     final header = cipherText.sublist(0, 8);
     final version = header.first;
     if (version != CiphertextMessage.currentVersion) {
