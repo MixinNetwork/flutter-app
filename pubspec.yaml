@@ -93,7 +93,7 @@ dependencies:
   map: ^2.0.2
   mixin_markdown_widget: ^0.5.0
   mime: ^2.0.0
-  mixin_bot_sdk_dart: ^2.0.0
+  mixin_bot_sdk_dart: ^3.0.0
   mixin_logger: ^0.2.0
   nativeapi: ^0.6.2
   network_info_plus: ^7.0.0
