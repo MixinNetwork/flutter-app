@@ -360,7 +360,7 @@ class DecryptMessage extends Injector {
         data.category == MessageCategory.plainPost ||
         data.category == MessageCategory.plainLocation ||
         data.category == MessageCategory.plainTranscript) {
-      await _processDecryptSuccess(data, data.dataBase64);
+      await _processDecryptSuccess(data, _storedContent(data));
     }
   }
 
