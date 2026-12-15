@@ -401,8 +401,8 @@ void main() {
       final signalKey =
           (signalBatchParams['messages'] as List<dynamic>).single
               as Map<String, dynamic>;
-      expect(signalKey['data'], '+/8=');
-      expect(signalKey, isNot(contains('data_base64')));
+      expect(signalKey['data_base64'], '-_8');
+      expect(signalKey, isNot(contains('data')));
 
       final noPayload = createParamBlazeMessage(BlazeMessageParam());
       expect((await blaze.sendMessage(noPayload))?.id, noPayload.id);

@@ -11,7 +11,7 @@ BlazeSignalKeyMessage _$BlazeSignalKeyMessageFromJson(
 ) => BlazeSignalKeyMessage(
   json['message_id'] as String,
   json['recipient_id'] as String,
-  json['data'] as String,
+  json['data_base64'] as String,
   json['session_id'] as String?,
 );
 
@@ -20,6 +20,6 @@ Map<String, dynamic> _$BlazeSignalKeyMessageToJson(
 ) => <String, dynamic>{
   'message_id': instance.messageId,
   'recipient_id': instance.recipientId,
-  'data': instance.data,
+  'data_base64': instance.dataBase64,
   'session_id': instance.sessionId,
 };
