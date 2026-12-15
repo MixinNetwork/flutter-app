@@ -294,6 +294,7 @@ void main() {
       );
       for (final (category, content) in [
         (MessageCategory.plainContact, '+/8='),
+        (MessageCategory.plainText, '💿'),
         (MessageCategory.encryptedText, 'héllo'),
       ]) {
         await database.mixinDatabase
@@ -324,6 +325,8 @@ void main() {
         final dataBase64 = params['data_base64'] as String;
         if (category == MessageCategory.plainContact) {
           expect(dataBase64, '-_8');
+        } else if (category == MessageCategory.plainText) {
+          expect(dataBase64, '8J-Svw');
         } else {
           expect(sender.syncCount, 1);
           final bytes = _decodeWireData(dataBase64);
@@ -376,7 +379,7 @@ void main() {
           .where((frame) => frame['action'] == kCreateMessage)
           .map((frame) => frame['params'] as Map<String, dynamic>)
           .toList();
-      expect(wireParams, hasLength(4));
+      expect(wireParams, hasLength(5));
       for (final params in wireParams) {
         expect(params, isNot(contains('data')));
         expect(params['data_base64'], matches(r'^[A-Za-z0-9_-]+$'));
