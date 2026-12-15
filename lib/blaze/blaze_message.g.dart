@@ -20,7 +20,7 @@ Map<String, dynamic> _$BlazeMessageToJson(BlazeMessage instance) =>
     <String, dynamic>{
       'id': instance.id,
       'action': instance.action,
-      'params': instance._outgoingParams,
+      'params': dynamicToJson(instance.params),
       'data': dynamicToJson(instance.data),
       'error': instance.error?.toJson(),
     };

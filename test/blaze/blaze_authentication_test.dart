@@ -253,6 +253,7 @@ void main() {
       final ack = frames.last['params'] as Map<String, dynamic>;
       expect(ack['category'], MessageCategory.plainJson);
       expect(ack['recipient_id'], 'user');
+      expect(ack, isNot(contains('data')));
       expect(ack['session_id'], 'primary');
       final ackPayload = jsonDecode(
         utf8.decode(_decodeWireData(ack['data_base64'] as String)),
@@ -381,16 +382,6 @@ void main() {
         expect(params['data_base64'], matches(r'^[A-Za-z0-9_-]+$'));
       }
 
-      final call = BlazeMessage(
-        id: 'call',
-        action: kCreateCall,
-        params: BlazeMessageParam(data: '+/8='),
-      );
-      expect((await blaze.sendMessage(call))?.id, call.id);
-      final callParams = frames.last['params'] as Map<String, dynamic>;
-      expect(callParams['data'], '+/8=');
-      expect(callParams, isNot(contains('data_base64')));
-
       final keyBatch = createSignalKeyMessage(
         createSignalKeyMessageParam('chat', [
           createBlazeSignalKeyMessage('recipient', '+/8=', sessionId: resendId),
@@ -403,6 +394,8 @@ void main() {
               as Map<String, dynamic>;
       expect(signalKey['data_base64'], '-_8');
       expect(signalKey, isNot(contains('data')));
+      expect(signalBatchParams, isNot(contains('data')));
+      expect(signalBatchParams, isNot(contains('data_base64')));
 
       final noPayload = createParamBlazeMessage(BlazeMessageParam());
       expect((await blaze.sendMessage(noPayload))?.id, noPayload.id);

@@ -12,7 +12,6 @@ BlazeMessageParam _$BlazeMessageParamFromJson(Map<String, dynamic> json) =>
       recipientId: json['recipient_id'] as String?,
       messageId: json['message_id'] as String?,
       category: json['category'] as String?,
-      data: json['data'] as String?,
       dataBase64: json['data_base64'] as String?,
       status: json['status'] as String?,
       recipients: (json['recipients'] as List<dynamic>?)

@@ -26,14 +26,8 @@ class BlazeMessage {
   String id;
   @JsonKey(name: 'action')
   String action;
-  @JsonKey(name: 'params', includeToJson: false)
+  @JsonKey(name: 'params', toJson: dynamicToJson)
   dynamic params;
-  @JsonKey(name: 'params', includeFromJson: false, includeToJson: true)
-  dynamic get _outgoingParams => switch (params) {
-    final BlazeMessageParam param when action == kCreateMessage =>
-      param.toCreateMessageJson(),
-    final param => dynamicToJson(param),
-  };
   @JsonKey(name: 'data', toJson: dynamicToJson)
   dynamic data;
   @JsonKey(name: 'error')
