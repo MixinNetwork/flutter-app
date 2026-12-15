@@ -66,13 +66,13 @@ class SessionAckJob extends JobQueue<List<Job>, List<Job>> {
       null,
       ack,
     );
-    final encode = await base64EncodeWithIsolate(
-      await utf8EncodeWithIsolate(await jsonEncodeWithIsolate(plainText)),
+    final payload = await utf8EncodeWithIsolate(
+      await jsonEncodeWithIsolate(plainText),
     );
     final param = createPlainJsonParam(
       conversationId,
       userId,
-      encode,
+      payload,
       sessionId: primarySessionId,
     );
     final bm = createParamBlazeMessage(param);

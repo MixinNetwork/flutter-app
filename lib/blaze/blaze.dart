@@ -498,24 +498,8 @@ class Blaze {
     final sink = channel?.sink;
     if (sink == null) return;
 
-    final json = msg.toJson();
-    final params = json['params'];
-    if (msg.action == kCreateMessage && params is Map<String, dynamic>) {
-      final wireParams = Map<String, dynamic>.of(params);
-      final data = wireParams.remove('data') as String?;
-      if (data != null) {
-        wireParams['data_base64'] = data
-            .replaceAll('+', '-')
-            .replaceAll('/', '_')
-            .replaceFirst(RegExp(r'=+$'), '');
-      }
-      json['params'] = wireParams;
-    }
-
     sink.add(
-      const GZipEncoder().encode(
-        Uint8List.fromList(jsonEncode(json).codeUnits),
-      ),
+      const GZipEncoder().encode(Uint8List.fromList(jsonEncode(msg).codeUnits)),
     );
   }
 

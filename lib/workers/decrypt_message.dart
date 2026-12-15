@@ -1470,12 +1470,11 @@ class DecryptMessage extends Injector {
       null,
       null,
     );
-    final encoded = _jsonEncode(plainJsonMessage);
     final bm = createParamBlazeMessage(
       createPlainJsonParam(
         conversationId,
         recipientId,
-        encoded,
+        utf8.encode(jsonEncode(plainJsonMessage)),
         sessionId: sessionId,
       ),
     );
@@ -1515,12 +1514,11 @@ class DecryptMessage extends Injector {
       null,
       null,
     );
-    final encoded = _jsonEncode(plainJsonMessage);
     final bm = createParamBlazeMessage(
       createPlainJsonParam(
         conversationId,
         userId,
-        encoded,
+        utf8.encode(jsonEncode(plainJsonMessage)),
         sessionId: sessionId,
       ),
     );
@@ -1692,8 +1690,5 @@ dynamic _jsonDecode(String encoded) => jsonDecode(_decode(encoded));
 
 String _decode(String encoded) =>
     utf8.decode(base64Decode(encoded), allowMalformed: true);
-
-String _jsonEncode(Object object) =>
-    base64Encode(utf8.encode(jsonEncode(object)));
 
 typedef MessageGenerator = Message Function(QuoteMessageItem? quoteMessageItem);

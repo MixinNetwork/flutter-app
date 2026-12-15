@@ -16,6 +16,7 @@ class BlazeMessageParam {
     this.messageId,
     this.category,
     this.data,
+    this.dataBase64,
     this.status,
     this.recipients,
     this.keys,
@@ -44,8 +45,10 @@ class BlazeMessageParam {
   String? messageId;
   @JsonKey(name: 'category')
   String? category;
-  @JsonKey(name: 'data')
+  @JsonKey(name: 'data', includeToJson: false)
   String? data;
+  @JsonKey(name: 'data_base64', includeIfNull: false)
+  String? dataBase64;
   @JsonKey(name: 'status')
   String? status;
   @JsonKey(name: 'recipients')
@@ -77,7 +80,12 @@ class BlazeMessageParam {
   @JsonKey(name: 'expire_in')
   int expireIn;
 
-  Map<String, dynamic> toJson() => _$BlazeMessageParamToJson(this);
+  Map<String, dynamic> toJson() => {
+    ..._$BlazeMessageParamToJson(this),
+    if (dataBase64 == null) 'data': data,
+  };
+
+  Map<String, dynamic> toCreateMessageJson() => _$BlazeMessageParamToJson(this);
 }
 
 BlazeMessageParam createSignalKeyMessageParam(

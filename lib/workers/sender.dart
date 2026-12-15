@@ -17,7 +17,6 @@ import '../constants/constants.dart';
 import '../crypto/signal/signal_protocol.dart';
 import '../db/database.dart';
 import '../db/mixin_database.dart' as db;
-import '../enum/message_category.dart';
 import '../utils/extension/extension.dart';
 import '../utils/logger.dart';
 import '../utils/mixin_api_client.dart';
@@ -487,19 +486,8 @@ class Sender {
     final plainText = jsonEncode(
       PlainJsonMessage(kNoKey, null, null, null, null, null),
     );
-    final encoded = base64Encode(utf8.encode(plainText));
-    final blazeParam = BlazeMessageParam(
-      conversationId: conversationId,
-      recipientId: recipientId,
-      messageId: const Uuid().v4(),
-      category: MessageCategory.plainJson,
-      data: encoded,
-      status: MessageStatus.sending.toString(),
-    );
-    final bm = BlazeMessage(
-      id: const Uuid().v4(),
-      action: kCreateMessage,
-      params: blazeParam,
+    final bm = createParamBlazeMessage(
+      createPlainJsonParam(conversationId, recipientId, utf8.encode(plainText)),
     );
     unawaited(deliver(bm));
   }

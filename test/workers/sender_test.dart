@@ -52,7 +52,7 @@ void main() {
       expect(params.category, MessageCategory.plainJson);
 
       final decoded = jsonDecode(
-        utf8.decode(base64Decode(params.data!)),
+        utf8.decode(base64.decode(base64.normalize(params.dataBase64!))),
       ) as Map<String, dynamic>;
       expect(decoded['action'], kNoKey);
       expect(PlainJsonMessage.fromJson(decoded).action, kNoKey);
