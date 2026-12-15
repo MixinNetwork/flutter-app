@@ -44,6 +44,63 @@ class _PlanRecorder extends QueryInterceptor {
 void main() {
   setUpAll(EventBus.initialize);
 
+  test('the unseen filter keeps only unseen conversations', () async {
+    final mixinDatabase = MixinDatabase(NativeDatabase.memory());
+    final ftsDatabase = FtsDatabase(NativeDatabase.memory());
+    addTearDown(() async {
+      await mixinDatabase.close();
+      await ftsDatabase.close();
+    });
+    final messages = [
+      for (final (index, conversationId) in ['seen', 'unseen'].indexed)
+        Message(
+          messageId: conversationId,
+          conversationId: conversationId,
+          userId: 'user',
+          category: MessageCategory.plainText,
+          content: 'keyword',
+          status: MessageStatus.read,
+          createdAt: DateTime(2026).add(Duration(minutes: index)),
+        ),
+    ];
+    await mixinDatabase.batch(
+      (batch) => batch
+        ..insert(
+          mixinDatabase.users,
+          const User(userId: 'user', identityNumber: '1', fullName: 'User'),
+        )
+        ..insertAll(mixinDatabase.conversations, [
+          for (final (conversationId, unseen) in [('seen', 0), ('unseen', 2)])
+            Conversation(
+              conversationId: conversationId,
+              ownerId: 'user',
+              category: ConversationCategory.contact,
+              createdAt: DateTime(2026),
+              status: ConversationStatus.success,
+              unseenMessageCount: unseen,
+            ),
+        ])
+        ..insertAll(mixinDatabase.messages, messages),
+    );
+    for (final message in messages) {
+      await ftsDatabase.insertFts(message);
+    }
+
+    final controller = SearchMessageController.slideCategory(
+      database: Database(mixinDatabase, ftsDatabase),
+      keyword: 'keyword',
+      category: const SlideCategoryState(type: SlideCategoryType.chats),
+      unseenConversationOnly: true,
+      limit: kSearchMessagePageSize,
+    );
+    addTearDown(controller.dispose);
+    for (var i = 0; i < 100 && controller.value.items.isEmpty; i++) {
+      await pumpEventQueue();
+    }
+
+    expect(controller.value.items.map((item) => item.messageId), ['unseen']);
+  });
+
   testWidgets('scrolling reaches every match, and each page uses an index', (
     tester,
   ) async {
@@ -98,6 +155,7 @@ void main() {
       database: database,
       keyword: 'keyword',
       category: const SlideCategoryState(type: SlideCategoryType.chats),
+      unseenConversationOnly: false,
       limit: kSearchMessagePageSize,
     );
     addTearDown(() async {
