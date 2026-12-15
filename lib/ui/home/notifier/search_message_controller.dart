@@ -53,11 +53,13 @@ abstract class SearchMessageController
     required Database database,
     required String keyword,
     required SlideCategoryState category,
+    required bool unseenConversationOnly,
     required int limit,
   }) => _SlideCategorySearchMessageController(
     database: database,
     keyword: keyword,
     category: category,
+    unseenConversationOnly: unseenConversationOnly,
     limit: limit,
   );
 
@@ -178,12 +180,14 @@ class _ConversationSearchMessageController extends SearchMessageController {
 class _SlideCategorySearchMessageController extends SearchMessageController {
   new({
     required this.category,
+    required this.unseenConversationOnly,
     required super.database,
     required super.keyword,
     required super.limit,
   });
 
   final SlideCategoryState category;
+  final bool unseenConversationOnly;
 
   @override
   Future<List<SearchMessageDetailItem>> _doFuzzySearch(
@@ -191,6 +195,7 @@ class _SlideCategorySearchMessageController extends SearchMessageController {
   ) => database.fuzzySearchMessageByCategory(
     keyword,
     category: category,
+    unseenConversationOnly: unseenConversationOnly,
     limit: limit,
     anchorMessageId: anchorMessageId,
   );

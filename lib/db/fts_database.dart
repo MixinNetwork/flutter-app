@@ -163,24 +163,16 @@ LIMIT ?
       ).map((row) => row.read<String>('message_id')).get();
     }
 
-    variables.addAll([
-      Variable<String>(anchorMessageId),
-      Variable<String>(anchorMessageId),
-      Variable<String>(anchorMessageId),
-      Variable<int>(limit),
-    ]);
+    variables.addAll([Variable<String>(anchorMessageId), Variable<int>(limit)]);
+    // One row-value comparison keeps the doc_id index; the equal OR form made
+    // SQLite scan all of messages_metas, seconds per page on a large index.
     return customSelect(
       '''
 SELECT message_id
 FROM messages_metas
 WHERE doc_id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH ?)$where
-  AND (
-    created_at < (SELECT created_at FROM messages_metas WHERE message_id = ?)
-    OR (
-      created_at = (SELECT created_at FROM messages_metas WHERE message_id = ?)
-      AND rowid < (SELECT rowid FROM messages_metas WHERE message_id = ?)
-    )
-  )
+  AND (created_at, rowid) <
+    (SELECT created_at, rowid FROM messages_metas WHERE message_id = ?)
 ORDER BY created_at DESC, rowid DESC
 LIMIT ?
 ''',

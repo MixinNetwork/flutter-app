@@ -700,9 +700,10 @@ class _SearchMessageList extends HookConsumerWidget {
         database: context.database,
         category: categoryState,
         keyword: keyword,
+        unseenConversationOnly: filterUnseen,
         limit: kSearchMessagePageSize,
       ),
-      [keyword, categoryState],
+      [keyword, categoryState, filterUnseen],
     );
     useEffect(() => searchMessageController.dispose, [searchMessageController]);
 
