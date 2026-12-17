@@ -15,7 +15,7 @@ class BlazeMessageParam {
     this.recipientId,
     this.messageId,
     this.category,
-    this.data,
+    this.dataBase64,
     this.status,
     this.recipients,
     this.keys,
@@ -44,8 +44,8 @@ class BlazeMessageParam {
   String? messageId;
   @JsonKey(name: 'category')
   String? category;
-  @JsonKey(name: 'data')
-  String? data;
+  @JsonKey(name: 'data_base64', includeIfNull: false)
+  String? dataBase64;
   @JsonKey(name: 'status')
   String? status;
   @JsonKey(name: 'recipients')

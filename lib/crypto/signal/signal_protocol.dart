@@ -6,6 +6,8 @@ import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart'
 
 // ignore: implementation_imports
 import 'package:libsignal_protocol_dart/src/invalid_message_exception.dart';
+import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart'
+    show HexEncoder, decodeBase64;
 import 'package:uuid/uuid.dart';
 
 import '../../blaze/blaze_message.dart';
@@ -252,7 +254,7 @@ class SignalProtocol {
       recipientId,
       sessionId.getDeviceId(),
     );
-    final data = encodeMessageData(
+    final payload = _messageDataBytes(
       ComposeMessageData(
         cipher.getType(),
         cipher.serialize(),
@@ -264,7 +266,7 @@ class SignalProtocol {
       recipientId: recipientId,
       messageId: const Uuid().v4(),
       category: message.category,
-      data: data,
+      dataBase64: payload.base64RawUrlEncode(),
       quoteMessageId: message.quoteMessageId,
       sessionId: sessionId,
       mentions: mentionData,
@@ -292,7 +294,7 @@ class SignalProtocol {
       w('No such session $e');
     }
 
-    final data = encodeMessageData(
+    final payload = _messageDataBytes(
       ComposeMessageData(
         CiphertextMessage.senderKeyType,
         Uint8List.fromList(cipher),
@@ -302,7 +304,7 @@ class SignalProtocol {
       conversationId: message.conversationId,
       messageId: message.messageId,
       category: message.category,
-      data: data,
+      dataBase64: payload.base64RawUrlEncode(),
       quoteMessageId: message.quoteMessageId,
       mentions: mentionData,
       silent: silent,
@@ -332,39 +334,27 @@ class SignalProtocol {
     return groupCipher.decryptWithCallback(cipherText, callback);
   }
 
-  String encodeMessageData(ComposeMessageData data) {
-    if (data.resendMessageId == null) {
-      final header = Uint8List.fromList(<int>[
-        CiphertextMessage.currentVersion,
-        data.keyType,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-      ]);
-      final cipherText = header + data.cipher;
-      return base64.encode(cipherText);
-    } else {
-      final header = Uint8List.fromList(<int>[
-        CiphertextMessage.currentVersion,
-        data.keyType,
-        1,
-        0,
-        0,
-        0,
-        0,
-        0,
-      ]);
-      final messageId = utf8.encode(data.resendMessageId!);
-      final cipherText = header + messageId + data.cipher;
-      return base64.encode(cipherText);
-    }
+  String encodeMessageData(ComposeMessageData data) =>
+      base64.encode(_messageDataBytes(data));
+
+  List<int> _messageDataBytes(ComposeMessageData data) {
+    final resendMessageId = data.resendMessageId;
+    return [
+      CiphertextMessage.currentVersion,
+      data.keyType,
+      if (resendMessageId == null) 0 else 1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      if (resendMessageId != null) ...utf8.encode(resendMessageId),
+      ...data.cipher,
+    ];
   }
 
   ComposeMessageData decodeMessageData(String encoded) {
-    final cipherText = base64.decode(encoded);
+    final cipherText = decodeBase64(encoded);
     final header = cipherText.sublist(0, 8);
     final version = header.first;
     if (version != CiphertextMessage.currentVersion) {

@@ -1083,7 +1083,6 @@ final _loggedIn = MultiAuthState.fromMap({
         createdAt: DateTime.utc(2026),
         isVerified: false,
         isScam: false,
-        pinToken: '',
         pinTokenBase64: '',
         codeId: '',
         codeUrl: '',

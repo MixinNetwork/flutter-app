@@ -12,7 +12,7 @@ BlazeMessageParam _$BlazeMessageParamFromJson(Map<String, dynamic> json) =>
       recipientId: json['recipient_id'] as String?,
       messageId: json['message_id'] as String?,
       category: json['category'] as String?,
-      data: json['data'] as String?,
+      dataBase64: json['data_base64'] as String?,
       status: json['status'] as String?,
       recipients: (json['recipients'] as List<dynamic>?)
           ?.map(
@@ -46,7 +46,7 @@ Map<String, dynamic> _$BlazeMessageParamToJson(BlazeMessageParam instance) =>
       'recipient_id': instance.recipientId,
       'message_id': instance.messageId,
       'category': instance.category,
-      'data': instance.data,
+      'data_base64': ?instance.dataBase64,
       'status': instance.status,
       'recipients': instance.recipients?.map((e) => e.toJson()).toList(),
       'keys': instance.keys?.toJson(),

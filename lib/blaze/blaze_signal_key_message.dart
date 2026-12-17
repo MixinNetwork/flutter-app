@@ -1,11 +1,14 @@
+import 'dart:convert';
+
 import 'package:json_annotation/json_annotation.dart';
+import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart' show HexEncoder;
 import 'package:uuid/uuid.dart';
 
 part 'blaze_signal_key_message.g.dart';
 
 @JsonSerializable()
 class BlazeSignalKeyMessage {
-  new(this.messageId, this.recipientId, this.data, this.sessionId);
+  new(this.messageId, this.recipientId, this.dataBase64, this.sessionId);
 
   factory fromJson(Map<String, dynamic> json) =>
       _$BlazeSignalKeyMessageFromJson(json);
@@ -14,8 +17,8 @@ class BlazeSignalKeyMessage {
   final String messageId;
   @JsonKey(name: 'recipient_id')
   final String recipientId;
-  @JsonKey(name: 'data')
-  final String data;
+  @JsonKey(name: 'data_base64')
+  final String dataBase64;
   @JsonKey(name: 'session_id')
   final String? sessionId;
 
@@ -26,4 +29,9 @@ BlazeSignalKeyMessage createBlazeSignalKeyMessage(
   String recipientId,
   String data, {
   String? sessionId,
-}) => BlazeSignalKeyMessage(const Uuid().v4(), recipientId, data, sessionId);
+}) => BlazeSignalKeyMessage(
+  const Uuid().v4(),
+  recipientId,
+  base64.decode(data).base64RawUrlEncode(),
+  sessionId,
+);

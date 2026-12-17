@@ -376,13 +376,13 @@ class DeviceTransfer {
       action: kDeviceTransfer,
       content: content,
     );
-    final encoded = await base64EncodeWithIsolate(
-      await utf8EncodeWithIsolate(await jsonEncodeWithIsolate(plainText)),
+    final payload = await utf8EncodeWithIsolate(
+      await jsonEncodeWithIsolate(plainText),
     );
     final param = createPlainJsonParam(
       conversationId,
       userId,
-      encoded,
+      payload,
       sessionId: primarySessionId,
     );
     final bm = createParamBlazeMessage(param);

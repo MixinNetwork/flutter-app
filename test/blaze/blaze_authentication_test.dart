@@ -8,18 +8,33 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
+import 'package:ed25519_edwards/ed25519_edwards.dart' as ed;
 import 'package:flutter_app/blaze/blaze.dart';
+import 'package:flutter_app/blaze/blaze_message.dart';
+import 'package:flutter_app/blaze/blaze_message_param.dart';
+import 'package:flutter_app/blaze/blaze_signal_key_message.dart';
+import 'package:flutter_app/blaze/vo/message_result.dart';
 import 'package:flutter_app/constants/constants.dart';
+import 'package:flutter_app/crypto/encrypted/encrypted_protocol.dart';
+import 'package:flutter_app/crypto/signal/signal_protocol.dart';
+import 'package:flutter_app/db/dao/message_dao.dart';
 import 'package:flutter_app/db/database.dart';
+import 'package:flutter_app/db/extension/job.dart';
 import 'package:flutter_app/db/fts_database.dart';
 import 'package:flutter_app/db/mixin_database.dart';
+import 'package:flutter_app/enum/message_category.dart';
 import 'package:flutter_app/utils/mixin_api_client.dart';
 import 'package:flutter_app/utils/proxy.dart';
 import 'package:flutter_app/workers/job/ack_job.dart';
 import 'package:flutter_app/workers/job/flood_job.dart';
+import 'package:flutter_app/workers/job/sending_job.dart';
+import 'package:flutter_app/workers/job/session_ack_job.dart';
+import 'package:flutter_app/workers/sender.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/io_client.dart';
-import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
+import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart';
+import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart' hide Conversation;
+import 'package:uuid/uuid.dart';
 
 void main() {
   for (final (sessionValid, disposeDuringConfirmation, loginByPhoneNumber) in [
@@ -151,6 +166,256 @@ void main() {
       },
     );
   }
+
+  test('Blaze sends CREATE_MESSAGE payloads as unpadded base64url', () async {
+    final database = Database(
+      MixinDatabase(NativeDatabase.memory()),
+      FtsDatabase(NativeDatabase.memory()),
+    );
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final frames = <Map<String, dynamic>>[];
+    final serverSubscription = server.listen((request) async {
+      final socket = await WebSocketTransformer.upgrade(request);
+      await for (final frame in socket.cast<List<int>>()) {
+        final message =
+            jsonDecode(utf8.decode(gzip.decode(frame))) as Map<String, dynamic>;
+        frames.add(message);
+        socket.add(
+          gzip.encode(
+            utf8.encode(
+              jsonEncode({'id': message['id'], 'action': message['action']}),
+            ),
+          ),
+        );
+      }
+    });
+    final client = Client(accessToken: 'test', httpLogLevel: null);
+    client.dio.httpClientAdapter = _ConnectedAdapter(
+      _AuthenticationAdapter(Completer<void>(), sessionValid: true),
+    );
+    final httpClient = HttpClient();
+    late Blaze blaze;
+    addTearDown(() async {
+      blaze.dispose();
+      client.dio.close();
+      await serverSubscription.cancel();
+      await server.close(force: true);
+      httpClient.close(force: true);
+      await database.dispose();
+    });
+
+    await HttpOverrides.runZoned(() async {
+      blaze = Blaze(
+        'user',
+        'session',
+        base64Encode(List.filled(64, 1)),
+        database,
+        client,
+        'test',
+        'test-device',
+        _UnusedAckJob(),
+        _UnusedFloodJob(),
+        loginByPhoneNumber: false,
+        upgradeGate: ApiUpgradeGate(),
+      );
+      final connected = blaze.connectedStateStream.firstWhere(
+        (state) => state == ConnectedState.connected,
+      );
+      await blaze.connect();
+      await connected.timeout(const Duration(seconds: 5));
+      expect(frames.single['action'], kListPendingMessage);
+
+      final signal = _FixtureSignalProtocol();
+      final sender = _WireSender(signal, blaze, client, database);
+      final ackJob = SessionAckJob(
+        database: database,
+        userId: 'user',
+        primarySessionId: 'primary',
+        sender: sender,
+      );
+      final read = createAckJob(
+        kCreateMessage,
+        'read',
+        MessageStatus.read,
+        expireAt: 42,
+      );
+      expect(jsonDecode(read.blazeMessage!), {
+        'message_id': 'read',
+        'status': 'READ',
+        'expire_at': 42,
+      });
+      await ackJob.insertJob([
+        read,
+        await createMentionReadAckJob('chat', 'mention'),
+      ]);
+      await ackJob.run(await ackJob.fetchJobs());
+      expect(await ackJob.fetchJobs(), isEmpty);
+      final ack = frames.last['params'] as Map<String, dynamic>;
+      expect(ack['category'], MessageCategory.plainJson);
+      expect(ack['recipient_id'], 'user');
+      expect(ack, isNot(contains('data')));
+      expect(ack['session_id'], 'primary');
+      final ackPayload = jsonDecode(
+        utf8.decode(_decodeWireData(ack['data_base64'] as String)),
+      ) as Map<String, dynamic>;
+      expect(ackPayload['action'], kAcknowledgeMessageReceipts);
+      expect(
+        ackPayload['ack_messages'],
+        unorderedEquals([
+          {'message_id': 'read', 'status': 'READ', 'expire_at': 42},
+          {
+            'message_id': 'mention',
+            'status': 'MENTION_READ',
+            'expire_at': null,
+          },
+        ]),
+      );
+
+      final createdAt = DateTime.utc(2026);
+      await database.mixinDatabase
+          .into(database.mixinDatabase.conversations)
+          .insert(
+            Conversation(
+              conversationId: 'chat',
+              ownerId: 'recipient',
+              category: ConversationCategory.contact,
+              status: ConversationStatus.success,
+              createdAt: createdAt,
+            ),
+          );
+      final sendingJob = SendingJob(
+        database: database,
+        sender: sender,
+        userId: 'user',
+        sessionId: 'session',
+        privateKey: ed.generateKey().privateKey,
+        signalProtocol: signal,
+        deleteAttachment: (_) {},
+      );
+      for (final (category, content) in [
+        (MessageCategory.plainContact, '+/8='),
+        (MessageCategory.plainText, '💿'),
+        (MessageCategory.encryptedText, 'héllo'),
+      ]) {
+        await database.mixinDatabase
+            .into(database.mixinDatabase.messages)
+            .insert(
+              Message(
+                messageId: category,
+                conversationId: 'chat',
+                userId: 'user',
+                category: category,
+                content: content,
+                status: MessageStatus.sending,
+                createdAt: createdAt,
+              ),
+            );
+        await sendingJob.run([
+          Job(
+            jobId: category,
+            action: kSendingMessage,
+            priority: 5,
+            blazeMessage: category,
+            createdAt: createdAt,
+            runCount: 0,
+          ),
+        ]);
+        final params = frames.last['params'] as Map<String, dynamic>;
+        expect(params['category'], category);
+        final dataBase64 = params['data_base64'] as String;
+        if (category == MessageCategory.plainContact) {
+          expect(dataBase64, '-_8');
+        } else if (category == MessageCategory.plainText) {
+          expect(dataBase64, '8J-Svw');
+        } else {
+          expect(sender.syncCount, 1);
+          final bytes = _decodeWireData(dataBase64);
+          for (final (sessionId, key) in sender.encryptionSessions) {
+            expect(
+              EncryptedProtocol().decryptMessage(
+                key.privateKey,
+                Uuid.parse(sessionId),
+                bytes,
+              ),
+              utf8.encode(content),
+            );
+          }
+        }
+      }
+
+      const resendId = '11111111-1111-4111-8111-111111111111';
+      final retry = await signal.encryptSessionMessage(
+        SendingMessage(
+          messageId: resendId,
+          conversationId: 'chat',
+          userId: 'user',
+          category: MessageCategory.signalText,
+          content: 'retry',
+          status: MessageStatus.read,
+          createdAt: createdAt,
+        ),
+        'recipient',
+        resendMessageId: resendId,
+        sessionId: resendId,
+      );
+      await sender.deliver(retry);
+      final retryParams = frames.last['params'] as Map<String, dynamic>;
+      expect(retryParams['session_id'], resendId);
+      expect(retryParams['category'], MessageCategory.signalText);
+      expect(_decodeWireData(retryParams['data_base64'] as String), [
+        3,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        ...utf8.encode(resendId),
+        251,
+        255,
+      ]);
+      final wireParams = frames
+          .where((frame) => frame['action'] == kCreateMessage)
+          .map((frame) => frame['params'] as Map<String, dynamic>)
+          .toList();
+      expect(wireParams, hasLength(5));
+      for (final params in wireParams) {
+        expect(params, isNot(contains('data')));
+        expect(params['data_base64'], matches(r'^[A-Za-z0-9_-]+$'));
+      }
+
+      final keyBatch = createSignalKeyMessage(
+        createSignalKeyMessageParam('chat', [
+          createBlazeSignalKeyMessage('recipient', '+/8=', sessionId: resendId),
+        ], 'checksum'),
+      );
+      expect((await blaze.sendMessage(keyBatch))?.id, keyBatch.id);
+      final signalBatchParams = frames.last['params'] as Map<String, dynamic>;
+      final signalKey =
+          (signalBatchParams['messages'] as List<dynamic>).single
+              as Map<String, dynamic>;
+      expect(signalKey['data_base64'], '-_8');
+      expect(signalKey, isNot(contains('data')));
+      expect(signalBatchParams, isNot(contains('data')));
+      expect(signalBatchParams, isNot(contains('data_base64')));
+
+      final noPayload = createParamBlazeMessage(BlazeMessageParam());
+      expect((await blaze.sendMessage(noPayload))?.id, noPayload.id);
+      final noPayloadParams = frames.last['params'] as Map<String, dynamic>;
+      expect(noPayloadParams, isNot(contains('data')));
+      expect(noPayloadParams, isNot(contains('data_base64')));
+
+      final emptyPayload = createParamBlazeMessage(
+        createPlainJsonParam('chat', 'user', []),
+      );
+      expect((await blaze.sendMessage(emptyPayload))?.id, emptyPayload.id);
+      final emptyPayloadParams = frames.last['params'] as Map<String, dynamic>;
+      expect(emptyPayloadParams, isNot(contains('data')));
+      expect(emptyPayloadParams['data_base64'], '');
+      expect(sender.requests, wireParams);
+    }, createHttpClient: (_) => _RedirectClient(httpClient, server.port));
+  });
 
   test('Blaze signs a new token when it reconnects after a drop', () async {
     final database = Database(
@@ -553,6 +818,70 @@ class _AuthenticationAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+Uint8List _decodeWireData(String data) => base64.decode(base64.normalize(data));
+
+class _WireSender extends Sender {
+  new(SignalProtocol signal, Blaze blaze, Client client, Database db)
+    : super(
+        signal,
+        blaze,
+        client,
+        'session',
+        'user',
+        db,
+        upgradeGate: ApiUpgradeGate(),
+      );
+
+  final requests = <Object?>[];
+  final encryptionSessions = [
+    ('22222222-2222-4222-8222-222222222222', ed.generateKey()),
+    ('33333333-3333-4333-8333-333333333333', ed.generateKey()),
+  ];
+  int syncCount = 0;
+
+  @override
+  Future<void> syncConversation(String conversationId) async {
+    syncCount++;
+    await database.participantSessionDao.insertAll([
+      for (final (index, (sessionId, key)) in encryptionSessions.indexed)
+        ParticipantSessionData(
+          conversationId: conversationId,
+          userId: index == 0 ? 'recipient' : 'user',
+          sessionId: sessionId,
+          publicKey: base64Encode(
+            publicKeyToCurve25519(Uint8List.fromList(key.publicKey.bytes)),
+          ),
+        ),
+    ]);
+  }
+
+  @override
+  Future<MessageResult> deliver(BlazeMessage message) async {
+    final result = await super.deliver(message);
+    requests.add(message.toJson()['params']);
+    return result;
+  }
+}
+
+class _FixtureSignalProtocol extends SignalProtocol {
+  new() : super('user');
+
+  @override
+  Future<CiphertextMessage> encryptSession(
+    Uint8List content,
+    String destination,
+    int deviceId,
+  ) async => _FixtureCiphertext();
+}
+
+class _FixtureCiphertext implements CiphertextMessage {
+  @override
+  int getType() => CiphertextMessage.whisperType;
+
+  @override
+  Uint8List serialize() => Uint8List.fromList([251, 255]);
 }
 
 // Answers /me as a valid session and every other request, such as the

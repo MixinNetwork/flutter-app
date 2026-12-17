@@ -139,9 +139,10 @@ void main() {
 }
 
 int _cancelCount(List<BlazeMessage> messages) => messages.where((message) {
-  final data = (message.params! as BlazeMessageParam).data!;
-  final plain =
-      jsonDecode(utf8.decode(base64Decode(data))) as Map<String, dynamic>;
+  final data = (message.params! as BlazeMessageParam).dataBase64!;
+  final plain = jsonDecode(
+    utf8.decode(base64.decode(base64.normalize(data))),
+  ) as Map<String, dynamic>;
   final command =
       jsonDecode(plain['content'] as String) as Map<String, dynamic>;
   return command['action'] == kTransferCommandActionCancel;

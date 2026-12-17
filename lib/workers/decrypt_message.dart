@@ -141,9 +141,7 @@ class DecryptMessage extends Injector {
   }
 
   Future<void> process(FloodMessage floodMessage) async {
-    final data = BlazeMessageData.fromJson(
-      jsonDecode(floodMessage.data) as Map<String, dynamic>,
-    );
+    final data = _decodeFloodRow(floodMessage.data);
     d('DecryptMessage process: ${data.messageId} ${data.category}');
     if (await isExistMessage(data.messageId)) {
       await _updateRemoteMessageStatus(data.messageId, MessageStatus.delivered);
@@ -161,7 +159,7 @@ class DecryptMessage extends Injector {
           conversationId: data.conversationId,
           userId: data.senderId,
           category: data.category!,
-          content: data.data,
+          content: _storedContent(data),
           createdAt: data.createdAt,
           status: data.status,
         );
@@ -221,7 +219,9 @@ class DecryptMessage extends Injector {
   Future<void> _processSignalMessage(BlazeMessageData data) async {
     final deviceId = data.sessionId.getDeviceId();
     try {
-      final composeMessageData = _signalProtocol.decodeMessageData(data.data);
+      final composeMessageData = _signalProtocol.decodeMessageData(
+        data.dataBase64,
+      );
       await _signalProtocol.decrypt(
         data.conversationId,
         data.senderId,
@@ -297,7 +297,7 @@ class DecryptMessage extends Injector {
   Future<void> _processPlainMessage(BlazeMessageData data) async {
     if (data.category == MessageCategory.plainJson) {
       final plainJsonMessage = PlainJsonMessage.fromJson(
-        _jsonDecode(data.data) as Map<String, dynamic>,
+        _jsonDecode(data.dataBase64) as Map<String, dynamic>,
       );
       if (plainJsonMessage.action == kAcknowledgeMessageReceipts) {
         if (plainJsonMessage.ackMessages?.isNotEmpty != true) {
@@ -360,7 +360,7 @@ class DecryptMessage extends Injector {
         data.category == MessageCategory.plainPost ||
         data.category == MessageCategory.plainLocation ||
         data.category == MessageCategory.plainTranscript) {
-      await _processDecryptSuccess(data, data.data);
+      await _processDecryptSuccess(data, _storedContent(data));
     }
   }
 
@@ -369,7 +369,7 @@ class DecryptMessage extends Injector {
       final decryptedContent = _encryptedProtocol.decryptMessage(
         _privateKey,
         Uuid.parse(_sessionId),
-        base64Decode(data.data),
+        decodeBase64(data.dataBase64),
       );
       if (decryptedContent == null) {
         await _insertInvalidMessage(data);
@@ -452,26 +452,26 @@ class DecryptMessage extends Injector {
   Future<void> _processSystemMessage(BlazeMessageData data) async {
     if (data.category == MessageCategory.systemConversation) {
       final systemMessage = SystemConversationMessage.fromJson(
-        _jsonDecode(data.data) as Map<String, dynamic>,
+        _jsonDecode(data.dataBase64) as Map<String, dynamic>,
       );
       await _processSystemConversationMessage(data, systemMessage);
     } else if (data.category == MessageCategory.systemUser) {
       final systemMessage = SystemUserMessage.fromJson(
-        _jsonDecode(data.data) as Map<String, dynamic>,
+        _jsonDecode(data.dataBase64) as Map<String, dynamic>,
       );
       await _processSystemUserMessage(systemMessage);
     } else if (data.category == MessageCategory.systemCircle) {
       final systemMessage = SystemCircleMessage.fromJson(
-        _jsonDecode(data.data) as Map<String, dynamic>,
+        _jsonDecode(data.dataBase64) as Map<String, dynamic>,
       );
       await _processSystemCircleMessage(data, systemMessage);
     } else if (data.category == MessageCategory.systemAccountSnapshot) {
       final systemSnapshot = SnapshotMessage.fromJson(
-        _jsonDecode(data.data) as Map<String, dynamic>,
+        _jsonDecode(data.dataBase64) as Map<String, dynamic>,
       );
       await _processSystemSnapshotMessage(data, systemSnapshot);
     } else if (data.category == MessageCategory.systemSafeSnapshot) {
-      final json = _jsonDecode(data.data) as Map<String, dynamic>;
+      final json = _jsonDecode(data.dataBase64) as Map<String, dynamic>;
 
       final systemSnapshot = db.SafeSnapshot.fromJson(json);
       String? depositHash;
@@ -484,7 +484,7 @@ class DecryptMessage extends Injector {
         depositHash,
       );
     } else if (data.category == MessageCategory.systemSafeInscription) {
-      final json = _jsonDecode(data.data);
+      final json = _jsonDecode(data.dataBase64);
       final inscription = db.SafeSnapshot.fromJson(
         json as Map<String, dynamic>,
       );
@@ -504,7 +504,7 @@ class DecryptMessage extends Injector {
   }
 
   Future<void> _processAppButton(BlazeMessageData data) async {
-    final content = _decode(data.data);
+    final content = _decode(data.dataBase64);
     // todo check
     final message = Message(
       messageId: data.messageId,
@@ -520,7 +520,7 @@ class DecryptMessage extends Injector {
 
   Future<void> _processAppCard(BlazeMessageData data) async {
     await refreshUsers(<String>[data.userId]);
-    final content = _decode(data.data);
+    final content = _decode(data.dataBase64);
     final appCard = AppCard.fromJson(
       jsonDecode(content) as Map<String, dynamic>,
     );
@@ -543,7 +543,7 @@ class DecryptMessage extends Injector {
 
   Future<void> _processPinMessage(BlazeMessageData data) async {
     final pinMessage = PinMessagePayload.fromJson(
-      _jsonDecode(data.data) as Map<String, dynamic>,
+      _jsonDecode(data.dataBase64) as Map<String, dynamic>,
     );
 
     if (pinMessage.action == PinMessagePayloadAction.pin) {
@@ -594,7 +594,7 @@ class DecryptMessage extends Injector {
   Future<void> _processRecallMessage(BlazeMessageData data) async {
     await refreshUsers(<String>[data.senderId]);
     final recallMessage = RecallMessage.fromJson(
-      _jsonDecode(data.data) as Map<String, dynamic>,
+      _jsonDecode(data.dataBase64) as Map<String, dynamic>,
     );
     final message = await database.messageDao.findMessageByMessageId(
       recallMessage.messageId,
@@ -1266,7 +1266,7 @@ class DecryptMessage extends Injector {
       messageId: data.messageId,
       conversationId: data.conversationId,
       userId: data.senderId,
-      content: data.data,
+      content: _storedContent(data),
       category: data.category!,
       status: MessageStatus.unknown,
       createdAt: data.createdAt,
@@ -1291,7 +1291,7 @@ class DecryptMessage extends Injector {
         conversationId: data.conversationId,
         userId: data.senderId,
         category: data.category!,
-        content: data.data,
+        content: _storedContent(data),
         status: MessageStatus.failed,
         createdAt: data.createdAt,
       );
@@ -1470,12 +1470,11 @@ class DecryptMessage extends Injector {
       null,
       null,
     );
-    final encoded = _jsonEncode(plainJsonMessage);
     final bm = createParamBlazeMessage(
       createPlainJsonParam(
         conversationId,
         recipientId,
-        encoded,
+        utf8.encode(jsonEncode(plainJsonMessage)),
         sessionId: sessionId,
       ),
     );
@@ -1515,12 +1514,11 @@ class DecryptMessage extends Injector {
       null,
       null,
     );
-    final encoded = _jsonEncode(plainJsonMessage);
     final bm = createParamBlazeMessage(
       createPlainJsonParam(
         conversationId,
         userId,
-        encoded,
+        utf8.encode(jsonEncode(plainJsonMessage)),
         sessionId: sessionId,
       ),
     );
@@ -1688,12 +1686,24 @@ class DecryptMessage extends Injector {
   }
 }
 
+/// Rows queued by older app versions keep the payload under data; the SDK
+/// reads data_base64 only.
+BlazeMessageData _decodeFloodRow(String row) {
+  final json = jsonDecode(row) as Map<String, dynamic>;
+  if (json['data_base64'] == null && json['data'] != null) {
+    json['data_base64'] = json['data'];
+  }
+  return BlazeMessageData.fromJson(json);
+}
+
 dynamic _jsonDecode(String encoded) => jsonDecode(_decode(encoded));
 
 String _decode(String encoded) =>
-    utf8.decode(base64Decode(encoded), allowMalformed: true);
+    utf8.decode(decodeBase64(encoded), allowMalformed: true);
 
-String _jsonEncode(Object object) =>
-    base64Encode(utf8.encode(jsonEncode(object)));
+/// Message content stores the payload as padded standard base64, as before the
+/// server sent data_base64 as unpadded base64url.
+String _storedContent(BlazeMessageData data) =>
+    base64.encode(decodeBase64(data.dataBase64));
 
 typedef MessageGenerator = Message Function(QuoteMessageItem? quoteMessageItem);

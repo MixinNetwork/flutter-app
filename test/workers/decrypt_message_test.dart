@@ -277,6 +277,175 @@ void main() {
     );
     expect(failedIds, [liveData.messageId, transcriptData.messageId]);
   });
+
+  group('received data_base64 as unpadded base64url', () {
+    final now = DateTime.utc(2026);
+
+    // Mirrors Blaze.handleReceiveMessage: parse the server JSON, then queue it.
+    FloodMessage floodFromServer(
+      String messageId,
+      String category,
+      List<int> payload,
+    ) {
+      final dataBase64 = base64Url.encode(payload).replaceAll('=', '');
+      expect(dataBase64.length % 4, isNot(0));
+      expect(dataBase64, matches(RegExp('[-_]')));
+      final data = BlazeMessageData.fromJson({
+        'conversation_id': conversationId,
+        'user_id': peerUserId,
+        'message_id': messageId,
+        'category': category,
+        'data_base64': dataBase64,
+        'status': 'DELIVERED',
+        'created_at': now.toIso8601String(),
+        'updated_at': now.toIso8601String(),
+        'source': 'CREATE_MESSAGE',
+        'session_id': peerSessionId,
+      });
+      return FloodMessage(
+        messageId: messageId,
+        data: jsonEncode(data),
+        createdAt: now,
+      );
+    }
+
+    test('PLAIN_TEXT content is decoded', () async {
+      const text = 'hi?>~ \u{1F600}';
+      final worker = createWorker(
+        signalProtocol: SignalProtocol(accountId),
+        sender: _FakeSender(),
+      );
+
+      await worker.process(
+        floodFromServer(
+          'plain-text',
+          MessageCategory.plainText,
+          utf8.encode(text),
+        ),
+      );
+
+      final message = await database.messageDao.findMessageByMessageId(
+        'plain-text',
+      );
+      expect(message?.category, MessageCategory.plainText);
+      expect(message?.content, text);
+    });
+
+    test(
+      'failed message keeps its payload as padded standard base64',
+      () async {
+        final signalProtocol = _FailingSignalProtocol(accountId);
+        final worker = createWorker(
+          signalProtocol: signalProtocol,
+          sender: _FakeSender(),
+        );
+        final cipherData = signalProtocol.encodeMessageData(
+          ComposeMessageData(
+            CiphertextMessage.senderKeyType,
+            Uint8List.fromList(const [0xfb, 0xff, 0xbf, 0x3e, 0xff]),
+          ),
+        );
+        final row = floodFromServer(
+          'failed-stored',
+          MessageCategory.signalLive,
+          base64Decode(cipherData),
+        );
+
+        await worker.process(row);
+
+        final message = await database.messageDao.findMessageByMessageId(
+          'failed-stored',
+        );
+        expect(message?.status, MessageStatus.failed);
+        expect(message?.content, cipherData);
+      },
+    );
+
+    test('flood row queued by an older app (data key) is decoded', () async {
+      const text = 'hi?>~ \u{1F600}';
+      final worker = createWorker(
+        signalProtocol: SignalProtocol(accountId),
+        sender: _FakeSender(),
+      );
+      final padded = base64.encode(utf8.encode(text));
+      expect(padded, endsWith('='));
+
+      await worker.process(
+        FloodMessage(
+          messageId: 'old-row',
+          data: jsonEncode({
+            'conversation_id': conversationId,
+            'user_id': peerUserId,
+            'message_id': 'old-row',
+            'category': MessageCategory.plainText,
+            'data': padded,
+            'status': 'DELIVERED',
+            'created_at': now.toIso8601String(),
+            'updated_at': now.toIso8601String(),
+            'source': 'CREATE_MESSAGE',
+            'session_id': peerSessionId,
+            'expire_in': 0,
+          }),
+          createdAt: now,
+        ),
+      );
+
+      final message = await database.messageDao.findMessageByMessageId(
+        'old-row',
+      );
+      expect(message?.category, MessageCategory.plainText);
+      expect(message?.content, text);
+    });
+
+    test('SIGNAL_TEXT cipher reaches the signal protocol intact', () async {
+      final cipher = Uint8List.fromList(const [0xfb, 0xff, 0xbf, 0x3e, 0xff]);
+      final signalProtocol = _PlainSignalProtocol(accountId, 'hello');
+      final worker = createWorker(
+        signalProtocol: signalProtocol,
+        sender: _FakeSender(),
+      );
+      final payload = base64Decode(
+        signalProtocol.encodeMessageData(
+          ComposeMessageData(CiphertextMessage.senderKeyType, cipher),
+        ),
+      );
+
+      await worker.process(
+        floodFromServer('signal-text', MessageCategory.signalText, payload),
+      );
+
+      expect(signalProtocol.received, cipher);
+      final message = await database.messageDao.findMessageByMessageId(
+        'signal-text',
+      );
+      expect(message?.status, isNot(MessageStatus.failed));
+      expect(message?.content, 'hello');
+    });
+  });
+}
+
+class _PlainSignalProtocol extends SignalProtocol {
+  new(super.accountId, this.plaintext);
+
+  final String plaintext;
+  Uint8List? received;
+
+  @override
+  Future<void> decrypt(
+    String groupId,
+    String senderId,
+    int dataType,
+    Uint8List cipherText,
+    String category,
+    String? sessionId,
+    DecryptionCallback callback,
+  ) async {
+    received = cipherText;
+    // The worker passes an async callback; await it so the test sees its writes.
+    await (callback as Future<void> Function(Uint8List))(
+      Uint8List.fromList(utf8.encode(plaintext)),
+    );
+  }
 }
 
 class _FailingSignalProtocol extends SignalProtocol {

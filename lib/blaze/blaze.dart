@@ -463,7 +463,7 @@ class Blaze {
     final param = offset?.toIso8601String();
     final m = createPendingBlazeMessage(BlazeMessageParamOffset(offset: param));
     d('blaze send: ${m.action}');
-    await _sendGZip(m);
+    _sendGZip(m);
   }
 
   Future<void> _refreshOffset() async {
@@ -494,8 +494,11 @@ class Blaze {
     }
   }
 
-  Future<void> _sendGZip(BlazeMessage msg) async {
-    channel?.sink.add(
+  void _sendGZip(BlazeMessage msg) {
+    final sink = channel?.sink;
+    if (sink == null) return;
+
+    sink.add(
       const GZipEncoder().encode(Uint8List.fromList(jsonEncode(msg).codeUnits)),
     );
   }
@@ -534,14 +537,7 @@ class Blaze {
     final transaction = WebSocketTransaction<BlazeMessage>(blazeMessage.id);
     transactions[blazeMessage.id] = transaction;
     d('sendMessage transactions size: ${transactions.length}');
-    return await transaction.run(
-      () => channel?.sink.add(
-        const GZipEncoder().encode(
-          Uint8List.fromList(jsonEncode(blazeMessage).codeUnits),
-        ),
-      ),
-      () => null,
-    );
+    return await transaction.run(() => _sendGZip(blazeMessage), () => null);
   }
 
   // ==========================================================================

@@ -80,14 +80,14 @@ BlazeMessageParam createConsumeSignalKeysParam(
 BlazeMessageParam createPlainJsonParam(
   String conversationId,
   String userId,
-  String encoded, {
+  List<int> payload, {
   String? sessionId,
 }) => BlazeMessageParam(
   conversationId: conversationId,
   recipientId: userId,
   messageId: const Uuid().v4(),
   category: MessageCategory.plainJson,
-  data: encoded,
+  dataBase64: payload.base64RawUrlEncode(),
   status: MessageStatus.sending.toString(),
   sessionId: sessionId,
 );

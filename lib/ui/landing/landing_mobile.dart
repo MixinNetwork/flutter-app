@@ -234,7 +234,7 @@ class _CodeInputScene extends HookConsumerWidget {
 
         await SessionKeyValue.instance.init(identityNumber);
         SessionKeyValue.instance.pinToken = base64Encode(
-          decryptPinToken(response.data.pinToken, sessionKey.privateKey),
+          decryptPinToken(response.data.pinTokenBase64, sessionKey.privateKey),
         );
         context.multiAuthChangeNotifier.signIn(
           AuthState(account: response.data, privateKey: privateKey),

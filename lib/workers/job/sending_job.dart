@@ -123,20 +123,15 @@ class SendingJob extends JobQueue<Job, List<Job>> {
   }
 
   Future<void> _runPinJob(Job job) async {
-    final list = await utf8EncodeWithIsolate(job.blazeMessage!);
-    final data = await base64EncodeWithIsolate(list);
+    final payload = await utf8EncodeWithIsolate(job.blazeMessage!);
 
     final blazeParam = BlazeMessageParam(
       conversationId: job.conversationId,
       messageId: const Uuid().v4(),
       category: MessageCategory.messagePin,
-      data: data,
+      dataBase64: payload.base64RawUrlEncode(),
     );
-    final blazeMessage = BlazeMessage(
-      id: const Uuid().v4(),
-      action: kCreateMessage,
-      params: blazeParam,
-    );
+    final blazeMessage = createParamBlazeMessage(blazeParam);
     try {
       final result = await sender.deliver(blazeMessage);
       if (result.success || result.errorCode == badData) {
@@ -154,20 +149,15 @@ class SendingJob extends JobQueue<Job, List<Job>> {
       await database.jobDao.deleteJobById(job.jobId);
       return;
     }
-    final list = await utf8EncodeWithIsolate(job.blazeMessage!);
-    final data = await base64EncodeWithIsolate(list);
+    final payload = await utf8EncodeWithIsolate(job.blazeMessage!);
 
     final blazeParam = BlazeMessageParam(
       conversationId: job.conversationId,
       messageId: job.jobId,
       category: MessageCategory.messageRecall,
-      data: data,
+      dataBase64: payload.base64RawUrlEncode(),
     );
-    final blazeMessage = BlazeMessage(
-      id: const Uuid().v4(),
-      action: kCreateMessage,
-      params: blazeParam,
-    );
+    final blazeMessage = createParamBlazeMessage(blazeParam);
     try {
       final result = await sender.deliver(blazeMessage);
       if (result.success && result.errorCode == null) {
@@ -383,7 +373,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
 
   BlazeMessage _createBlazeMessage(
     SendingMessage message,
-    String data, {
+    List<int> payload, {
     required int expireIn,
     String? recipientId,
     bool silent = false,
@@ -393,17 +383,13 @@ class SendingJob extends JobQueue<Job, List<Job>> {
       recipientId: recipientId,
       messageId: message.messageId,
       category: message.category,
-      data: data,
+      dataBase64: payload.base64RawUrlEncode(),
       quoteMessageId: message.quoteMessageId,
       silent: silent,
       expireIn: expireIn,
     );
 
-    return BlazeMessage(
-      id: const Uuid().v4(),
-      action: kCreateMessage,
-      params: blazeParam,
-    );
+    return createParamBlazeMessage(blazeParam);
   }
 
   Future<List<String>?> getMentionData(String messageId) async {
@@ -453,19 +439,20 @@ class SendingJob extends JobQueue<Job, List<Job>> {
     bool silent = false,
     int? expireIn,
   }) async {
-    var content = message.content;
-    if (message.category == MessageCategory.appCard ||
+    final content = message.content!;
+    final isRawContent =
+        message.category == MessageCategory.appCard ||
         message.category.isPost ||
         message.category.isTranscript ||
         message.category.isText ||
         message.category.isLive ||
-        message.category.isLocation) {
-      final list = await utf8EncodeWithIsolate(content!);
-      content = await base64EncodeWithIsolate(list);
-    }
+        message.category.isLocation;
+    final payload = isRawContent
+        ? await utf8EncodeWithIsolate(content)
+        : await base64DecodeWithIsolate(base64.normalize(content));
     final blazeMessage = _createBlazeMessage(
       message,
-      content!,
+      payload,
       recipientId: recipientId,
       silent: silent,
       expireIn: expireIn ?? 0,
@@ -521,7 +508,7 @@ class SendingJob extends JobQueue<Job, List<Job>> {
 
     final blazeMessage = _createBlazeMessage(
       message,
-      await base64EncodeWithIsolate(content),
+      content,
       silent: silent,
       expireIn: expireIn,
     );
