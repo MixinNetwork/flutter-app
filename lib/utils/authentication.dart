@@ -26,17 +26,17 @@ Future<bool> checkAuthenticateAvailable() async {
   return true;
 }
 
-Future<bool> authenticate() async {
+Future<bool> authenticate({bool biometricOnly = true}) async {
   try {
     return await _auth.authenticate(
       localizedReason: Localization.current.unlockMixinMessenger,
-      biometricOnly: true,
+      biometricOnly: biometricOnly,
     );
   } on LocalAuthException catch (error) {
     e('authenticate error code: ${error.code}, message: ${error.description}');
     if (error.code == .authInProgress) {
       await _auth.stopAuthentication();
-      return await authenticate();
+      return await authenticate(biometricOnly: biometricOnly);
     }
     rethrow;
   }

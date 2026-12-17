@@ -193,6 +193,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "biography": MessageLookupByLibrary.simpleMessage("簡介"),
     "biometric": MessageLookupByLibrary.simpleMessage("生物識別"),
+    "biometricUnlock": MessageLookupByLibrary.simpleMessage("生物識別解鎖"),
     "block": MessageLookupByLibrary.simpleMessage("屏蔽用户"),
     "botNotFound": MessageLookupByLibrary.simpleMessage("找不到這個機器人"),
     "bots": MessageLookupByLibrary.simpleMessage("機器人"),

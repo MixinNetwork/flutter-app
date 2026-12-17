@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, immutable, listEquals;
 import 'package:hive/hive.dart';
 import 'package:mixin_logger/mixin_logger.dart';
 import 'package:rxdart/rxdart.dart';
@@ -10,6 +11,46 @@ import 'package:synchronized/synchronized.dart';
 import '../utils/crypto/pbkdf2.dart';
 import '../utils/crypto_util.dart';
 import '../utils/hive_key_values.dart';
+
+@immutable
+sealed class LockMode {
+  const new();
+
+  bool get isEnabled => this is! LockNone;
+}
+
+final class LockNone extends LockMode {
+  const new();
+
+  @override
+  bool operator ==(Object other) => other is LockNone;
+
+  @override
+  int get hashCode => (LockNone).hashCode;
+}
+
+final class LockPasscode extends LockMode {
+  const new({required this.biometric});
+
+  final bool biometric;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LockPasscode && other.biometric == biometric;
+
+  @override
+  int get hashCode => Object.hash(LockPasscode, biometric);
+}
+
+final class LockBiometricOnly extends LockMode {
+  const new();
+
+  @override
+  bool operator ==(Object other) => other is LockBiometricOnly;
+
+  @override
+  int get hashCode => (LockBiometricOnly).hashCode;
+}
 
 class SecurityKeyValue extends HiveKeyValue {
   new _() : super(_hiveSecurity);
@@ -89,7 +130,22 @@ class SecurityKeyValue extends HiveKeyValue {
     }
   }
 
-  set biometric(bool value) => box.put(_biometric, value);
+  set biometric(bool value) {
+    box.put(_biometric, value);
+    if (!value && !hasPasscode) {
+      box.put(_lockDuration, null);
+    }
+  }
+
+  LockMode get lockMode {
+    if (hasPasscode) return LockPasscode(biometric: biometric);
+    if (defaultTargetPlatform == TargetPlatform.macOS && biometric) {
+      return const LockBiometricOnly();
+    }
+    return const LockNone();
+  }
+
+  bool get isAppLockEnabled => lockMode.isEnabled;
 
   // Also true while a plain passcode waits for its replacement. Earlier
   // versions turned the passcode off by writing null under the plain key, so
@@ -134,6 +190,23 @@ class SecurityKeyValue extends HiveKeyValue {
         if (minutes == null) return const Duration(minutes: 1);
         return Duration(minutes: minutes as int);
       });
+
+  Stream<LockMode> watchLockMode() {
+    try {
+      return box
+          .watch()
+          .map((_) => lockMode)
+          .startWith(lockMode)
+          .distinct()
+          .onErrorReturn(const LockNone());
+    } catch (e, s) {
+      i('[SecurityKeyValue] watchLockMode error: $e, $s');
+      return Stream.value(const LockNone());
+    }
+  }
+
+  Stream<bool> watchIsAppLockEnabled() =>
+      watchLockMode().map((mode) => mode.isEnabled).distinct();
 
   Stream<bool> watchBiometric() {
     try {

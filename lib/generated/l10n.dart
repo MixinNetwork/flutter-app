@@ -350,6 +350,16 @@ class Localization {
     return Intl.message('Biometric', name: 'biometric', desc: '', args: []);
   }
 
+  /// `Biometric Unlock`
+  String get biometricUnlock {
+    return Intl.message(
+      'Biometric Unlock',
+      name: 'biometricUnlock',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Block`
   String get block {
     return Intl.message('Block', name: 'block', desc: '', args: []);

@@ -216,6 +216,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "biography": MessageLookupByLibrary.simpleMessage("Biography"),
     "biometric": MessageLookupByLibrary.simpleMessage("Biometric"),
+    "biometricUnlock": MessageLookupByLibrary.simpleMessage("Biometric Unlock"),
     "block": MessageLookupByLibrary.simpleMessage("Block"),
     "botNotFound": MessageLookupByLibrary.simpleMessage("Bot not found"),
     "bots": MessageLookupByLibrary.simpleMessage("BOTS"),

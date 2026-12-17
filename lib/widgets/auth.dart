@@ -60,17 +60,21 @@ class _AuthGuard extends HookConsumerWidget {
       focusNode: focusNode,
     );
 
-    final hasPasscode =
-        useMemoizedStream(SecurityKeyValue.instance.watchHasPasscode).data ??
-        SecurityKeyValue.instance.hasPasscode;
+    final lockMode =
+        useMemoizedStream(SecurityKeyValue.instance.watchLockMode).data ??
+        SecurityKeyValue.instance.lockMode;
 
-    final enableBiometric =
-        useMemoizedStream(SecurityKeyValue.instance.watchBiometric).data ??
-        SecurityKeyValue.instance.biometric;
-
+    final isAppLockEnabled = lockMode.isEnabled;
     final hasError = useState(false);
-    final lock = useState(SecurityKeyValue.instance.hasPasscode);
+    final lock = useState(SecurityKeyValue.instance.lockMode.isEnabled);
     final attempt = useRef(0);
+
+    useEffect(() {
+      if (!isAppLockEnabled && lock.value) {
+        lock.value = false;
+      }
+      return null;
+    }, [isAppLockEnabled]);
 
     // A check that ends after an unlock or relock must not affect the new state.
     useEffect(() {
@@ -119,7 +123,7 @@ class _AuthGuard extends HookConsumerWidget {
         if (needLock) {
           if (lockDuration.inMinutes > 0) {
             timer = Timer(lockDuration, () {
-              if (!hasPasscode) {
+              if (!isAppLockEnabled) {
                 lock.value = false;
                 return;
               }
@@ -139,7 +143,7 @@ class _AuthGuard extends HookConsumerWidget {
         dispose();
         appActiveListener.removeListener(listener);
       };
-    }, [hasPasscode]);
+    }, [isAppLockEnabled]);
 
     useEffect(() {
       focusNode.requestFocus();
@@ -192,7 +196,9 @@ class _AuthGuard extends HookConsumerWidget {
                         ),
                         const SizedBox(height: 24),
                         Text(
-                          context.l10n.unlockWithWasscode,
+                          lockMode is LockBiometricOnly
+                              ? context.l10n.unlockMixinMessenger
+                              : context.l10n.unlockWithWasscode,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: context.theme.text,
@@ -200,84 +206,94 @@ class _AuthGuard extends HookConsumerWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 40),
-                        SizedBox(
-                          width: 204,
-                          // height: 14,
-                          child: MaterialPinField(
-                            length: 6,
-                            pinController: pinController,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                            ],
-                            theme: borderPinTheme(
-                              borderColor: context.theme.text,
-                              focusedBorderColor: context.theme.text,
-                              filledBorderColor: context.theme.text,
-                              borderWidth: 1,
-                              // (204 - 6 * 15) / 5
-                              spacing: 22.8,
-                              shape: MaterialPinShape.circle,
+                        if (lockMode is LockPasscode) ...[
+                          const SizedBox(height: 40),
+                          SizedBox(
+                            width: 204,
+                            // height: 14,
+                            child: MaterialPinField(
+                              length: 6,
+                              pinController: pinController,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                              ],
+                              theme: borderPinTheme(
+                                borderColor: context.theme.text,
+                                focusedBorderColor: context.theme.text,
+                                filledBorderColor: context.theme.text,
+                                borderWidth: 1,
+                                // (204 - 6 * 15) / 5
+                                spacing: 22.8,
+                                shape: MaterialPinShape.circle,
+                              ),
+                              obscureText: true,
+                              blinkWhenObscuring: false,
+                              enableHapticFeedback: false,
+                              obscuringWidget: Container(
+                                width: 15,
+                                height: 15,
+                                decoration: BoxDecoration(
+                                  color: context.theme.text,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              autoFocus: true,
+                              onCompleted: (value) async {
+                                final currentAttempt = ++attempt.value;
+                                // Clearing inside the callback would leave the
+                                // field thinking it is still complete.
+                                scheduleMicrotask(pinController.clear);
+                                final matches = await SecurityKeyValue.instance
+                                    .verifyPasscode(value);
+                                if (!context.mounted ||
+                                    !lock.value ||
+                                    attempt.value != currentAttempt) {
+                                  return;
+                                }
+                                if (matches) {
+                                  lock.value = false;
+                                } else {
+                                  hasError.value = true;
+                                }
+                              },
+                              onChanged: (value) {
+                                hasError.value = false;
+                              },
                             ),
-                            obscureText: true,
-                            blinkWhenObscuring: false,
-                            enableHapticFeedback: false,
-                            obscuringWidget: Container(
-                              width: 15,
-                              height: 15,
-                              decoration: BoxDecoration(
-                                color: context.theme.text,
-                                shape: BoxShape.circle,
+                          ),
+                          const SizedBox(height: 28),
+                          Visibility(
+                            visible: hasError.value,
+                            maintainSize: true,
+                            maintainAnimation: true,
+                            maintainState: true,
+                            child: Text(
+                              context.l10n.passcodeIncorrect,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: context.theme.red,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w400,
                               ),
                             ),
-                            autoFocus: true,
-                            onCompleted: (value) async {
-                              final currentAttempt = ++attempt.value;
-                              // Clearing inside the callback would leave the
-                              // field thinking it is still complete.
-                              scheduleMicrotask(pinController.clear);
-                              final matches = await SecurityKeyValue.instance
-                                  .verifyPasscode(value);
-                              if (!context.mounted ||
-                                  !lock.value ||
-                                  attempt.value != currentAttempt) {
-                                return;
-                              }
-                              if (matches) {
-                                lock.value = false;
-                              } else {
-                                hasError.value = true;
-                              }
-                            },
-                            onChanged: (value) {
-                              hasError.value = false;
-                            },
                           ),
-                        ),
-                        const SizedBox(height: 28),
-                        Visibility(
-                          visible: hasError.value,
-                          maintainSize: true,
-                          maintainAnimation: true,
-                          maintainState: true,
-                          child: Text(
-                            context.l10n.passcodeIncorrect,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: context.theme.red,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w400,
-                            ),
-                          ),
-                        ),
-                        if (enableBiometric)
+                        ] else
+                          const SizedBox(height: 28),
+                        if (lockMode
+                            case LockBiometricOnly() ||
+                                LockPasscode(biometric: true))
                           Padding(
                             padding: const EdgeInsets.only(top: 12),
                             child: MixinButton(
                               backgroundColor: Colors.transparent,
                               padding: const EdgeInsets.all(24),
                               onTap: () async {
-                                if (await authenticate()) {
+                                // shortcut: macOS biometric-only falls back to system password until KC decides otherwise.
+                                final biometricOnly =
+                                    lockMode is! LockBiometricOnly;
+                                if (await authenticate(
+                                  biometricOnly: biometricOnly,
+                                )) {
                                   lock.value = false;
                                   return;
                                 }

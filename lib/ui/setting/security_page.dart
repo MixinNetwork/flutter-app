@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -58,111 +60,140 @@ class _Passcode extends HookConsumerWidget {
       ),
     ).data;
 
+    final isMacOS = defaultTargetPlatform == TargetPlatform.macOS;
+    final showPasscodeFlow = hasPasscode || !isMacOS;
+
+    Future<void> toggleBiometric(bool value) async {
+      if (value && !await checkAuthenticateAvailable()) {
+        if (context.mounted) {
+          showToastFailed(context.l10n.notSupportBiometric);
+        }
+        return;
+      }
+
+      SecurityKeyValue.instance.biometric = value;
+    }
+
+    Widget buildAutoLockItem() => CellItem(
+      description: PopupMenuButton(
+        key: globalKey,
+        color: Color.alphaBlend(
+          context.theme.listSelected,
+          context.theme.background,
+        ),
+        itemBuilder: (context) =>
+            [
+                  PopupMenuItem(
+                    value: Duration.zero,
+                    child: Text(context.l10n.disabled),
+                  ),
+                  PopupMenuItem(
+                    value: const Duration(minutes: 1),
+                    child: Text(context.l10n.minute(1, 1)),
+                  ),
+                  PopupMenuItem(
+                    value: const Duration(minutes: 5),
+                    child: Text(context.l10n.minute(5, 5)),
+                  ),
+                  PopupMenuItem(
+                    value: const Duration(hours: 1),
+                    child: Text(context.l10n.hour(1, 1)),
+                  ),
+                  PopupMenuItem(
+                    value: const Duration(hours: 5),
+                    child: Text(context.l10n.hour(5, 5)),
+                  ),
+                ]
+                .map(
+                  (e) => PopupMenuItem(
+                    value: e.value,
+                    child: DefaultTextStyle.merge(
+                      child: e.child ?? const SizedBox(),
+                      style: TextStyle(color: context.theme.text),
+                    ),
+                  ),
+                )
+                .toList(),
+        onSelected: (value) => SecurityKeyValue.instance.lockDuration = value,
+        child: Text(
+          (minutes == null || minutes == 0)
+              ? context.l10n.disabled
+              : minutes < 60
+              ? context.l10n.minute(minutes, minutes)
+              : context.l10n.hour(minutes ~/ 60, minutes ~/ 60),
+        ),
+      ),
+      title: Text(context.l10n.autoLock),
+      onTap: () => globalKey.currentState?.showButtonMenu(),
+    );
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CellGroup(
-          cellBackgroundColor: context.theme.settingCellBackgroundColor,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CellItem(
-                title: Text(context.l10n.screenPasscode),
+        if (showPasscodeFlow) ...[
+          CellGroup(
+            cellBackgroundColor: context.theme.settingCellBackgroundColor,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CellItem(
+                  title: Text(context.l10n.screenPasscode),
+                  trailing: Transform.scale(
+                    scale: 0.7,
+                    child: CupertinoSwitch(
+                      activeTrackColor: context.theme.accent,
+                      value: hasPasscode,
+                      onChanged: (value) {
+                        if (!value) {
+                          SecurityKeyValue.instance.setPasscode(null);
+                          return;
+                        }
+                        showMixinDialog(
+                          context: context,
+                          child: const _InputPasscode(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                if (hasPasscode) buildAutoLockItem(),
+              ],
+            ),
+          ),
+          if (hasPasscode)
+            CellGroup(
+              cellBackgroundColor: context.theme.settingCellBackgroundColor,
+              child: CellItem(
+                title: Text(context.l10n.biometric),
                 trailing: Transform.scale(
                   scale: 0.7,
                   child: CupertinoSwitch(
                     activeTrackColor: context.theme.accent,
-                    value: hasPasscode,
-                    onChanged: (value) {
-                      if (!value) {
-                        SecurityKeyValue.instance.setPasscode(null);
-                        return;
-                      }
-                      showMixinDialog(
-                        context: context,
-                        child: const _InputPasscode(),
-                      );
-                    },
+                    value: enableBiometric,
+                    onChanged: toggleBiometric,
                   ),
                 ),
               ),
-              if (hasPasscode)
-                CellItem(
-                  description: PopupMenuButton(
-                    key: globalKey,
-                    color: Color.alphaBlend(
-                      context.theme.listSelected,
-                      context.theme.background,
-                    ),
-                    itemBuilder: (context) =>
-                        [
-                              PopupMenuItem(
-                                value: Duration.zero,
-                                child: Text(context.l10n.disabled),
-                              ),
-                              PopupMenuItem(
-                                value: const Duration(minutes: 1),
-                                child: Text(context.l10n.minute(1, 1)),
-                              ),
-                              PopupMenuItem(
-                                value: const Duration(minutes: 5),
-                                child: Text(context.l10n.minute(5, 5)),
-                              ),
-                              PopupMenuItem(
-                                value: const Duration(hours: 1),
-                                child: Text(context.l10n.hour(1, 1)),
-                              ),
-                              PopupMenuItem(
-                                value: const Duration(hours: 5),
-                                child: Text(context.l10n.hour(5, 5)),
-                              ),
-                            ]
-                            .map(
-                              (e) => PopupMenuItem(
-                                value: e.value,
-                                child: DefaultTextStyle.merge(
-                                  child: e.child ?? const SizedBox(),
-                                  style: TextStyle(color: context.theme.text),
-                                ),
-                              ),
-                            )
-                            .toList(),
-                    onSelected: (value) =>
-                        SecurityKeyValue.instance.lockDuration = value,
-                    child: Text(
-                      (minutes == null || minutes == 0)
-                          ? context.l10n.disabled
-                          : minutes < 60
-                          ? context.l10n.minute(minutes, minutes)
-                          : context.l10n.hour(minutes ~/ 60, minutes ~/ 60),
-                    ),
-                  ),
-                  title: Text(context.l10n.autoLock),
-                  onTap: () => globalKey.currentState?.showButtonMenu(),
-                ),
-            ],
-          ),
-        ),
-        if (hasPasscode)
+            ),
+        ] else
           CellGroup(
             cellBackgroundColor: context.theme.settingCellBackgroundColor,
-            child: CellItem(
-              title: Text(context.l10n.biometric),
-              trailing: Transform.scale(
-                scale: 0.7,
-                child: CupertinoSwitch(
-                  activeTrackColor: context.theme.accent,
-                  value: enableBiometric,
-                  onChanged: (value) async {
-                    if (!await checkAuthenticateAvailable()) {
-                      showToastFailed(context.l10n.notSupportBiometric);
-                      return;
-                    }
-
-                    SecurityKeyValue.instance.biometric = value;
-                  },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CellItem(
+                  title: Text(context.l10n.biometricUnlock),
+                  trailing: Transform.scale(
+                    scale: 0.7,
+                    child: CupertinoSwitch(
+                      activeTrackColor: context.theme.accent,
+                      value: enableBiometric,
+                      onChanged: toggleBiometric,
+                    ),
+                  ),
                 ),
-              ),
+                if (enableBiometric) buildAutoLockItem(),
+              ],
             ),
           ),
       ],

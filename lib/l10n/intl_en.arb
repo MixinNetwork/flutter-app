@@ -41,6 +41,7 @@
 "backupWaitingOtherDevice" : "Open Mixin on your other device and start restore there.",
 "biography" : "Biography",
 "biometric" : "Biometric",
+"biometricUnlock" : "Biometric Unlock",
 "block" : "Block",
 "botNotFound" : "Bot not found",
 "bots" : "BOTS",

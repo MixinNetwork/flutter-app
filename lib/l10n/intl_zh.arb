@@ -41,6 +41,7 @@
 "backupWaitingOtherDevice" : "请在另一台设备上打开 Mixin，并在那边开始恢复。",
 "biography" : "简介",
 "biometric" : "生物识别",
+"biometricUnlock" : "生物识别解锁",
 "block" : "屏蔽用户",
 "botNotFound" : "找不到这个机器人",
 "bots" : "机器人",

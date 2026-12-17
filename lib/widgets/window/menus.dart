@@ -102,10 +102,10 @@ class _Menus extends HookConsumerWidget {
         ).data ??
         false;
 
-    final hasPasscode =
+    final isAppLockEnabled =
         useMemoizedStream(
           signed
-              ? SecurityKeyValue.instance.watchHasPasscode
+              ? SecurityKeyValue.instance.watchIsAppLockEnabled
               : () => Stream.value(false),
         ).data ??
         false;
@@ -184,7 +184,7 @@ class _Menus extends HookConsumerWidget {
                   meta: true,
                   shift: true,
                 ),
-                onSelected: hasPasscode
+                onSelected: isAppLockEnabled
                     ? () => EventBus.instance.fire(LockEvent.lock)
                     : null,
               ),
