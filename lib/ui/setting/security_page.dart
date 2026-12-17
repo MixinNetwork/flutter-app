@@ -54,11 +54,13 @@ class _Passcode extends HookConsumerWidget {
         useMemoizedStream(SecurityKeyValue.instance.watchBiometric).data ??
         SecurityKeyValue.instance.biometric;
 
-    final minutes = useMemoizedStream(
-      () => SecurityKeyValue.instance.watchLockDuration().map(
-        (event) => event.inMinutes,
-      ),
-    ).data;
+    final minutes =
+        useMemoizedStream(
+          () => SecurityKeyValue.instance.watchLockDuration().map(
+            (event) => event.inMinutes,
+          ),
+        ).data ??
+        SecurityKeyValue.instance.lockDuration?.inMinutes;
 
     final isMacOS = defaultTargetPlatform == TargetPlatform.macOS;
     final showPasscodeFlow = hasPasscode || !isMacOS;

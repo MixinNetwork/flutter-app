@@ -295,7 +295,7 @@ class _AuthGuard extends HookConsumerWidget {
                               padding: const EdgeInsets.all(24),
                               onTap: () async {
                                 final currentAttempt = ++attempt.value;
-                                // shortcut: macOS biometric-only falls back to system password until KC decides otherwise.
+                                // shortcut: biometric-only users fall back to the system password; revisit once the product decides the fallback.
                                 final biometricOnly =
                                     lockMode is! LockBiometricOnly;
                                 try {

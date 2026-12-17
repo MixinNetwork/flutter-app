@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_app/account/account_server.dart';
 import 'package:flutter_app/account/security_key_value.dart';
 import 'package:flutter_app/constants/brightness_theme_data.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_app/utils/event_bus.dart';
 import 'package:flutter_app/utils/file.dart';
 import 'package:flutter_app/widgets/auth.dart';
 import 'package:flutter_app/widgets/brightness_observer.dart';
+import 'package:flutter_app/widgets/window/menus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -393,6 +395,78 @@ void main() {
       expect(appLocked.value, isTrue);
     });
   });
+
+  testWidgets('SecurityPage shows auto-lock duration on the very first frame', (
+    tester,
+  ) async {
+    await runWithSecurity(tester, () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      await tester.runAsync(() async {
+        security.biometric = true;
+      });
+
+      await tester.pumpWidget(wrapWithApp(const SecurityPage()));
+      expect(find.text(Localization.current.minute(1, 1)), findsOneWidget);
+      expect(find.text(Localization.current.disabled), findsNothing);
+    });
+  });
+
+  testWidgets(
+    'MacosMenuBar enables Lock for biometric-only user and disables for LockNone',
+    (tester) async {
+      await runWithSecurity(tester, () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        Object? lastMenus;
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.menu,
+          (call) async {
+            if (call.method == 'Menu.setMenus') {
+              lastMenus = call.arguments;
+            }
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.menu,
+            null,
+          ),
+        );
+
+        bool? findLockEnabled(Object? node) {
+          if (node is Map) {
+            if (node['label'] == Localization.current.lock) {
+              return node['enabled'] as bool?;
+            }
+            for (final value in node.values) {
+              final found = findLockEnabled(value);
+              if (found != null) return found;
+            }
+          } else if (node is List) {
+            for (final item in node) {
+              final found = findLockEnabled(item);
+              if (found != null) return found;
+            }
+          }
+          return null;
+        }
+
+        await tester.pumpWidget(
+          wrapWithApp(const MacosMenuBar(child: SizedBox())),
+        );
+        await tester.pumpAndSettle();
+        expect(findLockEnabled(lastMenus), isFalse);
+
+        await tester.runAsync(() async {
+          security.biometric = true;
+          await pumpEventQueue();
+        });
+        await tester.pumpAndSettle();
+        expect(findLockEnabled(lastMenus), isTrue);
+      });
+    },
+    skip: !Platform.isMacOS,
+  );
 
   // Kept last: tapping CupertinoSwitch triggers Hive box.put inside FakeAsync,
   // whose write lock blocks subsequent Hive.close/deleteFromDisk in runAsync.
