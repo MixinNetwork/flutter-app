@@ -54,8 +54,8 @@ class _Passcode extends HookConsumerWidget {
         useMemoizedStream(SecurityKeyValue.instance.watchBiometric).data ??
         SecurityKeyValue.instance.biometric;
 
-    final minutes = useStream(
-      SecurityKeyValue.instance.watchLockDuration().map(
+    final minutes = useMemoizedStream(
+      () => SecurityKeyValue.instance.watchLockDuration().map(
         (event) => event.inMinutes,
       ),
     ).data;

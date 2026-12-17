@@ -184,12 +184,23 @@ class SecurityKeyValue extends HiveKeyValue {
     }
   }
 
-  Stream<Duration> watchLockDuration() =>
-      box.watch(key: _lockDuration).map((event) {
-        final minutes = event.value;
-        if (minutes == null) return const Duration(minutes: 1);
-        return Duration(minutes: minutes as int);
-      });
+  Stream<Duration> watchLockDuration() {
+    final initial = lockDuration ?? const Duration(minutes: 1);
+    try {
+      return box
+          .watch(key: _lockDuration)
+          .map((event) {
+            final minutes = event.value;
+            if (minutes == null) return const Duration(minutes: 1);
+            return Duration(minutes: minutes as int);
+          })
+          .startWith(initial)
+          .onErrorReturn(initial);
+    } catch (e, s) {
+      i('[SecurityKeyValue] watchLockDuration error: $e, $s');
+      return Stream.value(initial);
+    }
+  }
 
   Stream<LockMode> watchLockMode() {
     try {

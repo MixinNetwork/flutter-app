@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mixin_logger/mixin_logger.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
 import 'package:rxdart/rxdart.dart';
 import 'package:vector_graphics/vector_graphics_compat.dart'
@@ -100,6 +102,10 @@ class _AuthGuard extends HookConsumerWidget {
       final listen = EventBus.instance.on.whereType<LockEvent>().listen((
         event,
       ) {
+        if (event == LockEvent.lock &&
+            !SecurityKeyValue.instance.isAppLockEnabled) {
+          return;
+        }
         lock.value = event == LockEvent.lock;
       });
 
@@ -288,14 +294,24 @@ class _AuthGuard extends HookConsumerWidget {
                               backgroundColor: Colors.transparent,
                               padding: const EdgeInsets.all(24),
                               onTap: () async {
+                                final currentAttempt = ++attempt.value;
                                 // shortcut: macOS biometric-only falls back to system password until KC decides otherwise.
                                 final biometricOnly =
                                     lockMode is! LockBiometricOnly;
-                                if (await authenticate(
-                                  biometricOnly: biometricOnly,
-                                )) {
-                                  lock.value = false;
-                                  return;
+                                try {
+                                  final authenticated = await authenticate(
+                                    biometricOnly: biometricOnly,
+                                  );
+                                  if (!context.mounted ||
+                                      !lock.value ||
+                                      attempt.value != currentAttempt) {
+                                    return;
+                                  }
+                                  if (authenticated) {
+                                    lock.value = false;
+                                  }
+                                } on LocalAuthException catch (error, stackTrace) {
+                                  w('authenticate failed: $error, $stackTrace');
                                 }
                               },
                               child: Text(
