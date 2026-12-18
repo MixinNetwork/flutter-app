@@ -40,6 +40,7 @@ final _emojiStyle = TextStyle(
 
 typedef EmojiLineMetric = ({double width, double height});
 typedef EmojiLineMeasurer = List<EmojiLineMetric> Function(List<String> lines);
+typedef EmojiPixelCheck = Future<Set<String>> Function(List<String> candidates);
 
 const _missingEmojiRef = '\u{10FFFF}';
 const _goodEmojiRef = '😀';
@@ -85,13 +86,149 @@ List<EmojiLineMetric> _measureEmojiLines(List<String> lines) {
   return metrics;
 }
 
+bool _canDistinguishMissingByLayout({EmojiLineMeasurer? measureLines}) {
+  final metrics = (measureLines ?? _measureEmojiLines)(const [
+    _missingEmojiRef,
+    _goodEmojiRef,
+  ]);
+  if (metrics.length != 2) return false;
+  return (metrics[0].width - metrics[1].width).abs() >= _metricEpsilon ||
+      (metrics[0].height - metrics[1].height).abs() >= _metricEpsilon;
+}
+
+/// Renders [candidates] twice into one clipped 24x24 atlas: top half in black
+/// text color, bottom half in white text color. A color emoji glyph ignores
+/// text color so both halves match and have non-empty pixels; a .notdef box or
+/// monochrome fallback takes the text color so they differ (or renders blank).
+/// Fails open if U+1F600 itself does not render as a color glyph (e.g. Ahem).
+Future<Set<String>> _findUnsupportedEmojiPixels(List<String> candidates) async {
+  if (candidates.isEmpty) return const {};
+  const cell = 24;
+  const cols = 48;
+  final total = candidates.length + 1;
+  final rows = (total + cols - 1) ~/ cols;
+  const imgW = cols * cell;
+  final halfH = rows * cell;
+  final imgH = halfH * 2;
+
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+
+  void drawCell(int idx, String text, Color color, double yOffset) {
+    final x = (idx % cols) * cell.toDouble();
+    final y = (idx ~/ cols) * cell.toDouble() + yOffset;
+    final builder =
+        ui.ParagraphBuilder(
+            ui.ParagraphStyle(textDirection: ui.TextDirection.ltr),
+          )
+          ..pushStyle(
+            ui.TextStyle(
+              fontSize: 14,
+              fontFamily: _emojiStyle.fontFamily,
+              color: color,
+            ),
+          )
+          ..addText(text);
+    final p = builder.build()
+      ..layout(const ui.ParagraphConstraints(width: double.infinity));
+    canvas
+      ..save()
+      ..clipRect(Rect.fromLTWH(x, y, cell.toDouble(), cell.toDouble()))
+      ..drawParagraph(p, Offset(x, y))
+      ..restore();
+    p.dispose();
+  }
+
+  void drawPass(Color color, double yOffset) {
+    drawCell(0, _goodEmojiRef, color, yOffset);
+    for (var i = 0; i < candidates.length; i++) {
+      drawCell(i + 1, candidates[i], color, yOffset);
+    }
+  }
+
+  drawPass(const Color(0xFF000000), 0);
+  drawPass(const Color(0xFFFFFFFF), halfH.toDouble());
+
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(imgW, imgH);
+  picture.dispose();
+  final byteData = await image.toByteData();
+  image.dispose();
+  if (byteData == null) return const {};
+  final bytes = byteData.buffer.asUint8List();
+  const stride = imgW * 4;
+
+  bool isColorGlyph(int idx) {
+    final cx = (idx % cols) * cell;
+    final cy = (idx ~/ cols) * cell;
+    var hasVisiblePixel = false;
+    for (var dy = 0; dy < cell; dy++) {
+      final blackRow = (cy + dy) * stride + cx * 4;
+      final whiteRow = (cy + halfH + dy) * stride + cx * 4;
+      for (var dx = 0; dx < cell * 4; dx += 4) {
+        final bR = bytes[blackRow + dx];
+        final bG = bytes[blackRow + dx + 1];
+        final bB = bytes[blackRow + dx + 2];
+        final bA = bytes[blackRow + dx + 3];
+        if (bA != 0) hasVisiblePixel = true;
+        if (bR != bytes[whiteRow + dx] ||
+            bG != bytes[whiteRow + dx + 1] ||
+            bB != bytes[whiteRow + dx + 2] ||
+            bA != bytes[whiteRow + dx + 3]) {
+          return false;
+        }
+      }
+    }
+    return hasVisiblePixel;
+  }
+
+  if (!isColorGlyph(0)) return const {};
+
+  return {
+    for (var i = 0; i < candidates.length; i++)
+      if (!isColorGlyph(i + 1)) candidates[i],
+  };
+}
+
+/// Runs the pixel check only when layout metrics cannot tell missing glyphs
+/// from real emoji (e.g. Linux NotoColorEmoji where .notdef has the same
+/// width and height as a real emoji).
+@visibleForTesting
+Future<Set<String>> resolveUnsupportedEmojiPixels(
+  List<String> candidates, {
+  EmojiLineMeasurer? measureLines,
+  EmojiPixelCheck? pixelCheck,
+}) {
+  if (candidates.isEmpty ||
+      _canDistinguishMissingByLayout(measureLines: measureLines)) {
+    return Future.syncValue(const {});
+  }
+  return (pixelCheck ?? _findUnsupportedEmojiPixels)(candidates);
+}
+
+Set<String>? _pixelUnsupportedEmojis;
+Future<void>? _pixelCheckFuture;
+
+Future<void> _warmUnsupportedEmojiPixels() => _pixelCheckFuture ??= () async {
+  final candidates = <String>{
+    for (final group in _groupedEmojis) ...group,
+    ...AccountKeyValue.instance.recentUsedEmoji,
+  }.toList();
+  _pixelUnsupportedEmojis = await resolveUnsupportedEmojiPixels(candidates);
+}();
+
+@visibleForTesting
+Future<void> warmEmojiSupportForTesting() => _warmUnsupportedEmojiPixels();
+
 /// Drops emoji the system emoji font cannot draw: those matching the U+10FFFF
-/// missing-glyph metrics or laying out wider than a single emoji (e.g. an
-/// unsupported ZWJ sequence or skin-tone pair).
+/// missing-glyph metrics, laying out wider than a single emoji (e.g. an
+/// unsupported ZWJ sequence or skin-tone pair), or found missing by the pixel
+/// atlas check.
 @visibleForTesting
 List<String> filterSupportedEmojis(
   List<String> emojis, {
   EmojiLineMeasurer? measureLines,
+  Set<String>? unsupportedByPixels,
 }) {
   if (emojis.isEmpty) return const [];
   final lines = [_missingEmojiRef, _goodEmojiRef, ...emojis];
@@ -107,12 +244,14 @@ List<String> filterSupportedEmojis(
 
   return [
     for (var i = 0; i < emojis.length; i++)
-      if (!_isUnsupportedEmoji(
-        metrics[i + 2],
-        missing: missing,
-        canMatchMissing: canMatchMissing,
-        maxWidth: maxWidth,
-      ))
+      if ((unsupportedByPixels == null ||
+              !unsupportedByPixels.contains(emojis[i])) &&
+          !_isUnsupportedEmoji(
+            metrics[i + 2],
+            missing: missing,
+            canMatchMissing: canMatchMissing,
+            maxWidth: maxWidth,
+          ))
         emojis[i],
   ];
 }
@@ -170,12 +309,14 @@ final _allSkinToneVariants = () {
 List<String> skinToneVariantsFor(
   String baseEmoji, {
   EmojiLineMeasurer? measureLines,
+  Set<String>? unsupportedByPixels,
 }) {
   final candidates = _allSkinToneVariants[baseEmoji];
   if (candidates == null) return const [];
   final supported = filterSupportedEmojis(
     candidates,
     measureLines: measureLines,
+    unsupportedByPixels: unsupportedByPixels,
   );
   return supported.length > 1 ? supported : const [];
 }
@@ -184,10 +325,15 @@ String _resolvedEmojiForBase(
   String base,
   Map<String, String> skinTones, {
   EmojiLineMeasurer? measureLines,
+  Set<String>? unsupportedByPixels,
 }) {
   final chosen = skinTones[base];
   if (chosen == null || chosen == base) return base;
-  return skinToneVariantsFor(base, measureLines: measureLines).contains(chosen)
+  return skinToneVariantsFor(
+        base,
+        measureLines: measureLines,
+        unsupportedByPixels: unsupportedByPixels,
+      ).contains(chosen)
       ? chosen
       : base;
 }
@@ -369,14 +515,27 @@ void warmEmojiPage(double pixelRatio) {
     for (final icon in _panelIcons) {
       unawaited(SvgAssetLoader(icon).loadBytes(null));
     }
-    final skinTones = AccountKeyValue.instance.emojiSkinTones;
-    _EmojiImages.instance.request(
-      [
-        ...filterSupportedEmojis(AccountKeyValue.instance.recentUsedEmoji),
-        for (final base in _groupedEmojis.first)
-          _resolvedEmojiForBase(base, skinTones),
-      ].take(100),
-      pixelRatio,
+    unawaited(
+      _warmUnsupportedEmojiPixels().then((_) {
+        final unsupported = _pixelUnsupportedEmojis;
+        final skinTones = AccountKeyValue.instance.emojiSkinTones;
+        _EmojiImages.instance.request(
+          [
+            ...filterSupportedEmojis(
+              AccountKeyValue.instance.recentUsedEmoji,
+              unsupportedByPixels: unsupported,
+            ),
+            for (final base in _groupedEmojis.first)
+              if (unsupported == null || !unsupported.contains(base))
+                _resolvedEmojiForBase(
+                  base,
+                  skinTones,
+                  unsupportedByPixels: unsupported,
+                ),
+          ].take(100),
+          pixelRatio,
+        );
+      }),
     );
   });
 }
@@ -421,32 +580,65 @@ class _EmojiPageBody extends HookConsumerWidget {
       Map.of(AccountKeyValue.instance.emojiSkinTones),
     );
 
+    // Snapshot the cached pixel check result once when the panel opens so the
+    // grid never reflows while the user is looking at it.
+    final unsupportedByPixels = useMemoized(() {
+      if (measureEmojiLines == null) {
+        unawaited(_warmUnsupportedEmojiPixels());
+        return _pixelUnsupportedEmojis;
+      }
+      return null;
+    }, [measureEmojiLines]);
+
+    final supportedBaseGroups = useMemoized(
+      () => [
+        for (final group in _groupedEmojis)
+          if (unsupportedByPixels == null || unsupportedByPixels.isEmpty)
+            group
+          else
+            [
+              for (final base in group)
+                if (!unsupportedByPixels.contains(base)) base,
+            ],
+      ],
+      [unsupportedByPixels],
+    );
+
     final recentUsedEmoji = useMemoized(
       () => filterSupportedEmojis(
         AccountKeyValue.instance.recentUsedEmoji,
         measureLines: measureEmojiLines,
+        unsupportedByPixels: unsupportedByPixels,
       ),
-      [measureEmojiLines],
+      [measureEmojiLines, unsupportedByPixels],
     );
 
     final groupedEmojis = useMemoized(
       () => [
         recentUsedEmoji,
-        for (final group in _groupedEmojis)
+        for (final group in supportedBaseGroups)
           [
             for (final base in group)
               _resolvedEmojiForBase(
                 base,
                 skinTones.value,
                 measureLines: measureEmojiLines,
+                unsupportedByPixels: unsupportedByPixels,
               ),
           ],
       ],
-      [recentUsedEmoji, skinTones.value, measureEmojiLines],
+      [
+        recentUsedEmoji,
+        supportedBaseGroups,
+        skinTones.value,
+        measureEmojiLines,
+        unsupportedByPixels,
+      ],
     );
 
     final groupedBaseEmojis = useMemoized<List<List<String>?>>(
-      () => [null, ..._groupedEmojis],
+      () => [null, ...supportedBaseGroups],
+      [supportedBaseGroups],
     );
 
     final groupOffset = useMemoized(() {
@@ -496,6 +688,7 @@ class _EmojiPageBody extends HookConsumerWidget {
             groupedBaseEmojis: groupedBaseEmojis,
             panelKey: panelKey,
             measureEmojiLines: measureEmojiLines,
+            unsupportedByPixels: unsupportedByPixels,
             onSkinToneSelected: (baseEmoji, variant) {
               AccountKeyValue.instance.setEmojiSkinTone(baseEmoji, variant);
               skinTones.value = Map.of(AccountKeyValue.instance.emojiSkinTones);
@@ -603,6 +796,7 @@ class _AllEmojisPage extends HookConsumerWidget {
     required this.panelKey,
     required this.onSkinToneSelected,
     this.measureEmojiLines,
+    this.unsupportedByPixels,
   });
 
   final double initialOffset;
@@ -612,6 +806,7 @@ class _AllEmojisPage extends HookConsumerWidget {
   final List<List<String>?> groupedBaseEmojis;
   final GlobalKey panelKey;
   final EmojiLineMeasurer? measureEmojiLines;
+  final Set<String>? unsupportedByPixels;
   final void Function(String baseEmoji, String variant) onSkinToneSelected;
 
   @override
@@ -674,6 +869,7 @@ class _AllEmojisPage extends HookConsumerWidget {
                       columns: emojiLineStride,
                       panelKey: panelKey,
                       measureEmojiLines: measureEmojiLines,
+                      unsupportedByPixels: unsupportedByPixels,
                       onSkinToneSelected: onSkinToneSelected,
                     ),
                     childCount: (groupedEmojis[i].length / emojiLineStride)
@@ -733,6 +929,7 @@ class _EmojiRow extends StatefulWidget {
     this.baseEmojis,
     this.panelKey,
     this.measureEmojiLines,
+    this.unsupportedByPixels,
     this.onSkinToneSelected,
   });
 
@@ -741,6 +938,7 @@ class _EmojiRow extends StatefulWidget {
   final int columns;
   final GlobalKey? panelKey;
   final EmojiLineMeasurer? measureEmojiLines;
+  final Set<String>? unsupportedByPixels;
   final void Function(String baseEmoji, String variant)? onSkinToneSelected;
 
   @override
@@ -817,6 +1015,7 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
     final variants = skinToneVariantsFor(
       baseEmoji,
       measureLines: widget.measureEmojiLines,
+      unsupportedByPixels: widget.unsupportedByPixels,
     );
     if (variants.isEmpty) return;
 

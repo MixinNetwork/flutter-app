@@ -463,4 +463,60 @@ void main() {
       },
     );
   });
+
+  group('pixel fallback filter (Linux NotoColorEmoji)', () {
+    test('resolveUnsupportedEmojiPixels skips pixel check when layout can distinguish missing', () async {
+      var pixelCalled = false;
+      final result = await resolveUnsupportedEmojiPixels(
+        ['😀', '\u{1FAEB}'],
+        measureLines: (lines) => [
+          (width: 28.60, height: 34.00), // U+10FFFF
+          (width: 26.00, height: 34.00), // U+1F600
+        ],
+        pixelCheck: (_) async {
+          pixelCalled = true;
+          return {'\u{1FAEB}'};
+        },
+      );
+      expect(pixelCalled, isFalse);
+      expect(result, isEmpty);
+    });
+
+    test('resolveUnsupportedEmojiPixels runs pixel check when layout metrics match', () async {
+      late List<String> checked;
+      final result = await resolveUnsupportedEmojiPixels(
+        ['😀', '\u{1FAEB}'],
+        measureLines: (lines) => [
+          (width: 32.37, height: 30.00), // U+10FFFF
+          (width: 32.37, height: 30.00), // U+1F600
+        ],
+        pixelCheck: (candidates) async {
+          checked = candidates;
+          return {'\u{1FAEB}'};
+        },
+      );
+      expect(checked, ['😀', '\u{1FAEB}']);
+      expect(result, {'\u{1FAEB}'});
+    });
+
+    test('filterSupportedEmojis and skinToneVariantsFor drop pixel-unsupported emoji', () {
+      const notoMetric = (width: 32.37, height: 30.00);
+      List<EmojiLineMetric> notoMetrics(List<String> lines) =>
+          List.filled(lines.length, notoMetric);
+
+      final filtered = filterSupportedEmojis(
+        ['😀', '\u{1FAEB}', '🎉'],
+        measureLines: notoMetrics,
+        unsupportedByPixels: {'\u{1FAEB}'},
+      );
+      expect(filtered, ['😀', '🎉']);
+
+      final variants = skinToneVariantsFor(
+        '👍',
+        measureLines: notoMetrics,
+        unsupportedByPixels: {'👍🏼', '👍🏿'},
+      );
+      expect(variants, ['👍', '👍🏻', '👍🏽', '👍🏾']);
+    });
+  });
 }
