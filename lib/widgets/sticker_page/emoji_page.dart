@@ -46,6 +46,8 @@ const _goodEmojiRef = '😀';
 const _metricEpsilon = 0.01;
 const _maxSingleEmojiWidthFactor = 1.25;
 
+const _scrollTopPadding = 8.0;
+
 // Skin-tone picker motion constants.
 const _pickerEnterDuration = Duration(milliseconds: 180);
 const _pickerExitDuration = Duration(milliseconds: 120);
@@ -453,7 +455,7 @@ class _EmojiPageBody extends HookConsumerWidget {
         final emojiLineCount =
             (groupedEmojis[i - 1].length / emojiLineStride.value).ceil();
         final emojiItemSize = (layoutWidth - 14 * 2) / emojiLineStride.value;
-        final headerHeight = i == 1 ? 0 : 40;
+        final headerHeight = i == 1 ? _scrollTopPadding : 40;
         array[i] = array[i - 1] + emojiLineCount * emojiItemSize + headerHeight;
       }
       return array;
@@ -485,7 +487,6 @@ class _EmojiPageBody extends HookConsumerWidget {
           },
         ),
         Divider(color: context.theme.divider, height: 1),
-        const SizedBox(height: 8),
         Expanded(
           child: _AllEmojisPage(
             initialOffset: offset,
@@ -648,6 +649,7 @@ class _AllEmojisPage extends HookConsumerWidget {
     return CustomScrollView(
       controller: controller,
       slivers: [
+        const SliverToBoxAdapter(child: SizedBox(height: _scrollTopPadding)),
         for (var i = 0; i < groupedEmojis.length; i++) ...[
           if (i > 0)
             SliverToBoxAdapter(

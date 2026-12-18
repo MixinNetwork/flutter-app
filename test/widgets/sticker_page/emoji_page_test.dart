@@ -428,5 +428,39 @@ void main() {
         semantics.dispose();
       },
     );
+
+    testWidgets(
+      'scroll view meets divider directly and group jump aligns title to viewport top',
+      (tester) async {
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(buildEmojiPage(controller));
+        await tester.pumpAndSettle();
+
+        final dividerBottom = tester.getBottomLeft(find.byType(Divider)).dy;
+        final scrollTop = tester.getTopLeft(find.byType(CustomScrollView)).dy;
+        // No 8 px dead clip strip between divider and scroll view.
+        expect(scrollTop, closeTo(dividerBottom, 0.5));
+
+        // Jump to Animals & Nature (tab index 2: 0=Recent, 1=Smileys, 2=Animals).
+        final tabs = find.descendant(
+          of: find.byType(TabBar),
+          matching: find.byType(SvgPicture),
+        );
+        await tester.tap(tabs.at(2));
+        await tester.pumpAndSettle();
+
+        final l10n = Localization.of(
+          tester.element(find.byType(CustomScrollView)),
+        );
+        final titleBox = find.ancestor(
+          of: find.text(l10n.animalsAndNature),
+          matching: find.byType(SizedBox),
+        );
+        final titleTop = tester.getTopLeft(titleBox.first).dy;
+        expect(titleTop, closeTo(scrollTop, 1.0));
+      },
+    );
   });
 }
