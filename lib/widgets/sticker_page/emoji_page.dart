@@ -470,8 +470,10 @@ class _EmojiPageBody extends HookConsumerWidget {
 
     final emojiOffsetController = useStreamController<double>();
     final emojiOffsetStream = useMemoized(() => emojiOffsetController.stream);
+    final panelKey = useMemoized(GlobalKey.new);
 
     return Column(
+      key: panelKey,
       children: [
         _EmojiGroupHeader(
           selectedIndex: selectedIndex,
@@ -491,6 +493,7 @@ class _EmojiPageBody extends HookConsumerWidget {
             emojiLineStride: emojiLineStride.value,
             groupedEmojis: groupedEmojis,
             groupedBaseEmojis: groupedBaseEmojis,
+            panelKey: panelKey,
             measureEmojiLines: measureEmojiLines,
             onSkinToneSelected: (baseEmoji, variant) {
               AccountKeyValue.instance.setEmojiSkinTone(baseEmoji, variant);
@@ -596,6 +599,7 @@ class _AllEmojisPage extends HookConsumerWidget {
     required this.emojiLineStride,
     required this.groupedEmojis,
     required this.groupedBaseEmojis,
+    required this.panelKey,
     required this.onSkinToneSelected,
     this.measureEmojiLines,
   });
@@ -605,6 +609,7 @@ class _AllEmojisPage extends HookConsumerWidget {
   final int emojiLineStride;
   final List<List<String>> groupedEmojis;
   final List<List<String>?> groupedBaseEmojis;
+  final GlobalKey panelKey;
   final EmojiLineMeasurer? measureEmojiLines;
   final void Function(String baseEmoji, String variant) onSkinToneSelected;
 
@@ -665,6 +670,7 @@ class _AllEmojisPage extends HookConsumerWidget {
                           .take(emojiLineStride)
                           .toList(),
                       columns: emojiLineStride,
+                      panelKey: panelKey,
                       measureEmojiLines: measureEmojiLines,
                       onSkinToneSelected: onSkinToneSelected,
                     ),
@@ -723,6 +729,7 @@ class _EmojiRow extends StatefulWidget {
     required this.emojis,
     required this.columns,
     this.baseEmojis,
+    this.panelKey,
     this.measureEmojiLines,
     this.onSkinToneSelected,
   });
@@ -730,6 +737,7 @@ class _EmojiRow extends StatefulWidget {
   final List<String> emojis;
   final List<String>? baseEmojis;
   final int columns;
+  final GlobalKey? panelKey;
   final EmojiLineMeasurer? measureEmojiLines;
   final void Function(String baseEmoji, String variant)? onSkinToneSelected;
 
@@ -817,7 +825,11 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
     final cellWidth = renderBox.size.width / widget.columns;
     final cellTopLeft = renderBox.localToGlobal(Offset(cellWidth * index, 0));
     final cellRect = cellTopLeft & Size(cellWidth, renderBox.size.height);
-    final screenSize = MediaQuery.sizeOf(context);
+    final panelBox =
+        widget.panelKey?.currentContext?.findRenderObject() as RenderBox?;
+    final panelRect = panelBox != null
+        ? panelBox.localToGlobal(Offset.zero) & panelBox.size
+        : Offset.zero & MediaQuery.sizeOf(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final barrierLabel = MaterialLocalizations.of(context)
         .modalBarrierDismissLabel;
@@ -842,17 +854,17 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
     final popupWidth = variants.length * itemSize + padding * 2;
     const popupHeight = itemSize + padding * 2;
 
-    final left = (cellRect.center.dx - popupWidth / 2)
-        .clamp(margin, math.max(margin, screenSize.width - popupWidth - margin))
-        .toDouble();
+    final minLeft = panelRect.left + margin;
+    final maxLeft = math.max(minLeft, panelRect.right - popupWidth - margin);
+    final left = (cellRect.center.dx - popupWidth / 2).clamp(minLeft, maxLeft);
+    final minTop = panelRect.top + margin;
+    final maxTop = math.max(minTop, panelRect.bottom - popupHeight - margin);
     final aboveTop = cellRect.top - popupHeight - 6;
-    final opensAbove = aboveTop >= margin;
-    final top = opensAbove
-        ? aboveTop
-        : math.min(
-            cellRect.bottom + 6,
-            math.max(margin, screenSize.height - popupHeight - margin),
-          );
+    final opensAbove = aboveTop >= minTop;
+    final top = (opensAbove ? aboveTop : cellRect.bottom + 6).clamp(
+      minTop,
+      maxTop,
+    );
     final localOrigin = Offset(
       cellRect.center.dx - left,
       cellRect.center.dy - top,
