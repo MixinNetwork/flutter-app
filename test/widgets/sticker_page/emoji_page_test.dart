@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
@@ -616,7 +617,8 @@ void main() {
         final actionIds = thumbData.customSemanticsActionIds;
         expect(actionIds, isNotNull);
         final hints = [
-          for (final id in actionIds!) CustomSemanticsAction.getAction(id)?.hint,
+          for (final id in actionIds!)
+            CustomSemanticsAction.getAction(id)?.hint,
         ];
         expect(hints, contains('Skin tone'));
 
@@ -663,39 +665,36 @@ void main() {
       expect(result, {'\u{1FAEB}'});
     });
 
-    test(
-      'resolveUnsupportedEmojiPixels splits large candidate lists into frame-budgeted batches',
-      () async {
-        final candidates = [
-          for (var i = 0; i < 150; i++) String.fromCharCode(0x1F600 + i),
-        ];
-        final batchSizes = <int>[];
-        var yields = 0;
-        final result = await resolveUnsupportedEmojiPixels(
-          candidates,
-          measureLines: (lines) => const [
-            (width: 32.37, height: 30.00),
-            (width: 32.37, height: 30.00),
-          ],
-          yieldBatch: () async {
-            yields++;
-          },
-          pixelCheck: (batch) async {
-            batchSizes.add(batch.length);
-            return {
-              for (final emoji in batch)
-                if (emoji == candidates[10] || emoji == candidates[140]) emoji,
-            };
-          },
-        );
+    test('resolveUnsupportedEmojiPixels splits large candidate lists into frame-budgeted batches', () async {
+      final candidates = [
+        for (var i = 0; i < 150; i++) String.fromCharCode(0x1F600 + i),
+      ];
+      final batchSizes = <int>[];
+      var yields = 0;
+      final result = await resolveUnsupportedEmojiPixels(
+        candidates,
+        measureLines: (lines) => const [
+          (width: 32.37, height: 30.00),
+          (width: 32.37, height: 30.00),
+        ],
+        yieldBatch: () async {
+          yields++;
+        },
+        pixelCheck: (batch) async {
+          batchSizes.add(batch.length);
+          return {
+            for (final emoji in batch)
+              if (emoji == candidates[10] || emoji == candidates[140]) emoji,
+          };
+        },
+      );
 
-        expect(batchSizes.length, greaterThan(1));
-        expect(yields, batchSizes.length - 1);
-        expect(batchSizes.every((size) => size <= 64), isTrue);
-        expect(batchSizes.reduce((a, b) => a + b), candidates.length);
-        expect(result, {candidates[10], candidates[140]});
-      },
-    );
+      expect(batchSizes.length, greaterThan(1));
+      expect(yields, batchSizes.length - 1);
+      expect(batchSizes.every((size) => size <= 64), isTrue);
+      expect(batchSizes.reduce((a, b) => a + b), candidates.length);
+      expect(result, {candidates[10], candidates[140]});
+    });
 
     test('filterSupportedEmojis and skinToneVariantsFor drop pixel-unsupported emoji', () {
       const notoMetric = (width: 32.37, height: 30.00);
@@ -716,5 +715,86 @@ void main() {
       );
       expect(variants, ['👍', '👍🏻', '👍🏽', '👍🏾']);
     });
+
+    testWidgets(
+      'open panel updates when pixel check finishes and keeps visible row anchored',
+      (tester) async {
+        final completer = Completer<Set<String>>();
+        setEmojiPixelCheckForTesting((_) => completer.future);
+        addTearDown(() => setEmojiPixelCheckForTesting(null));
+
+        final semantics = tester.ensureSemantics();
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              localizationsDelegates: const [
+                Localization.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+              ],
+              home: BrightnessData(
+                value: 0,
+                brightnessThemeData: lightBrightnessThemeData,
+                child: provider.ChangeNotifierProvider.value(
+                  value: controller,
+                  child: const Material(
+                    child: SizedBox(
+                      width: 400,
+                      height: 400,
+                      child: EmojiPage(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        // Jump to Animals & Nature (tab index 2) while pixel check is still pending.
+        final tabs = find.descendant(
+          of: find.byType(TabBar),
+          matching: find.byType(SvgPicture),
+        );
+        await tester.tap(tabs.at(2));
+        await tester.pumpAndSettle();
+
+        final animalGroup = panelGroupedEmojis[1];
+        final anchorEmoji = animalGroup[0];
+        final removedAnimalEmoji = animalGroup[1];
+
+        double topOfSemantics(String label) {
+          final node = find.semantics.byLabel(label).evaluate().first;
+          var rect = node.rect;
+          SemanticsNode? current = node;
+          while (current != null) {
+            if (current.transform != null) {
+              rect = MatrixUtils.transformRect(current.transform!, rect);
+            }
+            current = current.parent;
+          }
+          return rect.top / tester.view.devicePixelRatio;
+        }
+
+        expect(find.semantics.byLabel(removedAnimalEmoji), findsOneWidget);
+        final anchorTopBefore = topOfSemantics(anchorEmoji);
+
+        // Complete the pixel check: drop 10 emojis from Smileys (shrinks rows above)
+        // plus one visible emoji in Animals & Nature.
+        completer.complete({
+          ...panelGroupedEmojis[0].take(10),
+          removedAnimalEmoji,
+        });
+        await tester.pumpAndSettle();
+
+        expect(find.semantics.byLabel(removedAnimalEmoji), findsNothing);
+        expect(find.semantics.byLabel(anchorEmoji), findsOneWidget);
+        expect(topOfSemantics(anchorEmoji), closeTo(anchorTopBefore, 1.0));
+        semantics.dispose();
+      },
+    );
   });
 }

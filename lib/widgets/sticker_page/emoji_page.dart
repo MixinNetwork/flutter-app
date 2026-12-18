@@ -228,19 +228,30 @@ Future<Set<String>> resolveUnsupportedEmojiPixels(
   return unsupported;
 }
 
-Set<String>? _pixelUnsupportedEmojis;
+final _pixelUnsupportedEmojis = ValueNotifier<Set<String>?>(null);
 Future<void>? _pixelCheckFuture;
+EmojiPixelCheck? _pixelCheckOverride;
 
 Future<void> _warmUnsupportedEmojiPixels() => _pixelCheckFuture ??= () async {
   final candidates = <String>{
     for (final group in _groupedEmojis) ...group,
     ...AccountKeyValue.instance.recentUsedEmoji,
   }.toList();
-  _pixelUnsupportedEmojis = await resolveUnsupportedEmojiPixels(candidates);
+  final override = _pixelCheckOverride;
+  _pixelUnsupportedEmojis.value = override != null
+      ? await override(candidates)
+      : await resolveUnsupportedEmojiPixels(candidates);
 }();
 
 @visibleForTesting
 Future<void> warmEmojiSupportForTesting() => _warmUnsupportedEmojiPixels();
+
+@visibleForTesting
+void setEmojiPixelCheckForTesting(EmojiPixelCheck? pixelCheck) {
+  _pixelCheckOverride = pixelCheck;
+  _pixelCheckFuture = null;
+  _pixelUnsupportedEmojis.value = null;
+}
 
 /// Drops emoji the system emoji font cannot draw: those matching the U+10FFFF
 /// missing-glyph metrics, laying out wider than a single emoji (e.g. an
@@ -539,7 +550,7 @@ void warmEmojiPage(double pixelRatio) {
     }
     unawaited(
       _warmUnsupportedEmojiPixels().then((_) {
-        final unsupported = _pixelUnsupportedEmojis;
+        final unsupported = _pixelUnsupportedEmojis.value;
         final skinTones = AccountKeyValue.instance.emojiSkinTones;
         _EmojiImages.instance.request(
           [
@@ -576,6 +587,45 @@ class EmojiPage extends StatelessWidget {
   );
 }
 
+double _anchoredOffsetAfterFilter({
+  required double oldOffset,
+  required List<List<String>> oldGroupedEmojis,
+  required List<double> oldGroupOffset,
+  required List<List<String>> newGroupedEmojis,
+  required List<double> newGroupOffset,
+  required int stride,
+  required double itemSize,
+}) {
+  var groupIndex = 0;
+  for (var i = oldGroupOffset.length - 1; i >= 0; i--) {
+    if (oldGroupOffset[i] <= oldOffset) {
+      groupIndex = i;
+      break;
+    }
+  }
+  final headerHeight = groupIndex == 0 ? _scrollTopPadding : 40.0;
+  final oldRowsStart = oldGroupOffset[groupIndex] + headerHeight;
+  final newRowsStart = newGroupOffset[groupIndex] + headerHeight;
+  if (oldOffset < oldRowsStart) {
+    return newGroupOffset[groupIndex] +
+        (oldOffset - oldGroupOffset[groupIndex]);
+  }
+  final row = ((oldOffset - oldRowsStart) / itemSize).floor();
+  final withinRow = (oldOffset - oldRowsStart) - row * itemSize;
+  final oldGroup = oldGroupedEmojis[groupIndex];
+  final newGroup = newGroupedEmojis[groupIndex];
+  final newIndexByEmoji = <String, int>{
+    for (var i = 0; i < newGroup.length; i++) newGroup[i]: i,
+  };
+  for (var i = row * stride; i < oldGroup.length; i++) {
+    final newIdx = newIndexByEmoji[oldGroup[i]];
+    if (newIdx != null) {
+      return newRowsStart + (newIdx ~/ stride) * itemSize + withinRow;
+    }
+  }
+  return newGroupOffset[groupIndex];
+}
+
 class _EmojiPageBody extends HookConsumerWidget {
   const new({required this.layoutWidth, this.measureEmojiLines});
 
@@ -603,15 +653,16 @@ class _EmojiPageBody extends HookConsumerWidget {
     );
     final recentVersion = useState(0);
 
-    // Snapshot the cached pixel check result once when the panel opens so the
-    // grid never reflows while the user is looking at it.
-    final unsupportedByPixels = useMemoized(() {
+    useEffect(() {
       if (measureEmojiLines == null) {
         unawaited(_warmUnsupportedEmojiPixels());
-        return _pixelUnsupportedEmojis;
       }
       return null;
     }, [measureEmojiLines]);
+    final pixelUnsupported = useValueListenable(_pixelUnsupportedEmojis);
+    final unsupportedByPixels = measureEmojiLines == null
+        ? pixelUnsupported
+        : null;
 
     final supportedBaseGroups = useMemoized(
       () => [
@@ -689,6 +740,47 @@ class _EmojiPageBody extends HookConsumerWidget {
     final emojiOffsetStream = useMemoized(() => emojiOffsetController.stream);
     final panelKey = useMemoized(GlobalKey.new);
     final activePicker = useState<_SkinTonePickerRequest?>(null);
+
+    final prevPixelLayoutRef =
+        useRef<
+          ({
+            Set<String>? unsupported,
+            List<List<String>> groupedEmojis,
+            List<double> groupOffset,
+          })?
+        >(null);
+    useEffect(() {
+      final prev = prevPixelLayoutRef.value;
+      prevPixelLayoutRef.value = (
+        unsupported: unsupportedByPixels,
+        groupedEmojis: groupedEmojis,
+        groupOffset: groupOffset,
+      );
+      if (prev == null ||
+          prev.unsupported != null ||
+          unsupportedByPixels == null ||
+          unsupportedByPixels.isEmpty ||
+          offset <= 0) {
+        return null;
+      }
+      final newOffset = _anchoredOffsetAfterFilter(
+        oldOffset: offset,
+        oldGroupedEmojis: prev.groupedEmojis,
+        oldGroupOffset: prev.groupOffset,
+        newGroupedEmojis: groupedEmojis,
+        newGroupOffset: groupOffset,
+        stride: emojiLineStride.value,
+        itemSize: (layoutWidth - 14 * 2) / emojiLineStride.value,
+      );
+      if ((newOffset - offset).abs() >= 0.5) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!emojiOffsetController.isClosed) {
+            emojiOffsetController.add(newOffset);
+          }
+        });
+      }
+      return null;
+    }, [unsupportedByPixels, groupedEmojis, groupOffset]);
 
     return Stack(
       key: panelKey,
@@ -889,9 +981,15 @@ class _AllEmojisPage extends HookConsumerWidget {
       };
     }, [controller]);
 
-    useEffect(() => offsetStream.listen(controller.jumpTo).cancel, [
-      offsetStream,
-    ]);
+    useEffect(
+      () => offsetStream.listen((target) {
+        if (!controller.hasClients) return;
+        controller.jumpTo(
+          target.clamp(0.0, controller.position.maxScrollExtent),
+        );
+      }).cancel,
+      [offsetStream],
+    );
 
     return CustomScrollView(
       controller: controller,
@@ -1038,9 +1136,8 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
     final cellRect = widget.request.cellRect;
     final variants = widget.request.variants;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final barrierLabel = MaterialLocalizations.of(
-      context,
-    ).modalBarrierDismissLabel;
+    final barrierLabel = MaterialLocalizations.of(context)
+        .modalBarrierDismissLabel;
     final brightnessData = context.brightnessValue;
     final popupColor = context.dynamicColor(
       const Color.fromRGBO(255, 255, 255, 1),
