@@ -169,7 +169,18 @@ void main() {
   });
 
   group('skin-tone picker', () {
-    Widget buildEmojiPage(TextEditingController controller) => ProviderScope(
+    List<EmojiLineMetric> macosLikeMetrics(List<String> lines) => [
+      for (final line in lines)
+        if (line == '\u{10FFFF}')
+          (width: 28.60, height: 31.00)
+        else
+          (width: 26.00, height: 34.00),
+    ];
+
+    Widget buildEmojiPage(
+      TextEditingController controller, {
+      EmojiLineMeasurer? measureEmojiLines,
+    }) => ProviderScope(
       child: MaterialApp(
         localizationsDelegates: const [
           Localization.delegate,
@@ -181,8 +192,14 @@ void main() {
           brightnessThemeData: lightBrightnessThemeData,
           child: provider.ChangeNotifierProvider.value(
             value: controller,
-            child: const Material(
-              child: SizedBox(width: 400, height: 400, child: EmojiPage()),
+            child: Material(
+              child: SizedBox(
+                width: 400,
+                height: 400,
+                child: EmojiPage(
+                  measureEmojiLines: measureEmojiLines ?? macosLikeMetrics,
+                ),
+              ),
             ),
           ),
         ),
@@ -224,17 +241,6 @@ void main() {
     setUp(() {
       AccountKeyValue.instance.emojiSkinTones.clear();
       AccountKeyValue.instance.recentUsedEmoji.clear();
-      debugMeasureEmojiLines = (lines) => [
-        for (final line in lines)
-          if (line == '\u{10FFFF}')
-            (width: 28.60, height: 31.00)
-          else
-            (width: 26.00, height: 34.00),
-      ];
-    });
-
-    tearDown(() {
-      debugMeasureEmojiLines = null;
     });
 
     test('grid has no skin-tone modifier chars and contains base 👍', () {
@@ -247,8 +253,11 @@ void main() {
     });
 
     test('skinToneVariantsFor returns uniform variants and drops unsupported', () {
-      expect(skinToneVariantsFor('😀'), isEmpty);
-      expect(skinToneVariantsFor('👍'), [
+      expect(
+        skinToneVariantsFor('😀', measureLines: macosLikeMetrics),
+        isEmpty,
+      );
+      expect(skinToneVariantsFor('👍', measureLines: macosLikeMetrics), [
         '👍',
         '👍🏻',
         '👍🏼',
@@ -257,7 +266,10 @@ void main() {
         '👍🏿',
       ]);
       // Multi-person emoji offers base + 5 uniform tones only (no mixed tones).
-      final coupleVariants = skinToneVariantsFor('🧑‍🤝‍🧑');
+      final coupleVariants = skinToneVariantsFor(
+        '🧑‍🤝‍🧑',
+        measureLines: macosLikeMetrics,
+      );
       expect(coupleVariants, hasLength(6));
       for (final variant in coupleVariants.skip(1)) {
         final tones = variant.runes
@@ -303,6 +315,34 @@ void main() {
       expect(AccountKeyValue.instance.recentUsedEmoji.first, '👍🏽');
       semantics.dispose();
     });
+
+    testWidgets(
+      'falls back to base emoji when remembered skin tone is unsupported',
+      (tester) async {
+        AccountKeyValue.instance.setEmojiSkinTone('👍', '👍🏽');
+        // All toned lines match the missing-glyph reference.
+        List<EmojiLineMetric> unsupportedTones(List<String> lines) => [
+          for (final line in lines)
+            if (line == '\u{10FFFF}' ||
+                line.runes.any((r) => r >= 0x1F3FB && r <= 0x1F3FF))
+              (width: 28.60, height: 31.00)
+            else
+              (width: 26.00, height: 34.00),
+        ];
+        final semantics = tester.ensureSemantics();
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          buildEmojiPage(controller, measureEmojiLines: unsupportedTones),
+        );
+        await centerOfSemanticsLabel(tester, '👍');
+        expect(find.semantics.byLabel('👍'), findsOneWidget);
+        expect(find.semantics.byLabel('👍🏽'), findsNothing);
+        await tester.pumpAndSettle();
+        semantics.dispose();
+      },
+    );
 
     testWidgets(
       'right-click opens picker, Esc and outside tap close it, choosing saves/replaces/inserts',
