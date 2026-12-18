@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_app/account/account_key_value.dart';
 import 'package:flutter_app/constants/brightness_theme_data.dart';
 import 'package:flutter_app/constants/resources.dart';
@@ -163,5 +166,227 @@ void main() {
       expect(result, isEmpty);
       expect(called, isFalse);
     });
+  });
+
+  group('skin-tone picker', () {
+    Widget buildEmojiPage(TextEditingController controller) => ProviderScope(
+      child: MaterialApp(
+        localizationsDelegates: const [
+          Localization.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        home: BrightnessData(
+          value: 0,
+          brightnessThemeData: lightBrightnessThemeData,
+          child: provider.ChangeNotifierProvider.value(
+            value: controller,
+            child: const Material(
+              child: SizedBox(width: 400, height: 400, child: EmojiPage()),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Offset semanticsGlobalCenter(WidgetTester tester, SemanticsNode node) {
+      var rect = node.rect;
+      SemanticsNode? current = node;
+      while (current != null) {
+        if (current.transform != null) {
+          rect = MatrixUtils.transformRect(current.transform!, rect);
+        }
+        current = current.parent;
+      }
+      return rect.center / tester.view.devicePixelRatio;
+    }
+
+    Future<Offset> centerOfSemanticsLabel(
+      WidgetTester tester,
+      String label,
+    ) async {
+      final scrollable = find.byType(CustomScrollView);
+      final target = find.semantics.byLabel(label);
+      for (var i = 0; i < 30; i++) {
+        final nodes = target.evaluate();
+        if (nodes.isNotEmpty) {
+          final center = semanticsGlobalCenter(tester, nodes.first);
+          if (center.dy >= 80 && center.dy <= 360) {
+            return center;
+          }
+        }
+        await tester.drag(scrollable, const Offset(0, -200));
+        await tester.pump();
+      }
+      fail('Could not scroll $label into visible viewport');
+    }
+
+    setUp(() {
+      AccountKeyValue.instance.emojiSkinTones.clear();
+      AccountKeyValue.instance.recentUsedEmoji.clear();
+      debugMeasureEmojiLines = (lines) => [
+        for (final line in lines)
+          if (line == '\u{10FFFF}')
+            (width: 28.60, height: 31.00)
+          else
+            (width: 26.00, height: 34.00),
+      ];
+    });
+
+    tearDown(() {
+      debugMeasureEmojiLines = null;
+    });
+
+    test('grid has no skin-tone modifier chars and contains base 👍', () {
+      final allGrid = [for (final group in panelGroupedEmojis) ...group];
+      final hasSkinTone = allGrid.where(
+        (char) => char.runes.any((r) => r >= 0x1F3FB && r <= 0x1F3FF),
+      );
+      expect(hasSkinTone, isEmpty);
+      expect(allGrid, contains('👍'));
+    });
+
+    test('skinToneVariantsFor returns uniform variants and drops unsupported', () {
+      expect(skinToneVariantsFor('😀'), isEmpty);
+      expect(skinToneVariantsFor('👍'), [
+        '👍',
+        '👍🏻',
+        '👍🏼',
+        '👍🏽',
+        '👍🏾',
+        '👍🏿',
+      ]);
+      // Multi-person emoji offers base + 5 uniform tones only (no mixed tones).
+      final coupleVariants = skinToneVariantsFor('🧑‍🤝‍🧑');
+      expect(coupleVariants, hasLength(6));
+      for (final variant in coupleVariants.skip(1)) {
+        final tones = variant.runes
+            .where((r) => r >= 0x1F3FB && r <= 0x1F3FF)
+            .toSet();
+        expect(tones, hasLength(1));
+      }
+
+      // Inject line metrics where tone2 and tone5 are unsupported.
+      const missing = (width: 28.60, height: 31.00);
+      const good = (width: 26.00, height: 34.00);
+      const wide = (width: 52.00, height: 34.00);
+      final filtered = skinToneVariantsFor(
+        '👍',
+        measureLines: (lines) => [
+          missing, // U+10FFFF
+          good, // U+1F600
+          good, // 👍
+          good, // 👍🏻
+          missing, // 👍🏼 unsupported
+          good, // 👍🏽
+          good, // 👍🏾
+          wide, // 👍🏿 unsupported (too wide)
+        ],
+      );
+      expect(filtered, ['👍', '👍🏻', '👍🏽', '👍🏾']);
+    });
+
+    testWidgets('remembered variant shows in the cell and tap inserts it', (
+      tester,
+    ) async {
+      AccountKeyValue.instance.setEmojiSkinTone('👍', '👍🏽');
+      final semantics = tester.ensureSemantics();
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(buildEmojiPage(controller));
+      final pos = await centerOfSemanticsLabel(tester, '👍🏽');
+      await tester.tapAt(pos);
+      await tester.pumpAndSettle();
+
+      expect(controller.text, '👍🏽');
+      expect(AccountKeyValue.instance.recentUsedEmoji.first, '👍🏽');
+      semantics.dispose();
+    });
+
+    testWidgets(
+      'right-click opens picker, Esc and outside tap close it, choosing saves/replaces/inserts',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(buildEmojiPage(controller));
+        final thumbPos = await centerOfSemanticsLabel(tester, '👍');
+
+        // Right-click opens picker.
+        await tester.tapAt(thumbPos, buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+        expect(find.text('👍🏾'), findsOneWidget);
+
+        // Esc closes picker.
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsNothing);
+
+        // Right-click again, then tap outside closes picker.
+        await tester.tapAt(thumbPos, buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsNothing);
+
+        // Right-click again and choose 👍🏾.
+        await tester.tapAt(thumbPos, buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('👍🏾'));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(emojiSkinTonePickerKey), findsNothing);
+        expect(AccountKeyValue.instance.emojiSkinTones['👍'], '👍🏾');
+        expect(
+          (AccountKeyValue.instance.box.get('emojiSkinTones') as Map)['👍'],
+          '👍🏾',
+        );
+        expect(controller.text, '👍🏾');
+        expect(AccountKeyValue.instance.recentUsedEmoji.first, '👍🏾');
+        expect(find.semantics.byLabel('👍🏾'), findsOneWidget);
+        semantics.dispose();
+      },
+    );
+
+    testWidgets('long-press opens picker on modifiable emoji', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(buildEmojiPage(controller));
+      final thumbPos = await centerOfSemanticsLabel(tester, '👍');
+
+      await tester.longPressAt(thumbPos);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+      expect(find.text('👍🏻'), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets(
+      'emoji without variants open no picker on right-click or long-press',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(buildEmojiPage(controller));
+        final smileyPos = await centerOfSemanticsLabel(tester, '😀');
+
+        await tester.tapAt(smileyPos, buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsNothing);
+
+        await tester.longPressAt(smileyPos);
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsNothing);
+        semantics.dispose();
+      },
+    );
   });
 }

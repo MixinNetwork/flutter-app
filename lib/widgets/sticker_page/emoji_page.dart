@@ -67,6 +67,9 @@ List<EmojiLineMetric> _measureEmojiLines(List<String> lines) {
   return metrics;
 }
 
+@visibleForTesting
+List<EmojiLineMetric> Function(List<String> lines)? debugMeasureEmojiLines;
+
 /// Drops emoji the system emoji font cannot draw: those matching the U+10FFFF
 /// missing-glyph metrics or laying out wider than a single emoji (e.g. an
 /// unsupported ZWJ sequence or skin-tone pair).
@@ -77,7 +80,8 @@ List<String> filterSupportedEmojis(
 }) {
   if (emojis.isEmpty) return const [];
   final lines = [_missingEmojiRef, _goodEmojiRef, ...emojis];
-  final metrics = (measureLines ?? _measureEmojiLines)(lines);
+  final metrics =
+      (measureLines ?? debugMeasureEmojiLines ?? _measureEmojiLines)(lines);
   if (metrics.length != lines.length) return emojis;
 
   final missing = metrics[0];
@@ -111,9 +115,60 @@ bool _isUnsupportedEmoji(
       (metric.height - missing.height).abs() < _metricEpsilon;
 }
 
+bool _isSkinToneCode(int rune) => rune >= 0x1F3FB && rune <= 0x1F3FF;
+
+bool _hasSkinTone(String char) => char.runes.any(_isSkinToneCode);
+
+String _skinToneBaseKey(String char) => String.fromCharCodes(
+  char.runes.where(
+    (rune) => !_isSkinToneCode(rune) && rune != Emoji.variationSelector16,
+  ),
+);
+
+// Base emoji -> [base, tone1..tone5] (uniform tones only), derived from the
+// emojis package dataset.
+final _allSkinToneVariants = () {
+  final baseByKey = <String, String>{};
+  for (final emoji in Emoji.all()) {
+    if (!_hasSkinTone(emoji.char)) {
+      baseByKey[_skinToneBaseKey(emoji.char)] = emoji.char;
+    }
+  }
+  final byBase = <String, Map<int, String>>{};
+  for (final emoji in Emoji.all()) {
+    final tones = emoji.char.runes.where(_isSkinToneCode).toSet();
+    if (tones.length != 1) continue;
+    final base = baseByKey[_skinToneBaseKey(emoji.char)];
+    if (base != null) {
+      byBase.putIfAbsent(base, () => {})[tones.first] = emoji.char;
+    }
+  }
+  return {
+    for (final entry in byBase.entries)
+      entry.key: [
+        entry.key,
+        for (var tone = 0x1F3FB; tone <= 0x1F3FF; tone++) ?entry.value[tone],
+      ],
+  };
+}();
+
+@visibleForTesting
+List<String> skinToneVariantsFor(
+  String baseEmoji, {
+  List<EmojiLineMetric> Function(List<String> lines)? measureLines,
+}) {
+  final candidates = _allSkinToneVariants[baseEmoji];
+  if (candidates == null) return const [];
+  final supported = filterSupportedEmojis(
+    candidates,
+    measureLines: measureLines,
+  );
+  return supported.length > 1 ? supported : const [];
+}
+
 List<String> _groupEmojis(List<EmojiGroup> group) => group
     .expand(Emoji.byGroup)
-    .where((e) => !e.modifiable)
+    .where((e) => !_hasSkinTone(e.char))
     .map((emoji) => emoji.char)
     .toList();
 
@@ -131,6 +186,12 @@ final _groupedEmojis = () {
       ],
   ];
 }();
+
+@visibleForTesting
+List<List<String>> get panelGroupedEmojis => _groupedEmojis;
+
+@visibleForTesting
+const emojiSkinTonePickerKey = Key('emoji_skin_tone_picker');
 
 const _emojiGroupIcons = [
   Resources.assetsImagesEmojiRecentSvg,
@@ -282,10 +343,11 @@ void warmEmojiPage(double pixelRatio) {
     for (final icon in _panelIcons) {
       unawaited(SvgAssetLoader(icon).loadBytes(null));
     }
+    final skinTones = AccountKeyValue.instance.emojiSkinTones;
     _EmojiImages.instance.request(
       [
         ...filterSupportedEmojis(AccountKeyValue.instance.recentUsedEmoji),
-        ..._groupedEmojis.first,
+        for (final base in _groupedEmojis.first) skinTones[base] ?? base,
       ].take(100),
       pixelRatio,
     );
@@ -323,13 +385,25 @@ class _EmojiPageBody extends HookConsumerWidget {
       }
     }, [layoutWidth]);
 
+    final skinTones = useState<Map<String, String>>(
+      Map.of(AccountKeyValue.instance.emojiSkinTones),
+    );
+
     final recentUsedEmoji = useMemoized(
       () => filterSupportedEmojis(AccountKeyValue.instance.recentUsedEmoji),
     );
 
     final groupedEmojis = useMemoized(
-      () => [recentUsedEmoji, ..._groupedEmojis],
-      [recentUsedEmoji],
+      () => [
+        recentUsedEmoji,
+        for (final group in _groupedEmojis)
+          [for (final base in group) skinTones.value[base] ?? base],
+      ],
+      [recentUsedEmoji, skinTones.value],
+    );
+
+    final groupedBaseEmojis = useMemoized<List<List<String>?>>(
+      () => [null, ..._groupedEmojis],
     );
 
     final groupOffset = useMemoized(() {
@@ -375,6 +449,12 @@ class _EmojiPageBody extends HookConsumerWidget {
             offsetStream: emojiOffsetStream,
             emojiLineStride: emojiLineStride.value,
             groupedEmojis: groupedEmojis,
+            groupedBaseEmojis: groupedBaseEmojis,
+            onSkinToneSelected: (baseEmoji, variant) {
+              AccountKeyValue.instance.setEmojiSkinTone(baseEmoji, variant);
+              skinTones.value = Map.of(AccountKeyValue.instance.emojiSkinTones);
+              _insertEmoji(context, variant);
+            },
           ),
         ),
       ],
@@ -473,12 +553,16 @@ class _AllEmojisPage extends HookConsumerWidget {
     required this.offsetStream,
     required this.emojiLineStride,
     required this.groupedEmojis,
+    required this.groupedBaseEmojis,
+    required this.onSkinToneSelected,
   });
 
   final double initialOffset;
   final Stream<double> offsetStream;
   final int emojiLineStride;
   final List<List<String>> groupedEmojis;
+  final List<List<String>?> groupedBaseEmojis;
+  final void Function(String baseEmoji, String variant) onSkinToneSelected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -532,7 +616,12 @@ class _AllEmojisPage extends HookConsumerWidget {
                           .skip(row * emojiLineStride)
                           .take(emojiLineStride)
                           .toList(),
+                      baseEmojis: groupedBaseEmojis[i]
+                          ?.skip(row * emojiLineStride)
+                          .take(emojiLineStride)
+                          .toList(),
                       columns: emojiLineStride,
+                      onSkinToneSelected: onSkinToneSelected,
                     ),
                     childCount: (groupedEmojis[i].length / emojiLineStride)
                         .ceil(),
@@ -585,10 +674,17 @@ void _insertEmoji(BuildContext context, String emoji) {
 
 /// One line of the emoji grid, painted as one surface from emoji images.
 class _EmojiRow extends StatefulWidget {
-  const new({required this.emojis, required this.columns});
+  const new({
+    required this.emojis,
+    required this.columns,
+    this.baseEmojis,
+    this.onSkinToneSelected,
+  });
 
   final List<String> emojis;
+  final List<String>? baseEmojis;
   final int columns;
+  final void Function(String baseEmoji, String variant)? onSkinToneSelected;
 
   @override
   State<_EmojiRow> createState() => _EmojiRowState();
@@ -652,6 +748,118 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
     });
   }
 
+  Future<void> _openSkinTonePicker(int index) async {
+    final baseEmojis = widget.baseEmojis;
+    if (baseEmojis == null || index >= baseEmojis.length) return;
+    final baseEmoji = baseEmojis[index];
+    final variants = skinToneVariantsFor(baseEmoji);
+    if (variants.isEmpty) return;
+
+    final renderBox = context.findRenderObject()! as RenderBox;
+    final cellWidth = renderBox.size.width / widget.columns;
+    final cellTopLeft = renderBox.localToGlobal(Offset(cellWidth * index, 0));
+    final cellRect = cellTopLeft & Size(cellWidth, renderBox.size.height);
+    final screenSize = MediaQuery.sizeOf(context);
+    final brightnessData = context.brightnessValue;
+    final popupColor = context.dynamicColor(
+      const Color.fromRGBO(255, 255, 255, 1),
+      darkColor: const Color.fromRGBO(62, 65, 72, 1),
+    );
+    final hoverColor = context.dynamicColor(
+      const Color.fromRGBO(229, 231, 235, 1),
+      darkColor: const Color.fromRGBO(255, 255, 255, 0.06),
+    );
+    final borderColor = Color.lerp(
+      Colors.transparent,
+      const Color.fromRGBO(255, 255, 255, 0.08),
+      brightnessData,
+    )!;
+
+    const itemSize = 40.0;
+    const padding = 6.0;
+    const margin = 8.0;
+    final popupWidth = variants.length * itemSize + padding * 2;
+    const popupHeight = itemSize + padding * 2;
+
+    final left = (cellRect.center.dx - popupWidth / 2)
+        .clamp(margin, math.max(margin, screenSize.width - popupWidth - margin))
+        .toDouble();
+    final aboveTop = cellRect.top - popupHeight - 6;
+    final top = aboveTop >= margin
+        ? aboveTop
+        : math.min(
+            cellRect.bottom + 6,
+            math.max(margin, screenSize.height - popupHeight - margin),
+          );
+
+    final selected = await showGeneralDialog<String>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Dismiss',
+      barrierColor: Colors.transparent,
+      transitionDuration: Duration.zero,
+      pageBuilder: (dialogContext, _, _) => Stack(
+        children: [
+          Positioned(
+            left: left,
+            top: top,
+            child: DecoratedBox(
+              key: emojiSkinTonePickerKey,
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.all(Radius.circular(11)),
+                border: Border.all(color: borderColor),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color.fromRGBO(0, 0, 0, 0.15),
+                    offset: Offset(0, ui.lerpDouble(0, 2, brightnessData)!),
+                    blurRadius: ui.lerpDouble(16, 40, brightnessData)!,
+                  ),
+                  BoxShadow(
+                    color: const Color.fromRGBO(0, 0, 0, 0.07),
+                    offset: Offset(0, ui.lerpDouble(4, 0, brightnessData)!),
+                    blurRadius: ui.lerpDouble(6, 12, brightnessData)!,
+                  ),
+                ],
+                color: popupColor,
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: Padding(
+                  padding: const EdgeInsets.all(padding),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final variant in variants)
+                        InteractiveDecoratedBox(
+                          onTap: () => Navigator.of(dialogContext).pop(variant),
+                          hoveringDecoration: BoxDecoration(
+                            color: hoverColor,
+                            borderRadius: const BorderRadius.all(
+                              Radius.circular(8),
+                            ),
+                          ),
+                          child: SizedBox(
+                            width: itemSize,
+                            height: itemSize,
+                            child: Center(
+                              child: Text(variant, style: _emojiStyle),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (selected != null && mounted) {
+      widget.onSkinToneSelected?.call(baseEmoji, selected);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => MouseRegion(
     onHover: (event) => _hover(_cellAt(event.localPosition)),
@@ -661,6 +869,14 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
       onTapUp: (details) {
         final index = _cellAt(details.localPosition);
         if (index != null) _insertEmoji(context, widget.emojis[index]);
+      },
+      onSecondaryTapUp: (details) {
+        final index = _cellAt(details.localPosition);
+        if (index != null) unawaited(_openSkinTonePicker(index));
+      },
+      onLongPressStart: (details) {
+        final index = _cellAt(details.localPosition);
+        if (index != null) unawaited(_openSkinTonePicker(index));
       },
       child: CustomPaint(
         size: Size.infinite,
