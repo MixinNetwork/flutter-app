@@ -191,20 +191,41 @@ Future<Set<String>> _findUnsupportedEmojiPixels(List<String> candidates) async {
   };
 }
 
+const _pixelCheckBatchSize = 64;
+
+Future<void> _yieldPixelBatch() {
+  final completer = Completer<void>();
+  SchedulerBinding.instance.scheduleTask(
+    completer.complete,
+    Priority.animation,
+  );
+  return completer.future;
+}
+
 /// Runs the pixel check only when layout metrics cannot tell missing glyphs
 /// from real emoji (e.g. Linux NotoColorEmoji where .notdef has the same
-/// width and height as a real emoji).
+/// width and height as a real emoji). Splits work into small batches scheduled
+/// between frames so the UI thread is not blocked.
 @visibleForTesting
 Future<Set<String>> resolveUnsupportedEmojiPixels(
   List<String> candidates, {
   EmojiLineMeasurer? measureLines,
   EmojiPixelCheck? pixelCheck,
-}) {
+  Future<void> Function()? yieldBatch,
+}) async {
   if (candidates.isEmpty ||
       _canDistinguishMissingByLayout(measureLines: measureLines)) {
-    return Future.syncValue(const {});
+    return const {};
   }
-  return (pixelCheck ?? _findUnsupportedEmojiPixels)(candidates);
+  final check = pixelCheck ?? _findUnsupportedEmojiPixels;
+  final yieldFn = yieldBatch ?? _yieldPixelBatch;
+  final unsupported = <String>{};
+  for (var i = 0; i < candidates.length; i += _pixelCheckBatchSize) {
+    if (i > 0) await yieldFn();
+    final end = math.min(i + _pixelCheckBatchSize, candidates.length);
+    unsupported.addAll(await check(candidates.sublist(i, end)));
+  }
+  return unsupported;
 }
 
 Set<String>? _pixelUnsupportedEmojis;

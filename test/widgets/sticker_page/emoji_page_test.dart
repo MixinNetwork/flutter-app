@@ -663,6 +663,40 @@ void main() {
       expect(result, {'\u{1FAEB}'});
     });
 
+    test(
+      'resolveUnsupportedEmojiPixels splits large candidate lists into frame-budgeted batches',
+      () async {
+        final candidates = [
+          for (var i = 0; i < 150; i++) String.fromCharCode(0x1F600 + i),
+        ];
+        final batchSizes = <int>[];
+        var yields = 0;
+        final result = await resolveUnsupportedEmojiPixels(
+          candidates,
+          measureLines: (lines) => const [
+            (width: 32.37, height: 30.00),
+            (width: 32.37, height: 30.00),
+          ],
+          yieldBatch: () async {
+            yields++;
+          },
+          pixelCheck: (batch) async {
+            batchSizes.add(batch.length);
+            return {
+              for (final emoji in batch)
+                if (emoji == candidates[10] || emoji == candidates[140]) emoji,
+            };
+          },
+        );
+
+        expect(batchSizes.length, greaterThan(1));
+        expect(yields, batchSizes.length - 1);
+        expect(batchSizes.every((size) => size <= 64), isTrue);
+        expect(batchSizes.reduce((a, b) => a + b), candidates.length);
+        expect(result, {candidates[10], candidates[140]});
+      },
+    );
+
     test('filterSupportedEmojis and skinToneVariantsFor drop pixel-unsupported emoji', () {
       const notoMetric = (width: 32.37, height: 30.00);
       List<EmojiLineMetric> notoMetrics(List<String> lines) =>
