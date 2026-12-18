@@ -484,8 +484,10 @@ class _SendTextField extends HookConsumerWidget {
             shift: true,
             alt: !kPlatformIsDarwin,
           ): const _SendPostMessageIntent(),
-          const SingleActivator(LogicalKeyboardKey.escape):
-              const EscapeIntent(),
+          const SingleActivator(
+            LogicalKeyboardKey.escape,
+            includeRepeats: false,
+          ): const EscapeIntent(),
         },
         actions: {
           _SendMessageIntent: CallbackAction<Intent>(

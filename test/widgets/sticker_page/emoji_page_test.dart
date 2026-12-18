@@ -705,7 +705,10 @@ void main() {
                     CallbackShortcuts(
                       bindings: {
                         const SingleActivator(LogicalKeyboardKey.enter): onSend,
-                        const SingleActivator(LogicalKeyboardKey.escape): () {
+                        const SingleActivator(
+                          LogicalKeyboardKey.escape,
+                          includeRepeats: false,
+                        ): () {
                           if (dismissEmojiSkinTonePicker()) return;
                           onClearQuote();
                         },
@@ -1096,6 +1099,66 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         expect(find.text('Dialog Above'), findsNothing);
+
+        await mouse.removePointer();
+        semantics.dispose();
+      },
+      variant: const TargetPlatformVariant({TargetPlatform.macOS}),
+    );
+
+    testWidgets(
+      'Option Y 7: holding Escape closes picker without repeat clearing the quote',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final controller = TextEditingController();
+        final composerFocus = FocusNode();
+        final secondTabFocus = FocusNode();
+        addTearDown(() {
+          controller.dispose();
+          composerFocus.dispose();
+          secondTabFocus.dispose();
+        });
+        var clearQuoteCount = 0;
+
+        await tester.pumpWidget(
+          buildOptionYHarness(
+            composerController: controller,
+            composerFocus: composerFocus,
+            secondTabFocus: secondTabFocus,
+            onSend: () {},
+            onClearQuote: () => clearQuoteCount++,
+            onSecondTabEsc: () {},
+            onTabController: (_) {},
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        composerFocus.requestFocus();
+        await tester.pump();
+        expect(composerFocus.hasFocus, isTrue);
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: const Offset(20, 20));
+        await tester.pumpAndSettle();
+        await mouse.moveTo(const Offset(200, 200));
+        await tester.pumpAndSettle();
+
+        final thumbPos = await centerOfSemanticsLabel(tester, '👍');
+        await mouse.moveTo(thumbPos);
+        await tester.pump();
+        await tester.tapAt(thumbPos, buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(emojiSkinTonePickerKey), findsNothing);
+        expect(clearQuoteCount, 0);
 
         await mouse.removePointer();
         semantics.dispose();
