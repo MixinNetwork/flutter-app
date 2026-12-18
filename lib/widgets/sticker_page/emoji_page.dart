@@ -38,6 +38,79 @@ final _emojiStyle = TextStyle(
   inherit: false,
 );
 
+typedef EmojiLineMetric = ({double width, double height});
+
+const _missingEmojiRef = '\u{10FFFF}';
+const _goodEmojiRef = '😀';
+const _metricEpsilon = 0.01;
+const _maxSingleEmojiWidthFactor = 1.25;
+
+List<EmojiLineMetric> _measureEmojiLines(List<String> lines) {
+  final builder =
+      ui.ParagraphBuilder(
+          ui.ParagraphStyle(textDirection: ui.TextDirection.ltr),
+        )
+        ..pushStyle(
+          ui.TextStyle(
+            fontSize: _emojiStyle.fontSize,
+            fontFamily: _emojiStyle.fontFamily,
+          ),
+        )
+        ..addText(lines.join('\n'));
+  final paragraph = builder.build()
+    ..layout(const ui.ParagraphConstraints(width: double.infinity));
+  final metrics = [
+    for (final line in paragraph.computeLineMetrics())
+      (width: line.width, height: line.height),
+  ];
+  paragraph.dispose();
+  return metrics;
+}
+
+/// Drops emoji the system emoji font cannot draw: those matching the U+10FFFF
+/// missing-glyph metrics or laying out wider than a single emoji (e.g. an
+/// unsupported ZWJ sequence or skin-tone pair).
+@visibleForTesting
+List<String> filterSupportedEmojis(
+  List<String> emojis, {
+  List<EmojiLineMetric> Function(List<String> lines)? measureLines,
+}) {
+  if (emojis.isEmpty) return const [];
+  final lines = [_missingEmojiRef, _goodEmojiRef, ...emojis];
+  final metrics = (measureLines ?? _measureEmojiLines)(lines);
+  if (metrics.length != lines.length) return emojis;
+
+  final missing = metrics[0];
+  final good = metrics[1];
+  final canMatchMissing =
+      (missing.width - good.width).abs() >= _metricEpsilon ||
+      (missing.height - good.height).abs() >= _metricEpsilon;
+  final maxWidth = good.width * _maxSingleEmojiWidthFactor;
+
+  return [
+    for (var i = 0; i < emojis.length; i++)
+      if (!_isUnsupportedEmoji(
+        metrics[i + 2],
+        missing: missing,
+        canMatchMissing: canMatchMissing,
+        maxWidth: maxWidth,
+      ))
+        emojis[i],
+  ];
+}
+
+bool _isUnsupportedEmoji(
+  EmojiLineMetric metric, {
+  required EmojiLineMetric missing,
+  required bool canMatchMissing,
+  required double maxWidth,
+}) {
+  if (metric.width > maxWidth) return true;
+  if (!canMatchMissing) return false;
+  return (metric.width - missing.width).abs() < _metricEpsilon &&
+      (metric.height - missing.height).abs() < _metricEpsilon;
+}
+
 List<String> _groupEmojis(List<EmojiGroup> group) => group
     .expand(Emoji.byGroup)
     .where((e) => !e.modifiable)
@@ -45,7 +118,19 @@ List<String> _groupEmojis(List<EmojiGroup> group) => group
     .toList();
 
 // Each group filters thousands of emoji, so the panel computes them once.
-final _groupedEmojis = [for (final group in emojiGroups) _groupEmojis(group)];
+final _groupedEmojis = () {
+  final rawGroups = [for (final group in emojiGroups) _groupEmojis(group)];
+  final supported = filterSupportedEmojis([
+    for (final group in rawGroups) ...group,
+  ]).toSet();
+  return [
+    for (final group in rawGroups)
+      [
+        for (final emoji in group)
+          if (supported.contains(emoji)) emoji,
+      ],
+  ];
+}();
 
 const _emojiGroupIcons = [
   Resources.assetsImagesEmojiRecentSvg,
@@ -199,7 +284,7 @@ void warmEmojiPage(double pixelRatio) {
     }
     _EmojiImages.instance.request(
       [
-        ...AccountKeyValue.instance.recentUsedEmoji,
+        ...filterSupportedEmojis(AccountKeyValue.instance.recentUsedEmoji),
         ..._groupedEmojis.first,
       ].take(100),
       pixelRatio,
@@ -239,7 +324,7 @@ class _EmojiPageBody extends HookConsumerWidget {
     }, [layoutWidth]);
 
     final recentUsedEmoji = useMemoized(
-      () => AccountKeyValue.instance.recentUsedEmoji,
+      () => filterSupportedEmojis(AccountKeyValue.instance.recentUsedEmoji),
     );
 
     final groupedEmojis = useMemoized(
