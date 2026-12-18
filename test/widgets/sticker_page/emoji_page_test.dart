@@ -1301,6 +1301,145 @@ void main() {
       },
       variant: const TargetPlatformVariant({TargetPlatform.macOS}),
     );
+
+    testWidgets(
+      'Option Y 10: dialog on root Navigator above nested Navigator gets Esc while picker stays unaffected',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final controller = TextEditingController();
+        final rootNavKey = GlobalKey<NavigatorState>();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              navigatorKey: rootNavKey,
+              localizationsDelegates: const [
+                Localization.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+              ],
+              home: Portal(
+                child: BrightnessData(
+                  value: 0,
+                  brightnessThemeData: lightBrightnessThemeData,
+                  child: provider.ChangeNotifierProvider.value(
+                    value: controller,
+                    child: Material(
+                      child: Navigator(
+                        onGenerateRoute: (_) => MaterialPageRoute<void>(
+                          builder: (_) => SizedBox(
+                            width: 400,
+                            height: 400,
+                            child: EmojiPage(
+                              measureEmojiLines: macosLikeMetrics,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final thumbPos = await centerOfSemanticsLabel(tester, '👍');
+        await tester.tapAt(thumbPos, buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+
+        showDialog<void>(
+          context: rootNavKey.currentContext!,
+          builder: (_) => const AlertDialog(title: Text('Root Dialog')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Root Dialog'), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Root Dialog'), findsNothing);
+        expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+        semantics.dispose();
+      },
+      variant: const TargetPlatformVariant({TargetPlatform.macOS}),
+    );
+
+    testWidgets(
+      'Option Y 11: holding Esc while panel unmounts still swallows repeats, fresh Esc reaches composer',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final controller = TextEditingController();
+        final composerFocus = FocusNode();
+        final secondTabFocus = FocusNode();
+        addTearDown(() {
+          controller.dispose();
+          composerFocus.dispose();
+          secondTabFocus.dispose();
+        });
+        var clearQuoteCount = 0;
+
+        await tester.pumpWidget(
+          buildOptionYHarness(
+            composerController: controller,
+            composerFocus: composerFocus,
+            secondTabFocus: secondTabFocus,
+            onSend: () {},
+            onClearQuote: () => clearQuoteCount++,
+            onSecondTabEsc: () {},
+            onTabController: (_) {},
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        composerFocus.requestFocus();
+        await tester.pump();
+        expect(composerFocus.hasFocus, isTrue);
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: const Offset(20, 20));
+        await tester.pumpAndSettle();
+        await mouse.moveTo(const Offset(200, 200));
+        await tester.pumpAndSettle();
+
+        final thumbPos = await centerOfSemanticsLabel(tester, '👍');
+        await mouse.moveTo(thumbPos);
+        await tester.pump();
+        await tester.tapAt(thumbPos, buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+
+        // Press and hold Escape, then move pointer outside so HoverOverlay unmounts the panel.
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        await mouse.moveTo(const Offset(900, 700));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(find.byType(EmojiPage), findsNothing);
+
+        // Escape repeats arriving after panel unmount must NOT clear the quote.
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        expect(clearQuoteCount, 0);
+
+        // A fresh Escape press after release reaches the composer normally.
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        expect(clearQuoteCount, 1);
+
+        await mouse.removePointer();
+        semantics.dispose();
+      },
+      variant: const TargetPlatformVariant({TargetPlatform.macOS}),
+    );
   });
 
   group('pixel fallback filter (Linux NotoColorEmoji)', () {

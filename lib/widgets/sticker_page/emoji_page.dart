@@ -1099,6 +1099,46 @@ class _SkinTonePickerOverlay extends StatefulWidget {
   State<_SkinTonePickerOverlay> createState() => _SkinTonePickerOverlayState();
 }
 
+bool _isRouteCurrentInAllNavigators(BuildContext context) {
+  BuildContext? ctx = context;
+  while (ctx != null) {
+    final route = ModalRoute.of(ctx);
+    if (route != null && !route.isCurrent) return false;
+    final navigator = ctx.findAncestorStateOfType<NavigatorState>();
+    if (navigator == null) break;
+    ctx = navigator.context;
+  }
+  return true;
+}
+
+var _swallowingEscapeUntilUp = false;
+
+KeyEventResult _handleSwallowedEscape(KeyEvent event) {
+  if (event.logicalKey != LogicalKeyboardKey.escape) {
+    return KeyEventResult.ignored;
+  }
+  if (event is KeyDownEvent) {
+    _stopSwallowingEscape();
+    return KeyEventResult.ignored;
+  }
+  if (event is KeyUpEvent) {
+    _stopSwallowingEscape();
+  }
+  return KeyEventResult.handled;
+}
+
+void _startSwallowingEscape() {
+  if (_swallowingEscapeUntilUp) return;
+  _swallowingEscapeUntilUp = true;
+  FocusManager.instance.addEarlyKeyEventHandler(_handleSwallowedEscape);
+}
+
+void _stopSwallowingEscape() {
+  if (!_swallowingEscapeUntilUp) return;
+  _swallowingEscapeUntilUp = false;
+  FocusManager.instance.removeEarlyKeyEventHandler(_handleSwallowedEscape);
+}
+
 class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
@@ -1109,14 +1149,12 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
   TabController? _tabController;
   int? _initialTabIndex;
   var _dismissing = false;
-  var _swallowingEscape = false;
-  var _exitCompleted = false;
 
   bool get _canDismiss =>
       mounted &&
       !_dismissing &&
       TickerMode.valuesOf(context).enabled &&
-      (ModalRoute.of(context)?.isCurrent ?? true);
+      _isRouteCurrentInAllNavigators(context);
 
   @override
   void initState() {
@@ -1149,22 +1187,11 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
   }
 
   KeyEventResult _handleEarlyKeyEvent(KeyEvent event) {
-    if (event.logicalKey != LogicalKeyboardKey.escape) {
-      return KeyEventResult.ignored;
-    }
-    if (_swallowingEscape) {
-      if (event is KeyUpEvent) {
-        _swallowingEscape = false;
-        FocusManager.instance.removeEarlyKeyEventHandler(_handleEarlyKeyEvent);
-        if (_exitCompleted && mounted) {
-          widget.onDismissed();
-        }
-      }
-      return KeyEventResult.handled;
-    }
-    if (event is KeyDownEvent && _canDismiss) {
-      _swallowingEscape = true;
-      _dismiss(waitForEscapeUp: true);
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape &&
+        _canDismiss) {
+      _startSwallowingEscape();
+      _dismiss();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -1181,23 +1208,17 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
   void _dismissImmediately() {
     if (_dismissing) return;
     _dismissing = true;
-    _swallowingEscape = false;
     FocusManager.instance.removeEarlyKeyEventHandler(_handleEarlyKeyEvent);
     widget.onDismissed();
   }
 
-  void _dismiss({bool waitForEscapeUp = false}) {
+  void _dismiss() {
     if (_dismissing) return;
     _dismissing = true;
-    if (!waitForEscapeUp) {
-      FocusManager.instance.removeEarlyKeyEventHandler(_handleEarlyKeyEvent);
-    }
+    FocusManager.instance.removeEarlyKeyEventHandler(_handleEarlyKeyEvent);
     unawaited(
       _controller.reverse().then((_) {
-        _exitCompleted = true;
-        if (mounted && !_swallowingEscape) {
-          widget.onDismissed();
-        }
+        if (mounted) widget.onDismissed();
       }),
     );
   }
