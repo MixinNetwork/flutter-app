@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:emojis/emoji.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' hide useTabController;
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -1098,16 +1099,6 @@ class _SkinTonePickerOverlay extends StatefulWidget {
   State<_SkinTonePickerOverlay> createState() => _SkinTonePickerOverlayState();
 }
 
-_SkinTonePickerOverlayState? _openSkinTonePicker;
-
-/// Closes the emoji skin-tone picker if one is currently open and visible.
-bool dismissEmojiSkinTonePicker() {
-  final picker = _openSkinTonePicker;
-  if (picker == null || !picker._canDismiss) return false;
-  picker._dismiss();
-  return true;
-}
-
 class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
@@ -1118,6 +1109,8 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
   TabController? _tabController;
   int? _initialTabIndex;
   var _dismissing = false;
+  var _swallowingEscape = false;
+  var _exitCompleted = false;
 
   bool get _canDismiss =>
       mounted &&
@@ -1128,7 +1121,7 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
   @override
   void initState() {
     super.initState();
-    _openSkinTonePicker = this;
+    FocusManager.instance.addEarlyKeyEventHandler(_handleEarlyKeyEvent);
   }
 
   @override
@@ -1155,16 +1148,32 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
     }
   }
 
-  void _clearOpenPicker() {
-    if (_openSkinTonePicker == this) {
-      _openSkinTonePicker = null;
+  KeyEventResult _handleEarlyKeyEvent(KeyEvent event) {
+    if (event.logicalKey != LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
     }
+    if (_swallowingEscape) {
+      if (event is KeyUpEvent) {
+        _swallowingEscape = false;
+        FocusManager.instance.removeEarlyKeyEventHandler(_handleEarlyKeyEvent);
+        if (_exitCompleted && mounted) {
+          widget.onDismissed();
+        }
+      }
+      return KeyEventResult.handled;
+    }
+    if (event is KeyDownEvent && _canDismiss) {
+      _swallowingEscape = true;
+      _dismiss(waitForEscapeUp: true);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   @override
   void dispose() {
     _tabController?.removeListener(_onTabChanged);
-    _clearOpenPicker();
+    FocusManager.instance.removeEarlyKeyEventHandler(_handleEarlyKeyEvent);
     _controller.dispose();
     super.dispose();
   }
@@ -1172,17 +1181,23 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
   void _dismissImmediately() {
     if (_dismissing) return;
     _dismissing = true;
-    _clearOpenPicker();
+    _swallowingEscape = false;
+    FocusManager.instance.removeEarlyKeyEventHandler(_handleEarlyKeyEvent);
     widget.onDismissed();
   }
 
-  void _dismiss() {
+  void _dismiss({bool waitForEscapeUp = false}) {
     if (_dismissing) return;
     _dismissing = true;
-    _clearOpenPicker();
+    if (!waitForEscapeUp) {
+      FocusManager.instance.removeEarlyKeyEventHandler(_handleEarlyKeyEvent);
+    }
     unawaited(
       _controller.reverse().then((_) {
-        if (mounted) widget.onDismissed();
+        _exitCompleted = true;
+        if (mounted && !_swallowingEscape) {
+          widget.onDismissed();
+        }
       }),
     );
   }

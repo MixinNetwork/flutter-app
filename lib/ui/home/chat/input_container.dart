@@ -39,8 +39,7 @@ import '../../../widgets/hover_overlay.dart';
 import '../../../widgets/mention_panel.dart';
 import '../../../widgets/menu.dart';
 import '../../../widgets/message/item/quote_message.dart';
-import '../../../widgets/sticker_page/emoji_page.dart'
-    show dismissEmojiSkinTonePicker, warmEmojiPage;
+import '../../../widgets/sticker_page/emoji_page.dart' show warmEmojiPage;
 import '../../../widgets/sticker_page/sticker_page.dart';
 import '../../../widgets/text_field_hint.dart';
 import '../../../widgets/toast.dart';
@@ -484,10 +483,8 @@ class _SendTextField extends HookConsumerWidget {
             shift: true,
             alt: !kPlatformIsDarwin,
           ): const _SendPostMessageIntent(),
-          const SingleActivator(
-            LogicalKeyboardKey.escape,
-            includeRepeats: false,
-          ): const EscapeIntent(),
+          const SingleActivator(LogicalKeyboardKey.escape):
+              const EscapeIntent(),
         },
         actions: {
           _SendMessageIntent: CallbackAction<Intent>(
@@ -498,10 +495,8 @@ class _SendTextField extends HookConsumerWidget {
             onInvoke: (_) => _sendPostMessage(context, textEditingController),
           ),
           EscapeIntent: CallbackAction<Intent>(
-            onInvoke: (_) {
-              if (dismissEmojiSkinTonePicker()) return null;
-              return ref.read(quoteMessageProvider.notifier).state = null;
-            },
+            onInvoke: (_) =>
+                ref.read(quoteMessageProvider.notifier).state = null,
           ),
         },
         child: Stack(
