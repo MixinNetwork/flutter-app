@@ -8,9 +8,11 @@ import 'package:flutter_app/constants/brightness_theme_data.dart';
 import 'package:flutter_app/constants/resources.dart';
 import 'package:flutter_app/generated/l10n.dart';
 import 'package:flutter_app/widgets/brightness_observer.dart';
+import 'package:flutter_app/widgets/hover_overlay.dart';
 import 'package:flutter_app/widgets/sticker_page/emoji_page.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
+import 'package:flutter_portal/flutter_portal.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -460,6 +462,88 @@ void main() {
         );
         final titleTop = tester.getTopLeft(titleBox.first).dy;
         expect(titleTop, closeTo(scrollTop, 1.0));
+      },
+    );
+
+    testWidgets(
+      'skin-tone picker inside HoverOverlay keeps panel open past close delay',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              localizationsDelegates: const [
+                Localization.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+              ],
+              home: Portal(
+                child: BrightnessData(
+                  value: 0,
+                  brightnessThemeData: lightBrightnessThemeData,
+                  child: provider.ChangeNotifierProvider.value(
+                    value: controller,
+                    child: Material(
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: HoverOverlay(
+                          duration: const Duration(milliseconds: 200),
+                          closeDuration: const Duration(milliseconds: 200),
+                          closeWaitDuration: const Duration(milliseconds: 300),
+                          portal: SizedBox(
+                            width: 400,
+                            height: 400,
+                            child: EmojiPage(
+                              measureEmojiLines: macosLikeMetrics,
+                            ),
+                          ),
+                          child: const SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: Text('trigger'),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: const Offset(20, 20));
+        await tester.pumpAndSettle();
+        expect(find.byType(EmojiPage), findsOneWidget);
+
+        // Move into the panel and scroll 👍 into view.
+        await mouse.moveTo(const Offset(200, 200));
+        await tester.pumpAndSettle();
+        final thumbPos = await centerOfSemanticsLabel(tester, '👍');
+
+        // Right-click 👍 while hovering it, then wait 1 s (> 500 ms close delay).
+        await mouse.moveTo(thumbPos);
+        await tester.pump();
+        await tester.tapAt(thumbPos, buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+        expect(find.byType(EmojiPage), findsOneWidget);
+        expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+
+        await tester.tap(find.text('👍🏾'));
+        await tester.pumpAndSettle();
+
+        expect(controller.text, '👍🏾');
+        expect(AccountKeyValue.instance.emojiSkinTones['👍'], '👍🏾');
+        await mouse.removePointer();
+        semantics.dispose();
       },
     );
   });

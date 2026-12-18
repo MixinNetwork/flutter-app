@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:emojis/emoji.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' hide useTabController;
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -665,37 +666,57 @@ class _EmojiPageBody extends HookConsumerWidget {
     final emojiOffsetController = useStreamController<double>();
     final emojiOffsetStream = useMemoized(() => emojiOffsetController.stream);
     final panelKey = useMemoized(GlobalKey.new);
+    final activePicker = useState<_SkinTonePickerRequest?>(null);
 
-    return Column(
+    return Stack(
       key: panelKey,
       children: [
-        _EmojiGroupHeader(
-          selectedIndex: selectedIndex,
-          icons: _emojiGroupIcons,
-          onTap: (index) {
-            ref.read(_emojiScrollOffsetProvider.notifier).state =
-                groupOffset[index];
-            emojiOffsetController.add(groupOffset[index]);
-          },
+        Column(
+          children: [
+            _EmojiGroupHeader(
+              selectedIndex: selectedIndex,
+              icons: _emojiGroupIcons,
+              onTap: (index) {
+                ref.read(_emojiScrollOffsetProvider.notifier).state =
+                    groupOffset[index];
+                emojiOffsetController.add(groupOffset[index]);
+              },
+            ),
+            Divider(color: context.theme.divider, height: 1),
+            Expanded(
+              child: _AllEmojisPage(
+                initialOffset: offset,
+                offsetStream: emojiOffsetStream,
+                emojiLineStride: emojiLineStride.value,
+                groupedEmojis: groupedEmojis,
+                groupedBaseEmojis: groupedBaseEmojis,
+                panelKey: panelKey,
+                measureEmojiLines: measureEmojiLines,
+                unsupportedByPixels: unsupportedByPixels,
+                onOpenSkinTonePicker: (request) => activePicker.value = request,
+                onSkinToneSelected: (baseEmoji, variant) {
+                  AccountKeyValue.instance.setEmojiSkinTone(baseEmoji, variant);
+                  skinTones.value = Map.of(
+                    AccountKeyValue.instance.emojiSkinTones,
+                  );
+                  _insertEmoji(context, variant);
+                },
+              ),
+            ),
+          ],
         ),
-        Divider(color: context.theme.divider, height: 1),
-        Expanded(
-          child: _AllEmojisPage(
-            initialOffset: offset,
-            offsetStream: emojiOffsetStream,
-            emojiLineStride: emojiLineStride.value,
-            groupedEmojis: groupedEmojis,
-            groupedBaseEmojis: groupedBaseEmojis,
+        if (activePicker.value case final request?)
+          _SkinTonePickerOverlay(
+            key: ObjectKey(request),
+            request: request,
             panelKey: panelKey,
-            measureEmojiLines: measureEmojiLines,
-            unsupportedByPixels: unsupportedByPixels,
-            onSkinToneSelected: (baseEmoji, variant) {
-              AccountKeyValue.instance.setEmojiSkinTone(baseEmoji, variant);
-              skinTones.value = Map.of(AccountKeyValue.instance.emojiSkinTones);
-              _insertEmoji(context, variant);
+            onDismissed: () {
+              if (activePicker.value == request) {
+                activePicker.value = null;
+              }
+              request.onDismissed();
             },
           ),
-        ),
       ],
     );
   }
@@ -794,6 +815,7 @@ class _AllEmojisPage extends HookConsumerWidget {
     required this.groupedEmojis,
     required this.groupedBaseEmojis,
     required this.panelKey,
+    required this.onOpenSkinTonePicker,
     required this.onSkinToneSelected,
     this.measureEmojiLines,
     this.unsupportedByPixels,
@@ -807,6 +829,7 @@ class _AllEmojisPage extends HookConsumerWidget {
   final GlobalKey panelKey;
   final EmojiLineMeasurer? measureEmojiLines;
   final Set<String>? unsupportedByPixels;
+  final void Function(_SkinTonePickerRequest request) onOpenSkinTonePicker;
   final void Function(String baseEmoji, String variant) onSkinToneSelected;
 
   @override
@@ -870,6 +893,7 @@ class _AllEmojisPage extends HookConsumerWidget {
                       panelKey: panelKey,
                       measureEmojiLines: measureEmojiLines,
                       unsupportedByPixels: unsupportedByPixels,
+                      onOpenSkinTonePicker: onOpenSkinTonePicker,
                       onSkinToneSelected: onSkinToneSelected,
                     ),
                     childCount: (groupedEmojis[i].length / emojiLineStride)
@@ -921,6 +945,260 @@ void _insertEmoji(BuildContext context, String emoji) {
   AccountKeyValue.instance.onEmojiUsed(emoji);
 }
 
+class _SkinTonePickerRequest {
+  const new({
+    required this.cellRect,
+    required this.variants,
+    required this.onVariantPicked,
+    required this.onDismissed,
+  });
+
+  final Rect cellRect;
+  final List<String> variants;
+  final void Function(String variant) onVariantPicked;
+  final VoidCallback onDismissed;
+}
+
+class _SkinTonePickerOverlay extends StatefulWidget {
+  const new({
+    required this.request,
+    required this.panelKey,
+    required this.onDismissed,
+    super.key,
+  });
+
+  final _SkinTonePickerRequest request;
+  final GlobalKey panelKey;
+  final VoidCallback onDismissed;
+
+  @override
+  State<_SkinTonePickerOverlay> createState() => _SkinTonePickerOverlayState();
+}
+
+class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _pickerEnterDuration,
+    reverseDuration: _pickerExitDuration,
+  )..forward();
+  var _dismissing = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _dismiss() {
+    if (_dismissing) return;
+    _dismissing = true;
+    unawaited(
+      _controller.reverse().then((_) {
+        if (mounted) widget.onDismissed();
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final panelBox =
+        widget.panelKey.currentContext?.findRenderObject() as RenderBox?;
+    final panelSize = panelBox?.size ?? MediaQuery.sizeOf(context);
+    final cellRect = widget.request.cellRect;
+    final variants = widget.request.variants;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final barrierLabel = MaterialLocalizations.of(
+      context,
+    ).modalBarrierDismissLabel;
+    final brightnessData = context.brightnessValue;
+    final popupColor = context.dynamicColor(
+      const Color.fromRGBO(255, 255, 255, 1),
+      darkColor: const Color.fromRGBO(62, 65, 72, 1),
+    );
+    final hoverColor = context.dynamicColor(
+      const Color.fromRGBO(229, 231, 235, 1),
+      darkColor: const Color.fromRGBO(255, 255, 255, 0.06),
+    );
+    final borderColor = Color.lerp(
+      Colors.transparent,
+      const Color.fromRGBO(255, 255, 255, 0.08),
+      brightnessData,
+    )!;
+
+    const itemSize = 40.0;
+    const padding = 6.0;
+    const margin = 8.0;
+    final popupWidth = variants.length * itemSize + padding * 2;
+    const popupHeight = itemSize + padding * 2;
+
+    const minLeft = margin;
+    final maxLeft = math.max(minLeft, panelSize.width - popupWidth - margin);
+    final left = (cellRect.center.dx - popupWidth / 2).clamp(minLeft, maxLeft);
+    const minTop = margin;
+    final maxTop = math.max(minTop, panelSize.height - popupHeight - margin);
+    final aboveTop = cellRect.top - popupHeight - 6;
+    final opensAbove = aboveTop >= minTop;
+    final top = (opensAbove ? aboveTop : cellRect.bottom + 6).clamp(
+      minTop,
+      maxTop,
+    );
+    final localOrigin = Offset(
+      cellRect.center.dx - left,
+      cellRect.center.dy - top,
+    );
+    final slideStart = opensAbove ? _pickerSlideOffset : -_pickerSlideOffset;
+
+    return Positioned.fill(
+      child: Focus(
+        autofocus: true,
+        onKeyEvent: (_, event) {
+          if (event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.escape) {
+            _dismiss();
+            return KeyEventResult.handled;
+          }
+          return KeyEventResult.ignored;
+        },
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Semantics(
+                label: barrierLabel,
+                button: true,
+                onTap: _dismiss,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _dismiss,
+                ),
+              ),
+            ),
+            Positioned(
+              left: left,
+              top: top,
+              child: AnimatedBuilder(
+                animation: _controller,
+                builder: (context, _) {
+                  final isExiting =
+                      _controller.status == AnimationStatus.reverse ||
+                      _controller.status == AnimationStatus.dismissed;
+
+                  final double surfaceOpacity;
+                  final double contentOpacity;
+                  final double scale;
+                  final double dy;
+
+                  if (reduceMotion) {
+                    surfaceOpacity = _controller.value;
+                    contentOpacity = 1;
+                    scale = 1;
+                    dy = 0;
+                  } else if (isExiting) {
+                    contentOpacity = _pickerExitContentInterval.transform(
+                      _controller.value,
+                    );
+                    final surfaceT = _pickerExitSurfaceInterval.transform(
+                      _controller.value,
+                    );
+                    surfaceOpacity = surfaceT;
+                    scale = ui.lerpDouble(_pickerStartScale, 1, surfaceT)!;
+                    dy = ui.lerpDouble(slideStart, 0, surfaceT)!;
+                  } else {
+                    final t = _pickerEnterCurve.transform(_controller.value);
+                    surfaceOpacity = _pickerEnterSurfaceOpacityInterval
+                        .transform(_controller.value);
+                    contentOpacity = _pickerEnterContentInterval.transform(
+                      _controller.value,
+                    );
+                    scale = ui.lerpDouble(_pickerStartScale, 1, t)!;
+                    dy = ui.lerpDouble(slideStart, 0, t)!;
+                  }
+
+                  Widget popup = DecoratedBox(
+                    key: emojiSkinTonePickerKey,
+                    decoration: BoxDecoration(
+                      borderRadius: const BorderRadius.all(Radius.circular(11)),
+                      border: Border.all(color: borderColor),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color.fromRGBO(0, 0, 0, 0.15),
+                          offset: Offset(
+                            0,
+                            ui.lerpDouble(0, 2, brightnessData)!,
+                          ),
+                          blurRadius: ui.lerpDouble(16, 40, brightnessData)!,
+                        ),
+                        BoxShadow(
+                          color: const Color.fromRGBO(0, 0, 0, 0.07),
+                          offset: Offset(
+                            0,
+                            ui.lerpDouble(4, 0, brightnessData)!,
+                          ),
+                          blurRadius: ui.lerpDouble(6, 12, brightnessData)!,
+                        ),
+                      ],
+                      color: popupColor,
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: Padding(
+                        padding: const EdgeInsets.all(padding),
+                        child: Opacity(
+                          opacity: contentOpacity,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (final variant in variants)
+                                InteractiveDecoratedBox(
+                                  onTap: () {
+                                    if (_dismissing) return;
+                                    widget.request.onVariantPicked(variant);
+                                    _dismiss();
+                                  },
+                                  hoveringDecoration: BoxDecoration(
+                                    color: hoverColor,
+                                    borderRadius: const BorderRadius.all(
+                                      Radius.circular(8),
+                                    ),
+                                  ),
+                                  child: SizedBox(
+                                    width: itemSize,
+                                    height: itemSize,
+                                    child: Center(
+                                      child: Text(variant, style: _emojiStyle),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+
+                  if (!reduceMotion) {
+                    popup = Transform.translate(
+                      offset: Offset(0, dy),
+                      child: Transform.scale(
+                        scale: scale,
+                        alignment: Alignment.topLeft,
+                        origin: localOrigin,
+                        child: popup,
+                      ),
+                    );
+                  }
+
+                  return Opacity(opacity: surfaceOpacity, child: popup);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// One line of the emoji grid, painted as one surface from emoji images.
 class _EmojiRow extends StatefulWidget {
   const new({
@@ -930,6 +1208,7 @@ class _EmojiRow extends StatefulWidget {
     this.panelKey,
     this.measureEmojiLines,
     this.unsupportedByPixels,
+    this.onOpenSkinTonePicker,
     this.onSkinToneSelected,
   });
 
@@ -939,6 +1218,7 @@ class _EmojiRow extends StatefulWidget {
   final GlobalKey? panelKey;
   final EmojiLineMeasurer? measureEmojiLines;
   final Set<String>? unsupportedByPixels;
+  final void Function(_SkinTonePickerRequest request)? onOpenSkinTonePicker;
   final void Function(String baseEmoji, String variant)? onSkinToneSelected;
 
   @override
@@ -1008,7 +1288,7 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
     });
   }
 
-  Future<void> _openSkinTonePicker(int index) async {
+  void _openSkinTonePicker(int index) {
     final baseEmojis = widget.baseEmojis;
     if (baseEmojis == null || index >= baseEmojis.length) return;
     final baseEmoji = baseEmojis[index];
@@ -1023,54 +1303,14 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
     _EmojiImages.instance.request(variants, pixelRatio);
 
     final renderBox = context.findRenderObject()! as RenderBox;
-    final cellWidth = renderBox.size.width / widget.columns;
-    final cellTopLeft = renderBox.localToGlobal(Offset(cellWidth * index, 0));
-    final cellRect = cellTopLeft & Size(cellWidth, renderBox.size.height);
     final panelBox =
         widget.panelKey?.currentContext?.findRenderObject() as RenderBox?;
-    final panelRect = panelBox != null
-        ? panelBox.localToGlobal(Offset.zero) & panelBox.size
-        : Offset.zero & MediaQuery.sizeOf(context);
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final barrierLabel = MaterialLocalizations.of(context)
-        .modalBarrierDismissLabel;
-    final brightnessData = context.brightnessValue;
-    final popupColor = context.dynamicColor(
-      const Color.fromRGBO(255, 255, 255, 1),
-      darkColor: const Color.fromRGBO(62, 65, 72, 1),
+    final cellWidth = renderBox.size.width / widget.columns;
+    final cellTopLeft = renderBox.localToGlobal(
+      Offset(cellWidth * index, 0),
+      ancestor: panelBox,
     );
-    final hoverColor = context.dynamicColor(
-      const Color.fromRGBO(229, 231, 235, 1),
-      darkColor: const Color.fromRGBO(255, 255, 255, 0.06),
-    );
-    final borderColor = Color.lerp(
-      Colors.transparent,
-      const Color.fromRGBO(255, 255, 255, 0.08),
-      brightnessData,
-    )!;
-
-    const itemSize = 40.0;
-    const padding = 6.0;
-    const margin = 8.0;
-    final popupWidth = variants.length * itemSize + padding * 2;
-    const popupHeight = itemSize + padding * 2;
-
-    final minLeft = panelRect.left + margin;
-    final maxLeft = math.max(minLeft, panelRect.right - popupWidth - margin);
-    final left = (cellRect.center.dx - popupWidth / 2).clamp(minLeft, maxLeft);
-    final minTop = panelRect.top + margin;
-    final maxTop = math.max(minTop, panelRect.bottom - popupHeight - margin);
-    final aboveTop = cellRect.top - popupHeight - 6;
-    final opensAbove = aboveTop >= minTop;
-    final top = (opensAbove ? aboveTop : cellRect.bottom + 6).clamp(
-      minTop,
-      maxTop,
-    );
-    final localOrigin = Offset(
-      cellRect.center.dx - left,
-      cellRect.center.dy - top,
-    );
-    final slideStart = opensAbove ? _pickerSlideOffset : -_pickerSlideOffset;
+    final cellRect = cellTopLeft & Size(cellWidth, renderBox.size.height);
     final oldEmoji = widget.emojis[index];
 
     setState(() => _pickerIndex = index);
@@ -1097,144 +1337,27 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
       widget.onSkinToneSelected?.call(baseEmoji, variant);
     }
 
-    await Navigator.of(context, rootNavigator: true).push<String>(
-      PageRouteBuilder<String>(
-        opaque: false,
-        barrierDismissible: true,
-        barrierLabel: barrierLabel,
-        barrierColor: Colors.transparent,
-        transitionDuration: _pickerEnterDuration,
-        reverseTransitionDuration: _pickerExitDuration,
-        pageBuilder: (_, _, _) => const SizedBox.shrink(),
-        transitionsBuilder: (dialogContext, animation, _, _) {
-          final isExiting =
-              animation.status == AnimationStatus.reverse ||
-              animation.status == AnimationStatus.dismissed;
-
-          final double surfaceOpacity;
-          final double contentOpacity;
-          final double scale;
-          final double dy;
-
-          if (reduceMotion) {
-            surfaceOpacity = animation.value;
-            contentOpacity = 1;
-            scale = 1;
-            dy = 0;
-          } else if (isExiting) {
-            contentOpacity = _pickerExitContentInterval.transform(
-              animation.value,
-            );
-            final surfaceT = _pickerExitSurfaceInterval.transform(
-              animation.value,
-            );
-            surfaceOpacity = surfaceT;
-            scale = ui.lerpDouble(_pickerStartScale, 1, surfaceT)!;
-            dy = ui.lerpDouble(slideStart, 0, surfaceT)!;
-          } else {
-            final t = _pickerEnterCurve.transform(animation.value);
-            surfaceOpacity = _pickerEnterSurfaceOpacityInterval.transform(
-              animation.value,
-            );
-            contentOpacity = _pickerEnterContentInterval.transform(
-              animation.value,
-            );
-            scale = ui.lerpDouble(_pickerStartScale, 1, t)!;
-            dy = ui.lerpDouble(slideStart, 0, t)!;
-          }
-
-          Widget popup = DecoratedBox(
-            key: emojiSkinTonePickerKey,
-            decoration: BoxDecoration(
-              borderRadius: const BorderRadius.all(Radius.circular(11)),
-              border: Border.all(color: borderColor),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color.fromRGBO(0, 0, 0, 0.15),
-                  offset: Offset(0, ui.lerpDouble(0, 2, brightnessData)!),
-                  blurRadius: ui.lerpDouble(16, 40, brightnessData)!,
-                ),
-                BoxShadow(
-                  color: const Color.fromRGBO(0, 0, 0, 0.07),
-                  offset: Offset(0, ui.lerpDouble(4, 0, brightnessData)!),
-                  blurRadius: ui.lerpDouble(6, 12, brightnessData)!,
-                ),
-              ],
-              color: popupColor,
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: Padding(
-                padding: const EdgeInsets.all(padding),
-                child: Opacity(
-                  opacity: contentOpacity,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final variant in variants)
-                        InteractiveDecoratedBox(
-                          onTap: () {
-                            onVariantPicked(variant);
-                            Navigator.of(dialogContext).pop(variant);
-                          },
-                          hoveringDecoration: BoxDecoration(
-                            color: hoverColor,
-                            borderRadius: const BorderRadius.all(
-                              Radius.circular(8),
-                            ),
-                          ),
-                          child: SizedBox(
-                            width: itemSize,
-                            height: itemSize,
-                            child: Center(
-                              child: Text(variant, style: _emojiStyle),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-
-          if (!reduceMotion) {
-            popup = Transform.translate(
-              offset: Offset(0, dy),
-              child: Transform.scale(
-                scale: scale,
-                alignment: Alignment.topLeft,
-                origin: localOrigin,
-                child: popup,
-              ),
-            );
-          }
-
-          return Stack(
-            children: [
-              Positioned(
-                left: left,
-                top: top,
-                child: Opacity(opacity: surfaceOpacity, child: popup),
-              ),
-            ],
-          );
+    widget.onOpenSkinTonePicker?.call(
+      _SkinTonePickerRequest(
+        cellRect: cellRect,
+        variants: variants,
+        onVariantPicked: onVariantPicked,
+        onDismissed: () {
+          if (!mounted) return;
+          setState(() {
+            _pickerIndex = null;
+            if (_hovered != index) {
+              final fadeOut = _fadeOut ??= AnimationController(
+                vsync: this,
+                duration: const Duration(milliseconds: 60),
+              );
+              _leaving = index;
+              fadeOut.reverse(from: 1);
+            }
+          });
         },
       ),
     );
-
-    if (!mounted) return;
-    setState(() {
-      _pickerIndex = null;
-      if (_hovered != index) {
-        final fadeOut = _fadeOut ??= AnimationController(
-          vsync: this,
-          duration: const Duration(milliseconds: 60),
-        );
-        _leaving = index;
-        fadeOut.reverse(from: 1);
-      }
-    });
   }
 
   @override
@@ -1249,11 +1372,11 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
       },
       onSecondaryTapUp: (details) {
         final index = _cellAt(details.localPosition);
-        if (index != null) unawaited(_openSkinTonePicker(index));
+        if (index != null) _openSkinTonePicker(index);
       },
       onLongPressStart: (details) {
         final index = _cellAt(details.localPosition);
-        if (index != null) unawaited(_openSkinTonePicker(index));
+        if (index != null) _openSkinTonePicker(index);
       },
       child: CustomPaint(
         size: Size.infinite,
