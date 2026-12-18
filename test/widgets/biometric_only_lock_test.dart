@@ -150,66 +150,25 @@ void main() {
     });
   });
 
-  testWidgets('macOS SecurityPage hides PIN for new users and keeps existing PIN', (
-    tester,
-  ) async {
-    await runWithSecurity(tester, () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-
-      await tester.pumpWidget(wrapWithApp(const SecurityPage()));
-      await tester.pumpAndSettle();
-
-      expect(find.text(Localization.current.screenPasscode), findsNothing);
-      expect(find.text(Localization.current.biometricUnlock), findsOneWidget);
-      expect(find.text(Localization.current.autoLock), findsNothing);
-
-      await tester.runAsync(() async {
-        security.biometric = true;
-      });
-      await tester.pumpAndSettle();
-      expect(find.text(Localization.current.autoLock), findsOneWidget);
-      expect(find.text(Localization.current.minute(1, 1)), findsOneWidget);
-
-      await tester.runAsync(() async {
-        await security.setPasscode('739142');
-      });
-      await tester.pumpAndSettle();
-
-      expect(security.lockMode, const LockPasscode(biometric: true));
-      expect(find.text(Localization.current.screenPasscode), findsOneWidget);
-      expect(find.text(Localization.current.biometric), findsOneWidget);
-      expect(find.text(Localization.current.autoLock), findsOneWidget);
-
-      // Turning PIN off on macOS does not allow setting a new PIN.
-      await tester.runAsync(() async {
-        await security.setPasscode(null);
-      });
-      await tester.pumpAndSettle();
-
-      expect(security.lockMode, const LockNone());
-      expect(find.text(Localization.current.screenPasscode), findsNothing);
-      expect(find.text(Localization.current.biometricUnlock), findsOneWidget);
-    });
-  });
-
-  testWidgets('Windows and Linux keep PIN flow and offer no biometric-only mode', (
-    tester,
-  ) async {
-    await runWithSecurity(tester, () async {
-      for (final platform in [TargetPlatform.windows, TargetPlatform.linux]) {
-        debugDefaultTargetPlatformOverride = platform;
-        await tester.runAsync(() async {
-          security.biometric = true;
-        });
-
-        expect(security.lockMode, const LockNone());
-        expect(security.isAppLockEnabled, isFalse);
+  testWidgets(
+    'macOS SecurityPage hides PIN for new users and keeps existing PIN',
+    (tester) async {
+      await runWithSecurity(tester, () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
 
         await tester.pumpWidget(wrapWithApp(const SecurityPage()));
         await tester.pumpAndSettle();
 
-        expect(find.text(Localization.current.screenPasscode), findsOneWidget);
-        expect(find.text(Localization.current.biometricUnlock), findsNothing);
+        expect(find.text(Localization.current.screenPasscode), findsNothing);
+        expect(find.text(Localization.current.biometricUnlock), findsOneWidget);
+        expect(find.text(Localization.current.autoLock), findsNothing);
+
+        await tester.runAsync(() async {
+          security.biometric = true;
+        });
+        await tester.pumpAndSettle();
+        expect(find.text(Localization.current.autoLock), findsOneWidget);
+        expect(find.text(Localization.current.minute(1, 1)), findsOneWidget);
 
         await tester.runAsync(() async {
           await security.setPasscode('739142');
@@ -217,15 +176,61 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(security.lockMode, const LockPasscode(biometric: true));
-        expect(security.isAppLockEnabled, isTrue);
+        expect(find.text(Localization.current.screenPasscode), findsOneWidget);
+        expect(find.text(Localization.current.biometric), findsOneWidget);
+        expect(find.text(Localization.current.autoLock), findsOneWidget);
 
+        // Turning PIN off on macOS does not allow setting a new PIN.
         await tester.runAsync(() async {
           await security.setPasscode(null);
         });
-        await tester.pumpWidget(const SizedBox());
-      }
-    });
-  });
+        await tester.pumpAndSettle();
+
+        expect(security.lockMode, const LockNone());
+        expect(find.text(Localization.current.screenPasscode), findsNothing);
+        expect(find.text(Localization.current.biometricUnlock), findsOneWidget);
+      });
+    },
+  );
+
+  testWidgets(
+    'Windows and Linux keep PIN flow and offer no biometric-only mode',
+    (tester) async {
+      await runWithSecurity(tester, () async {
+        for (final platform in [TargetPlatform.windows, TargetPlatform.linux]) {
+          debugDefaultTargetPlatformOverride = platform;
+          await tester.runAsync(() async {
+            security.biometric = true;
+          });
+
+          expect(security.lockMode, const LockNone());
+          expect(security.isAppLockEnabled, isFalse);
+
+          await tester.pumpWidget(wrapWithApp(const SecurityPage()));
+          await tester.pumpAndSettle();
+
+          expect(
+            find.text(Localization.current.screenPasscode),
+            findsOneWidget,
+          );
+          expect(find.text(Localization.current.biometricUnlock), findsNothing);
+
+          await tester.runAsync(() async {
+            await security.setPasscode('739142');
+          });
+          await tester.pumpAndSettle();
+
+          expect(security.lockMode, const LockPasscode(biometric: true));
+          expect(security.isAppLockEnabled, isTrue);
+
+          await tester.runAsync(() async {
+            await security.setPasscode(null);
+          });
+          await tester.pumpWidget(const SizedBox());
+        }
+      });
+    },
+  );
 
   testWidgets('Touch ID cancel stays locked without unhandled exception', (
     tester,
@@ -306,44 +311,47 @@ void main() {
     });
   });
 
-  testWidgets('biometricOnly flag differs for biometric-only vs PIN+biometric', (
-    tester,
-  ) async {
-    await runWithSecurity(tester, () async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+  testWidgets(
+    'biometricOnly flag differs for biometric-only vs PIN+biometric',
+    (tester) async {
+      await runWithSecurity(tester, () async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
 
-      final recorded = <bool>[];
-      final fakeAuth = _FakeLocalAuthPlatform()
-        ..onAuthenticate = (options) async {
-          recorded.add(options.biometricOnly);
-          return true;
-        };
-      LocalAuthPlatform.instance = fakeAuth;
+        final recorded = <bool>[];
+        final fakeAuth = _FakeLocalAuthPlatform()
+          ..onAuthenticate = (options) async {
+            recorded.add(options.biometricOnly);
+            return true;
+          };
+        LocalAuthPlatform.instance = fakeAuth;
 
-      await tester.runAsync(() async {
-        security.biometric = true;
+        await tester.runAsync(() async {
+          security.biometric = true;
+        });
+        await tester.pumpWidget(
+          wrapWithApp(const AuthGuard(child: SizedBox())),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text(Localization.current.useBiometric));
+        await tester.pumpAndSettle();
+        expect(appLocked.value, isFalse);
+
+        await tester.runAsync(() async {
+          await security.setPasscode('739142');
+        });
+        EventBus.instance.fire(LockEvent.lock);
+        await tester.runAsync(pumpEventQueue);
+        await tester.pumpAndSettle();
+        expect(appLocked.value, isTrue);
+
+        await tester.tap(find.text(Localization.current.useBiometric));
+        await tester.pumpAndSettle();
+        expect(appLocked.value, isFalse);
+        expect(recorded, [false, true]);
       });
-      await tester.pumpWidget(wrapWithApp(const AuthGuard(child: SizedBox())));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text(Localization.current.useBiometric));
-      await tester.pumpAndSettle();
-      expect(appLocked.value, isFalse);
-
-      await tester.runAsync(() async {
-        await security.setPasscode('739142');
-      });
-      EventBus.instance.fire(LockEvent.lock);
-      await tester.runAsync(pumpEventQueue);
-      await tester.pumpAndSettle();
-      expect(appLocked.value, isTrue);
-
-      await tester.tap(find.text(Localization.current.useBiometric));
-      await tester.pumpAndSettle();
-      expect(appLocked.value, isFalse);
-      expect(recorded, [false, true]);
-    });
-  });
+    },
+  );
 
   testWidgets('disabling lock mode while mounted unlocks the lock screen', (
     tester,

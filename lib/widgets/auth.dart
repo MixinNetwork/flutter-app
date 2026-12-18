@@ -310,7 +310,10 @@ class _AuthGuard extends HookConsumerWidget {
                                   if (authenticated) {
                                     lock.value = false;
                                   }
-                                } on LocalAuthException catch (error, stackTrace) {
+                                } on LocalAuthException catch (
+                                  error,
+                                  stackTrace
+                                ) {
                                   w('authenticate failed: $error, $stackTrace');
                                 }
                               },
