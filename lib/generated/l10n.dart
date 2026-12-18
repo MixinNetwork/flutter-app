@@ -3543,11 +3543,6 @@ class Localization {
     );
   }
 
-  /// `Skin tone`
-  String get skinTone {
-    return Intl.message('Skin tone', name: 'skinTone', desc: '', args: []);
-  }
-
   /// `Smileys & People`
   String get smileysAndPeople {
     return Intl.message(

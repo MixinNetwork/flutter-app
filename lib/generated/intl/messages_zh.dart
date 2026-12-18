@@ -718,7 +718,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "signOut": MessageLookupByLibrary.simpleMessage("退出登录"),
     "signWithMobileNumber": MessageLookupByLibrary.simpleMessage("通过手机号登录"),
     "signWithQrcode": MessageLookupByLibrary.simpleMessage("通过二维码登录"),
-    "skinTone": MessageLookupByLibrary.simpleMessage("肤色"),
     "smileysAndPeople": MessageLookupByLibrary.simpleMessage("表情符号与人物"),
     "snapshotHash": MessageLookupByLibrary.simpleMessage("快照哈希"),
     "status": MessageLookupByLibrary.simpleMessage("交易状态"),

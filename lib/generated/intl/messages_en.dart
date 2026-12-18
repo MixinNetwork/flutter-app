@@ -896,7 +896,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "signWithQrcode": MessageLookupByLibrary.simpleMessage(
       "Sign in with QR code",
     ),
-    "skinTone": MessageLookupByLibrary.simpleMessage("Skin tone"),
     "smileysAndPeople": MessageLookupByLibrary.simpleMessage(
       "Smileys & People",
     ),

@@ -599,7 +599,7 @@ void main() {
     );
 
     testWidgets(
-      'semantics exposes localized skin-tone action only on modifiable emoji',
+      'semantics exposes skin-tone long-press action only on modifiable emoji',
       (tester) async {
         final semantics = tester.ensureSemantics();
         final controller = TextEditingController();
@@ -615,20 +615,12 @@ void main() {
             .first
             .getSemanticsData();
         expect(smileyData.hasAction(SemanticsAction.longPress), isFalse);
-        expect(smileyData.customSemanticsActionIds, isEmpty);
 
-        // Modifiable 👍 exposes a localized long-press action that opens the picker.
+        // Modifiable 👍 exposes a long-press action that opens the picker.
         await centerOfSemanticsLabel(tester, '👍');
         final thumbNode = find.semantics.byLabel('👍').evaluate().first;
         final thumbData = thumbNode.getSemanticsData();
         expect(thumbData.hasAction(SemanticsAction.longPress), isTrue);
-        final actionIds = thumbData.customSemanticsActionIds;
-        expect(actionIds, isNotNull);
-        final hints = [
-          for (final id in actionIds!)
-            CustomSemanticsAction.getAction(id)?.hint,
-        ];
-        expect(hints, contains('Skin tone'));
 
         tester.semantics.longPress(find.semantics.byLabel('👍'));
         await tester.pumpAndSettle();

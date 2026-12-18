@@ -1600,7 +1600,6 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
           crossFade: _crossFade,
           baseEmojis: widget.baseEmojis,
           unsupportedByPixels: widget.unsupportedByPixels,
-          skinToneLabel: context.l10n.skinTone,
           hasSkinToneVariants: _hasSkinToneVariants,
           onOpenSkinTonePicker: _openSkinTonePicker,
           onTap: (emoji) => _insertEmoji(context, emoji),
@@ -1626,7 +1625,6 @@ class _EmojiRowPainter extends CustomPainter {
     required this.crossFade,
     required this.baseEmojis,
     required this.unsupportedByPixels,
-    required this.skinToneLabel,
     required this.hasSkinToneVariants,
     required this.onOpenSkinTonePicker,
     required this.onTap,
@@ -1653,7 +1651,6 @@ class _EmojiRowPainter extends CustomPainter {
   final Animation<double>? crossFade;
   final List<String>? baseEmojis;
   final Set<String>? unsupportedByPixels;
-  final String skinToneLabel;
   final bool Function(int index) hasSkinToneVariants;
   final void Function(int index) onOpenSkinTonePicker;
   final void Function(String emoji) onTap;
@@ -1752,9 +1749,6 @@ class _EmojiRowPainter extends CustomPainter {
               onLongPress: hasSkinToneVariants(i)
                   ? () => onOpenSkinTonePicker(i)
                   : null,
-              hintOverrides: hasSkinToneVariants(i)
-                  ? SemanticsHintOverrides(onLongPressHint: skinToneLabel)
-                  : null,
             ),
           ),
       ];
@@ -1776,6 +1770,5 @@ class _EmojiRowPainter extends CustomPainter {
       oldDelegate.emojis != emojis ||
       oldDelegate.columns != columns ||
       oldDelegate.baseEmojis != baseEmojis ||
-      oldDelegate.unsupportedByPixels != unsupportedByPixels ||
-      oldDelegate.skinToneLabel != skinToneLabel;
+      oldDelegate.unsupportedByPixels != unsupportedByPixels;
 }
