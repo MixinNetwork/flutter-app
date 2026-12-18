@@ -5,7 +5,6 @@ import 'dart:ui' as ui;
 import 'package:emojis/emoji.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart' hide useTabController;
 import 'package:flutter_svg/svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -1099,42 +1098,14 @@ class _SkinTonePickerOverlay extends StatefulWidget {
   State<_SkinTonePickerOverlay> createState() => _SkinTonePickerOverlayState();
 }
 
-typedef _EscapeInterceptor = bool Function();
+_SkinTonePickerOverlayState? _openSkinTonePicker;
 
-final _escapeInterceptors = <_EscapeInterceptor>[];
-// ignore: deprecated_member_use
-KeyMessageHandler? _installedEscapeKeyHandler;
-
-void _addEscapeInterceptor(_EscapeInterceptor interceptor) {
-  // FocusManager dispatches via keyMessageHandler; HardwareKeyboard.addHandler
-  // runs in parallel and cannot prevent focused composer shortcuts from firing.
-  // ignore: deprecated_member_use
-  final manager = ServicesBinding.instance.keyEventManager;
-  // ignore: deprecated_member_use
-  if (manager.keyMessageHandler != _installedEscapeKeyHandler) {
-    // ignore: deprecated_member_use
-    final previous = manager.keyMessageHandler;
-    // ignore: deprecated_member_use
-    bool handler(KeyMessage message) {
-      if (message.events.any(
-        (e) => e is KeyDownEvent && e.logicalKey == LogicalKeyboardKey.escape,
-      )) {
-        for (final fn in List.of(_escapeInterceptors).reversed) {
-          if (fn()) return true;
-        }
-      }
-      return previous?.call(message) ?? false;
-    }
-
-    _installedEscapeKeyHandler = handler;
-    // ignore: deprecated_member_use
-    manager.keyMessageHandler = handler;
-  }
-  _escapeInterceptors.add(interceptor);
-}
-
-void _removeEscapeInterceptor(_EscapeInterceptor interceptor) {
-  _escapeInterceptors.remove(interceptor);
+/// Closes the emoji skin-tone picker if one is currently open and visible.
+bool dismissEmojiSkinTonePicker() {
+  final picker = _openSkinTonePicker;
+  if (picker == null || !picker._canDismiss) return false;
+  picker._dismiss();
+  return true;
 }
 
 class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
@@ -1148,10 +1119,16 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
   int? _initialTabIndex;
   var _dismissing = false;
 
+  bool get _canDismiss =>
+      mounted &&
+      !_dismissing &&
+      TickerMode.valuesOf(context).enabled &&
+      (ModalRoute.of(context)?.isCurrent ?? true);
+
   @override
   void initState() {
     super.initState();
-    _addEscapeInterceptor(_handleEscape);
+    _openSkinTonePicker = this;
   }
 
   @override
@@ -1178,21 +1155,16 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
     }
   }
 
-  bool _handleEscape() {
-    if (!mounted ||
-        _dismissing ||
-        !TickerMode.valuesOf(context).enabled ||
-        !(ModalRoute.of(context)?.isCurrent ?? true)) {
-      return false;
+  void _clearOpenPicker() {
+    if (_openSkinTonePicker == this) {
+      _openSkinTonePicker = null;
     }
-    _dismiss();
-    return true;
   }
 
   @override
   void dispose() {
     _tabController?.removeListener(_onTabChanged);
-    _removeEscapeInterceptor(_handleEscape);
+    _clearOpenPicker();
     _controller.dispose();
     super.dispose();
   }
@@ -1200,14 +1172,14 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
   void _dismissImmediately() {
     if (_dismissing) return;
     _dismissing = true;
-    _removeEscapeInterceptor(_handleEscape);
+    _clearOpenPicker();
     widget.onDismissed();
   }
 
   void _dismiss() {
     if (_dismissing) return;
     _dismissing = true;
-    _removeEscapeInterceptor(_handleEscape);
+    _clearOpenPicker();
     unawaited(
       _controller.reverse().then((_) {
         if (mounted) widget.onDismissed();

@@ -363,10 +363,11 @@ void main() {
         expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
         expect(find.text('👍🏾'), findsOneWidget);
 
-        // Esc closes picker.
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        // dismissEmojiSkinTonePicker closes picker (called by composer EscapeIntent).
+        expect(dismissEmojiSkinTonePicker(), isTrue);
         await tester.pumpAndSettle();
         expect(find.byKey(emojiSkinTonePickerKey), findsNothing);
+        expect(dismissEmojiSkinTonePicker(), isFalse);
 
         // Right-click again, then tap outside closes picker.
         await tester.tapAt(thumbPos, buttons: kSecondaryMouseButton);
@@ -712,8 +713,10 @@ void main() {
                     CallbackShortcuts(
                       bindings: {
                         const SingleActivator(LogicalKeyboardKey.enter): onSend,
-                        const SingleActivator(LogicalKeyboardKey.escape):
-                            onClearQuote,
+                        const SingleActivator(LogicalKeyboardKey.escape): () {
+                          if (dismissEmojiSkinTonePicker()) return;
+                          onClearQuote();
+                        },
                       },
                       child: TextField(
                         key: const Key('composer_field'),
