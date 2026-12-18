@@ -588,6 +588,44 @@ void main() {
         semantics.dispose();
       },
     );
+
+    testWidgets(
+      'semantics exposes localized skin-tone action only on modifiable emoji',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(buildEmojiPage(controller));
+        await tester.pumpAndSettle();
+
+        // Non-modifiable 😀 has no skin-tone long-press action.
+        final smileyData = find.semantics
+            .byLabel('😀')
+            .evaluate()
+            .first
+            .getSemanticsData();
+        expect(smileyData.hasAction(SemanticsAction.longPress), isFalse);
+        expect(smileyData.customSemanticsActionIds, isEmpty);
+
+        // Modifiable 👍 exposes a localized long-press action that opens the picker.
+        await centerOfSemanticsLabel(tester, '👍');
+        final thumbNode = find.semantics.byLabel('👍').evaluate().first;
+        final thumbData = thumbNode.getSemanticsData();
+        expect(thumbData.hasAction(SemanticsAction.longPress), isTrue);
+        final actionIds = thumbData.customSemanticsActionIds;
+        expect(actionIds, isNotNull);
+        final hints = [
+          for (final id in actionIds!) CustomSemanticsAction.getAction(id)?.hint,
+        ];
+        expect(hints, contains('Skin tone'));
+
+        tester.semantics.longPress(find.semantics.byLabel('👍'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+        semantics.dispose();
+      },
+    );
   });
 
   group('pixel fallback filter (Linux NotoColorEmoji)', () {

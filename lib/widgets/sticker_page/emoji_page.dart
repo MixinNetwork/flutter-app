@@ -1299,6 +1299,18 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
     });
   }
 
+  bool _hasSkinToneVariants(int index) {
+    final baseEmojis = widget.baseEmojis;
+    if (baseEmojis == null || index >= baseEmojis.length) return false;
+    final baseEmoji = baseEmojis[index];
+    if (!_allSkinToneVariants.containsKey(baseEmoji)) return false;
+    return skinToneVariantsFor(
+      baseEmoji,
+      measureLines: widget.measureEmojiLines,
+      unsupportedByPixels: widget.unsupportedByPixels,
+    ).isNotEmpty;
+  }
+
   void _openSkinTonePicker(int index) {
     final baseEmojis = widget.baseEmojis;
     if (baseEmojis == null || index >= baseEmojis.length) return;
@@ -1411,6 +1423,11 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
           crossFadeIndex: _crossFadeIndex,
           crossFadeFrom: _crossFadeFrom,
           crossFade: _crossFade,
+          baseEmojis: widget.baseEmojis,
+          unsupportedByPixels: widget.unsupportedByPixels,
+          skinToneLabel: context.l10n.skinTone,
+          hasSkinToneVariants: _hasSkinToneVariants,
+          onOpenSkinTonePicker: _openSkinTonePicker,
           onTap: (emoji) =>
               (widget.onEmojiSelected ?? (e) => _insertEmoji(context, e))(
                 emoji,
@@ -1435,6 +1452,11 @@ class _EmojiRowPainter extends CustomPainter {
     required this.crossFadeIndex,
     required this.crossFadeFrom,
     required this.crossFade,
+    required this.baseEmojis,
+    required this.unsupportedByPixels,
+    required this.skinToneLabel,
+    required this.hasSkinToneVariants,
+    required this.onOpenSkinTonePicker,
     required this.onTap,
   }) : super(
          repaint: Listenable.merge([
@@ -1457,6 +1479,11 @@ class _EmojiRowPainter extends CustomPainter {
   final int? crossFadeIndex;
   final String? crossFadeFrom;
   final Animation<double>? crossFade;
+  final List<String>? baseEmojis;
+  final Set<String>? unsupportedByPixels;
+  final String skinToneLabel;
+  final bool Function(int index) hasSkinToneVariants;
+  final void Function(int index) onOpenSkinTonePicker;
   final void Function(String emoji) onTap;
 
   Rect _cell(Size size, int index) {
@@ -1550,6 +1577,12 @@ class _EmojiRowPainter extends CustomPainter {
               button: true,
               textDirection: TextDirection.ltr,
               onTap: () => onTap(emojis[i]),
+              onLongPress: hasSkinToneVariants(i)
+                  ? () => onOpenSkinTonePicker(i)
+                  : null,
+              hintOverrides: hasSkinToneVariants(i)
+                  ? SemanticsHintOverrides(onLongPressHint: skinToneLabel)
+                  : null,
             ),
           ),
       ];
@@ -1568,5 +1601,9 @@ class _EmojiRowPainter extends CustomPainter {
 
   @override
   bool shouldRebuildSemantics(_EmojiRowPainter oldDelegate) =>
-      oldDelegate.emojis != emojis || oldDelegate.columns != columns;
+      oldDelegate.emojis != emojis ||
+      oldDelegate.columns != columns ||
+      oldDelegate.baseEmojis != baseEmojis ||
+      oldDelegate.unsupportedByPixels != unsupportedByPixels ||
+      oldDelegate.skinToneLabel != skinToneLabel;
 }
