@@ -580,6 +580,7 @@ class _EmojiPageBody extends HookConsumerWidget {
     final skinTones = useState<Map<String, String>>(
       Map.of(AccountKeyValue.instance.emojiSkinTones),
     );
+    final recentVersion = useState(0);
 
     // Snapshot the cached pixel check result once when the panel opens so the
     // grid never reflows while the user is looking at it.
@@ -611,7 +612,7 @@ class _EmojiPageBody extends HookConsumerWidget {
         measureLines: measureEmojiLines,
         unsupportedByPixels: unsupportedByPixels,
       ),
-      [measureEmojiLines, unsupportedByPixels],
+      [measureEmojiLines, unsupportedByPixels, recentVersion.value],
     );
 
     final groupedEmojis = useMemoized(
@@ -661,7 +662,7 @@ class _EmojiPageBody extends HookConsumerWidget {
         }
       }
       return 0;
-    }, [offset]);
+    }, [offset, groupOffset]);
 
     final emojiOffsetController = useStreamController<double>();
     final emojiOffsetStream = useMemoized(() => emojiOffsetController.stream);
@@ -694,12 +695,17 @@ class _EmojiPageBody extends HookConsumerWidget {
                 measureEmojiLines: measureEmojiLines,
                 unsupportedByPixels: unsupportedByPixels,
                 onOpenSkinTonePicker: (request) => activePicker.value = request,
+                onEmojiSelected: (emoji) {
+                  _insertEmoji(context, emoji);
+                  recentVersion.value++;
+                },
                 onSkinToneSelected: (baseEmoji, variant) {
                   AccountKeyValue.instance.setEmojiSkinTone(baseEmoji, variant);
                   skinTones.value = Map.of(
                     AccountKeyValue.instance.emojiSkinTones,
                   );
                   _insertEmoji(context, variant);
+                  recentVersion.value++;
                 },
               ),
             ),
@@ -816,6 +822,7 @@ class _AllEmojisPage extends HookConsumerWidget {
     required this.groupedBaseEmojis,
     required this.panelKey,
     required this.onOpenSkinTonePicker,
+    required this.onEmojiSelected,
     required this.onSkinToneSelected,
     this.measureEmojiLines,
     this.unsupportedByPixels,
@@ -830,6 +837,7 @@ class _AllEmojisPage extends HookConsumerWidget {
   final EmojiLineMeasurer? measureEmojiLines;
   final Set<String>? unsupportedByPixels;
   final void Function(_SkinTonePickerRequest request) onOpenSkinTonePicker;
+  final void Function(String emoji) onEmojiSelected;
   final void Function(String baseEmoji, String variant) onSkinToneSelected;
 
   @override
@@ -894,6 +902,7 @@ class _AllEmojisPage extends HookConsumerWidget {
                       measureEmojiLines: measureEmojiLines,
                       unsupportedByPixels: unsupportedByPixels,
                       onOpenSkinTonePicker: onOpenSkinTonePicker,
+                      onEmojiSelected: onEmojiSelected,
                       onSkinToneSelected: onSkinToneSelected,
                     ),
                     childCount: (groupedEmojis[i].length / emojiLineStride)
@@ -1209,6 +1218,7 @@ class _EmojiRow extends StatefulWidget {
     this.measureEmojiLines,
     this.unsupportedByPixels,
     this.onOpenSkinTonePicker,
+    this.onEmojiSelected,
     this.onSkinToneSelected,
   });
 
@@ -1219,6 +1229,7 @@ class _EmojiRow extends StatefulWidget {
   final EmojiLineMeasurer? measureEmojiLines;
   final Set<String>? unsupportedByPixels;
   final void Function(_SkinTonePickerRequest request)? onOpenSkinTonePicker;
+  final void Function(String emoji)? onEmojiSelected;
   final void Function(String baseEmoji, String variant)? onSkinToneSelected;
 
   @override
@@ -1368,7 +1379,11 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
       behavior: HitTestBehavior.opaque,
       onTapUp: (details) {
         final index = _cellAt(details.localPosition);
-        if (index != null) _insertEmoji(context, widget.emojis[index]);
+        if (index != null) {
+          (widget.onEmojiSelected ?? (e) => _insertEmoji(context, e))(
+            widget.emojis[index],
+          );
+        }
       },
       onSecondaryTapUp: (details) {
         final index = _cellAt(details.localPosition);
@@ -1396,7 +1411,10 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
           crossFadeIndex: _crossFadeIndex,
           crossFadeFrom: _crossFadeFrom,
           crossFade: _crossFade,
-          onTap: (emoji) => _insertEmoji(context, emoji),
+          onTap: (emoji) =>
+              (widget.onEmojiSelected ?? (e) => _insertEmoji(context, e))(
+                emoji,
+              ),
         ),
       ),
     ),

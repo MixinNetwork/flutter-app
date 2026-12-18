@@ -546,6 +546,48 @@ void main() {
         semantics.dispose();
       },
     );
+
+    testWidgets(
+      'using an emoji refreshes Recents row and recomputes group offsets',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(buildEmojiPage(controller));
+        await tester.pumpAndSettle();
+
+        expect(find.semantics.byLabel('😀'), findsOneWidget);
+
+        // Tap 😀 to insert and add it to Recents.
+        final smileyPos = await centerOfSemanticsLabel(tester, '😀');
+        await tester.tapAt(smileyPos);
+        await tester.pumpAndSettle();
+
+        // Recents row now shows 😀 in addition to the Smileys cell.
+        expect(find.semantics.byLabel('😀'), findsNWidgets(2));
+
+        // Jump to Animals & Nature and verify groupOffset accounted for the new Recents row.
+        final scrollTop = tester.getTopLeft(find.byType(CustomScrollView)).dy;
+        final tabs = find.descendant(
+          of: find.byType(TabBar),
+          matching: find.byType(SvgPicture),
+        );
+        await tester.tap(tabs.at(2));
+        await tester.pumpAndSettle();
+
+        final l10n = Localization.of(
+          tester.element(find.byType(CustomScrollView)),
+        );
+        final titleBox = find.ancestor(
+          of: find.text(l10n.animalsAndNature),
+          matching: find.byType(SizedBox),
+        );
+        final titleTop = tester.getTopLeft(titleBox.first).dy;
+        expect(titleTop, closeTo(scrollTop, 1.0));
+        semantics.dispose();
+      },
+    );
   });
 
   group('pixel fallback filter (Linux NotoColorEmoji)', () {
