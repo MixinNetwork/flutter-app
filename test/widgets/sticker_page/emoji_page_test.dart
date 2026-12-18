@@ -549,43 +549,49 @@ void main() {
     );
 
     testWidgets(
-      'using an emoji refreshes Recents row and recomputes group offsets',
+      'Recents stays frozen while panel is open and updates on next open',
       (tester) async {
         final semantics = tester.ensureSemantics();
         final controller = TextEditingController();
         addTearDown(controller.dispose);
 
+        // Sequence 1: empty Recents; two clicks 100 ms apart on 👍 insert 👍👍.
         await tester.pumpWidget(buildEmojiPage(controller));
         await tester.pumpAndSettle();
 
-        expect(find.semantics.byLabel('😀'), findsOneWidget);
+        final thumbPos = await centerOfSemanticsLabel(tester, '👍');
+        await tester.tapAt(thumbPos);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.tapAt(thumbPos);
+        await tester.pumpAndSettle();
+        expect(controller.text, '👍👍');
 
-        // Tap 😀 to insert and add it to Recents.
-        final smileyPos = await centerOfSemanticsLabel(tester, '😀');
-        await tester.tapAt(smileyPos);
+        // Closing and reopening shows 👍 in Recents.
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+        await tester.pumpWidget(buildEmojiPage(controller));
+        await tester.pumpAndSettle();
+        expect(find.semantics.byLabel('👍'), findsOneWidget);
+
+        // Sequence 2: Recents = [😂, 👍]; clicking 👍 twice in Recents inserts 👍👍.
+        controller.clear();
+        AccountKeyValue.instance.recentUsedEmoji
+          ..clear()
+          ..addAll(['😂', '👍']);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+        await tester.pumpWidget(buildEmojiPage(controller));
         await tester.pumpAndSettle();
 
-        // Recents row now shows 😀 in addition to the Smileys cell.
-        expect(find.semantics.byLabel('😀'), findsNWidgets(2));
-
-        // Jump to Animals & Nature and verify groupOffset accounted for the new Recents row.
-        final scrollTop = tester.getTopLeft(find.byType(CustomScrollView)).dy;
-        final tabs = find.descendant(
-          of: find.byType(TabBar),
-          matching: find.byType(SvgPicture),
+        final recentThumbPos = semanticsGlobalCenter(
+          tester,
+          find.semantics.byLabel('👍').evaluate().first,
         );
-        await tester.tap(tabs.at(2));
+        await tester.tapAt(recentThumbPos);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.tapAt(recentThumbPos);
         await tester.pumpAndSettle();
-
-        final l10n = Localization.of(
-          tester.element(find.byType(CustomScrollView)),
-        );
-        final titleBox = find.ancestor(
-          of: find.text(l10n.animalsAndNature),
-          matching: find.byType(SizedBox),
-        );
-        final titleTop = tester.getTopLeft(titleBox.first).dy;
-        expect(titleTop, closeTo(scrollTop, 1.0));
+        expect(controller.text, '👍👍');
         semantics.dispose();
       },
     );
@@ -625,6 +631,109 @@ void main() {
         tester.semantics.longPress(find.semantics.byLabel('👍'));
         await tester.pumpAndSettle();
         expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+        semantics.dispose();
+      },
+    );
+
+    testWidgets(
+      'picker opened via semantics takes focus from composer so Esc closes picker and restores focus',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final controller = TextEditingController();
+        final composerFocus = FocusNode();
+        addTearDown(() {
+          controller.dispose();
+          composerFocus.dispose();
+        });
+        var composerEscCalled = false;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              localizationsDelegates: const [
+                Localization.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+              ],
+              home: BrightnessData(
+                value: 0,
+                brightnessThemeData: lightBrightnessThemeData,
+                child: provider.ChangeNotifierProvider.value(
+                  value: controller,
+                  child: Material(
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          width: 400,
+                          height: 400,
+                          child: EmojiPage(measureEmojiLines: macosLikeMetrics),
+                        ),
+                        CallbackShortcuts(
+                          bindings: {
+                            const SingleActivator(
+                              LogicalKeyboardKey.escape,
+                            ): () =>
+                                composerEscCalled = true,
+                          },
+                          child: TextField(
+                            controller: controller,
+                            focusNode: composerFocus,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        composerFocus.requestFocus();
+        await tester.pump();
+        expect(composerFocus.hasFocus, isTrue);
+
+        await centerOfSemanticsLabel(tester, '👍');
+        tester.semantics.longPress(find.semantics.byLabel('👍'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+
+        expect(composerEscCalled, isFalse);
+        expect(find.byKey(emojiSkinTonePickerKey), findsNothing);
+        expect(composerFocus.hasFocus, isTrue);
+        semantics.dispose();
+      },
+    );
+
+    testWidgets(
+      'grid semantics are blocked while skin-tone picker is open and restored on close',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final controller = TextEditingController();
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(buildEmojiPage(controller));
+        await tester.pumpAndSettle();
+
+        final thumbPos = await centerOfSemanticsLabel(tester, '👍');
+        expect(find.semantics.byLabel('👎'), findsOneWidget);
+
+        await tester.tapAt(thumbPos, buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+
+        // Background grid cell 👎 is excluded from semantics while picker is open.
+        expect(find.semantics.byLabel('👎'), findsNothing);
+
+        // After closing the picker, grid semantics are restored.
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsNothing);
+        expect(find.semantics.byLabel('👎'), findsOneWidget);
         semantics.dispose();
       },
     );
