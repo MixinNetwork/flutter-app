@@ -53,6 +53,7 @@ enum MixinSchemeHost {
   markets,
   membership,
   trade,
+  info,
 }
 
 const int hour1 = 1000 * 60 * 60;

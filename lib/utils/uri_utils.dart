@@ -7,6 +7,7 @@ import '../crypto/uuid/uuid.dart';
 import '../db/mixin_database.dart' hide User;
 import '../enum/encrypt_category.dart';
 import '../ui/home/conversation/conversation_focus.dart';
+import '../widgets/app_info_dialog.dart';
 import '../widgets/conversation/conversation_dialog.dart';
 import '../widgets/dialog.dart';
 import '../widgets/message/item/action_card/action_card_data.dart';
@@ -68,6 +69,11 @@ Future<bool> openUri(
   if (uri.scheme.isEmpty) return false;
 
   if (uri.isMixin) {
+    if (uri.isInfo) {
+      await showAppInfoDialog(context);
+      return true;
+    }
+
     final userId = uri.userId;
     if (userId != null && userId.trim().isNotEmpty) {
       await showUserDialog(context, userId);
@@ -347,6 +353,8 @@ Future<bool> _selectConversation(
 }
 
 extension MixinUriExt on Uri {
+  bool get isInfo => _isTypeScheme(MixinSchemeHost.info);
+
   bool get isSendToUser => !userOfSend.isNullOrBlank();
 
   bool get isHttpsSendUrl => _isTypeHost(MixinSchemeHost.send);
@@ -354,7 +362,9 @@ extension MixinUriExt on Uri {
   bool get isMixinActionUrl =>
       isMixin &&
       pathSegments.isNotEmpty &&
-      MixinSchemeHost.values.any((e) => e.name == pathSegments.first);
+      MixinSchemeHost.values.any(
+        (e) => e != MixinSchemeHost.info && e.name == pathSegments.first,
+      );
 }
 
 extension _MixinUriExtension on Uri {
