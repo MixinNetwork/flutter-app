@@ -50,8 +50,14 @@ const _maxSingleEmojiWidthFactor = 1.25;
 const _pickerEnterDuration = Duration(milliseconds: 180);
 const _pickerExitDuration = Duration(milliseconds: 120);
 const _pickerEnterCurve = Curves.easeOutCubic;
-const _pickerExitContentInterval = Interval(0.55, 1, curve: Curves.easeIn);
-const _pickerExitSurfaceInterval = Interval(0, 0.85, curve: Curves.easeInCubic);
+const _pickerEnterSurfaceOpacityInterval = Interval(
+  0,
+  0.30,
+  curve: Curves.easeOut,
+);
+const _pickerEnterContentInterval = Interval(0.35, 1, curve: Curves.easeOut);
+const _pickerExitContentInterval = Interval(0.65, 1, curve: Curves.easeOut);
+const _pickerExitSurfaceInterval = Interval(0, 0.65, curve: Curves.easeIn);
 const _pickerStartScale = 0.85;
 const _pickerSlideOffset = 6.0;
 
@@ -914,8 +920,12 @@ class _EmojiRowState extends State<_EmojiRow> with TickerProviderStateMixin {
             dy = ui.lerpDouble(slideStart, 0, surfaceT)!;
           } else {
             final t = _pickerEnterCurve.transform(animation.value);
-            surfaceOpacity = t;
-            contentOpacity = 1;
+            surfaceOpacity = _pickerEnterSurfaceOpacityInterval.transform(
+              animation.value,
+            );
+            contentOpacity = _pickerEnterContentInterval.transform(
+              animation.value,
+            );
             scale = ui.lerpDouble(_pickerStartScale, 1, t)!;
             dy = ui.lerpDouble(slideStart, 0, t)!;
           }
@@ -1150,10 +1160,7 @@ class _EmojiRowPainter extends CustomPainter {
     for (var i = 0; i < emojis.length; i++) {
       final cell = _cell(size, i);
       final isCrossFading =
-          i == crossFadeIndex &&
-          crossFadeFrom != null &&
-          crossFade != null &&
-          crossFade!.isAnimating;
+          i == crossFadeIndex && crossFadeFrom != null && crossFade != null;
       if (isCrossFading) {
         final t = crossFade!.value;
         final oldImage = _EmojiImages.instance[crossFadeFrom!];
