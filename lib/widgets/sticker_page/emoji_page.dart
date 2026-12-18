@@ -579,10 +579,12 @@ class EmojiPage extends StatelessWidget {
   final EmojiLineMeasurer? measureEmojiLines;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => _EmojiPageBody(
-      layoutWidth: constraints.maxWidth,
-      measureEmojiLines: measureEmojiLines,
+  Widget build(BuildContext context) => TextFieldTapRegion(
+    child: LayoutBuilder(
+      builder: (context, constraints) => _EmojiPageBody(
+        layoutWidth: constraints.maxWidth,
+        measureEmojiLines: measureEmojiLines,
+      ),
     ),
   );
 }
@@ -1104,8 +1106,9 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
     duration: _pickerEnterDuration,
     reverseDuration: _pickerExitDuration,
   )..forward();
-  final _focusNode = FocusNode(debugLabel: 'emoji_skin_tone_picker');
+  final _focusScopeNode = FocusScopeNode(debugLabel: 'emoji_skin_tone_picker');
   FocusNode? _previousFocus;
+  var _focusAcquired = false;
   var _dismissing = false;
 
   @override
@@ -1114,7 +1117,10 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
     _previousFocus = FocusManager.instance.primaryFocus;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_dismissing) {
-        _focusNode.requestFocus();
+        _focusScopeNode
+          ..requestFocus()
+          ..nextFocus();
+        _focusAcquired = true;
       }
     });
   }
@@ -1130,7 +1136,7 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
   @override
   void dispose() {
     _restoreFocus();
-    _focusNode.dispose();
+    _focusScopeNode.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -1196,155 +1202,200 @@ class _SkinTonePickerOverlayState extends State<_SkinTonePickerOverlay>
 
     return Positioned.fill(
       child: BlockSemantics(
-        child: Focus(
-          focusNode: _focusNode,
+        child: FocusScope(
+          node: _focusScopeNode,
           autofocus: true,
-          onKeyEvent: (_, event) {
-            if (event is KeyDownEvent &&
-                event.logicalKey == LogicalKeyboardKey.escape) {
+          onFocusChange: (hasFocus) {
+            if (hasFocus) {
+              _focusAcquired = true;
+            } else if (_focusAcquired && !_dismissing) {
               _dismiss();
-              return KeyEventResult.handled;
+            }
+          },
+          onKeyEvent: (_, event) {
+            if (event is KeyDownEvent) {
+              if (event.logicalKey == LogicalKeyboardKey.escape) {
+                _dismiss();
+                return KeyEventResult.handled;
+              }
+              if (event.logicalKey == LogicalKeyboardKey.tab) {
+                if (HardwareKeyboard.instance.isShiftPressed) {
+                  _focusScopeNode.previousFocus();
+                } else {
+                  _focusScopeNode.nextFocus();
+                }
+                return KeyEventResult.handled;
+              }
             }
             return KeyEventResult.ignored;
           },
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Semantics(
-                  label: barrierLabel,
-                  button: true,
-                  onTap: _dismiss,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
+          child: FocusTraversalGroup(
+            policy: ReadingOrderTraversalPolicy(),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Semantics(
+                    label: barrierLabel,
+                    button: true,
                     onTap: _dismiss,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _dismiss,
+                    ),
                   ),
                 ),
-              ),
-              Positioned(
-                left: left,
-                top: top,
-                child: AnimatedBuilder(
-                  animation: _controller,
-                  builder: (context, _) {
-                    final isExiting =
-                        _controller.status == AnimationStatus.reverse ||
-                        _controller.status == AnimationStatus.dismissed;
+                Positioned(
+                  left: left,
+                  top: top,
+                  child: AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, _) {
+                      final isExiting =
+                          _controller.status == AnimationStatus.reverse ||
+                          _controller.status == AnimationStatus.dismissed;
 
-                    final double surfaceOpacity;
-                    final double contentOpacity;
-                    final double scale;
-                    final double dy;
+                      final double surfaceOpacity;
+                      final double contentOpacity;
+                      final double scale;
+                      final double dy;
 
-                    if (reduceMotion) {
-                      surfaceOpacity = _controller.value;
-                      contentOpacity = 1;
-                      scale = 1;
-                      dy = 0;
-                    } else if (isExiting) {
-                      contentOpacity = _pickerExitContentInterval.transform(
-                        _controller.value,
-                      );
-                      final surfaceT = _pickerExitSurfaceInterval.transform(
-                        _controller.value,
-                      );
-                      surfaceOpacity = surfaceT;
-                      scale = ui.lerpDouble(_pickerStartScale, 1, surfaceT)!;
-                      dy = ui.lerpDouble(slideStart, 0, surfaceT)!;
-                    } else {
-                      final t = _pickerEnterCurve.transform(_controller.value);
-                      surfaceOpacity = _pickerEnterSurfaceOpacityInterval
-                          .transform(_controller.value);
-                      contentOpacity = _pickerEnterContentInterval.transform(
-                        _controller.value,
-                      );
-                      scale = ui.lerpDouble(_pickerStartScale, 1, t)!;
-                      dy = ui.lerpDouble(slideStart, 0, t)!;
-                    }
+                      if (reduceMotion) {
+                        surfaceOpacity = _controller.value;
+                        contentOpacity = 1;
+                        scale = 1;
+                        dy = 0;
+                      } else if (isExiting) {
+                        contentOpacity = _pickerExitContentInterval.transform(
+                          _controller.value,
+                        );
+                        final surfaceT = _pickerExitSurfaceInterval.transform(
+                          _controller.value,
+                        );
+                        surfaceOpacity = surfaceT;
+                        scale = ui.lerpDouble(_pickerStartScale, 1, surfaceT)!;
+                        dy = ui.lerpDouble(slideStart, 0, surfaceT)!;
+                      } else {
+                        final t = _pickerEnterCurve.transform(
+                          _controller.value,
+                        );
+                        surfaceOpacity = _pickerEnterSurfaceOpacityInterval
+                            .transform(_controller.value);
+                        contentOpacity = _pickerEnterContentInterval.transform(
+                          _controller.value,
+                        );
+                        scale = ui.lerpDouble(_pickerStartScale, 1, t)!;
+                        dy = ui.lerpDouble(slideStart, 0, t)!;
+                      }
 
-                    Widget popup = DecoratedBox(
-                      key: emojiSkinTonePickerKey,
-                      decoration: BoxDecoration(
-                        borderRadius: const BorderRadius.all(
-                          Radius.circular(11),
+                      Widget popup = DecoratedBox(
+                        key: emojiSkinTonePickerKey,
+                        decoration: BoxDecoration(
+                          borderRadius: const BorderRadius.all(
+                            Radius.circular(11),
+                          ),
+                          border: Border.all(color: borderColor),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color.fromRGBO(0, 0, 0, 0.15),
+                              offset: Offset(
+                                0,
+                                ui.lerpDouble(0, 2, brightnessData)!,
+                              ),
+                              blurRadius: ui.lerpDouble(
+                                16,
+                                40,
+                                brightnessData,
+                              )!,
+                            ),
+                            BoxShadow(
+                              color: const Color.fromRGBO(0, 0, 0, 0.07),
+                              offset: Offset(
+                                0,
+                                ui.lerpDouble(4, 0, brightnessData)!,
+                              ),
+                              blurRadius: ui.lerpDouble(6, 12, brightnessData)!,
+                            ),
+                          ],
+                          color: popupColor,
                         ),
-                        border: Border.all(color: borderColor),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color.fromRGBO(0, 0, 0, 0.15),
-                            offset: Offset(
-                              0,
-                              ui.lerpDouble(0, 2, brightnessData)!,
-                            ),
-                            blurRadius: ui.lerpDouble(16, 40, brightnessData)!,
-                          ),
-                          BoxShadow(
-                            color: const Color.fromRGBO(0, 0, 0, 0.07),
-                            offset: Offset(
-                              0,
-                              ui.lerpDouble(4, 0, brightnessData)!,
-                            ),
-                            blurRadius: ui.lerpDouble(6, 12, brightnessData)!,
-                          ),
-                        ],
-                        color: popupColor,
-                      ),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: Padding(
-                          padding: const EdgeInsets.all(padding),
-                          child: Opacity(
-                            opacity: contentOpacity,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                for (final variant in variants)
-                                  InteractiveDecoratedBox(
-                                    onTap: () {
-                                      if (_dismissing) return;
-                                      widget.request.onVariantPicked(variant);
-                                      _dismiss();
-                                    },
-                                    hoveringDecoration: BoxDecoration(
-                                      color: hoverColor,
-                                      borderRadius: const BorderRadius.all(
-                                        Radius.circular(8),
-                                      ),
-                                    ),
-                                    child: SizedBox(
-                                      width: itemSize,
-                                      height: itemSize,
-                                      child: Center(
-                                        child: Text(
-                                          variant,
-                                          style: _emojiStyle,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: Padding(
+                            padding: const EdgeInsets.all(padding),
+                            child: Opacity(
+                              opacity: contentOpacity,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (final variant in variants)
+                                    Focus(
+                                      onKeyEvent: (_, event) {
+                                        if (event is KeyDownEvent &&
+                                            (event.logicalKey ==
+                                                    LogicalKeyboardKey.enter ||
+                                                event.logicalKey ==
+                                                    LogicalKeyboardKey.space)) {
+                                          if (!_dismissing) {
+                                            widget.request.onVariantPicked(
+                                              variant,
+                                            );
+                                            _dismiss();
+                                          }
+                                          return KeyEventResult.handled;
+                                        }
+                                        return KeyEventResult.ignored;
+                                      },
+                                      child: InteractiveDecoratedBox(
+                                        onTap: () {
+                                          if (_dismissing) return;
+                                          widget.request.onVariantPicked(
+                                            variant,
+                                          );
+                                          _dismiss();
+                                        },
+                                        hoveringDecoration: BoxDecoration(
+                                          color: hoverColor,
+                                          borderRadius: const BorderRadius.all(
+                                            Radius.circular(8),
+                                          ),
+                                        ),
+                                        child: SizedBox(
+                                          width: itemSize,
+                                          height: itemSize,
+                                          child: Center(
+                                            child: Text(
+                                              variant,
+                                              style: _emojiStyle,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    );
-
-                    if (!reduceMotion) {
-                      popup = Transform.translate(
-                        offset: Offset(0, dy),
-                        child: Transform.scale(
-                          scale: scale,
-                          alignment: Alignment.topLeft,
-                          origin: localOrigin,
-                          child: popup,
-                        ),
                       );
-                    }
 
-                    return Opacity(opacity: surfaceOpacity, child: popup);
-                  },
+                      if (!reduceMotion) {
+                        popup = Transform.translate(
+                          offset: Offset(0, dy),
+                          child: Transform.scale(
+                            scale: scale,
+                            alignment: Alignment.topLeft,
+                            origin: localOrigin,
+                            child: popup,
+                          ),
+                        );
+                      }
+
+                      return Opacity(opacity: surfaceOpacity, child: popup);
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

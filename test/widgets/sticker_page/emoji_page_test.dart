@@ -546,6 +546,7 @@ void main() {
         await mouse.removePointer();
         semantics.dispose();
       },
+      variant: const TargetPlatformVariant({TargetPlatform.macOS}),
     );
 
     testWidgets(
@@ -736,6 +737,229 @@ void main() {
         expect(find.semantics.byLabel('👎'), findsOneWidget);
         semantics.dispose();
       },
+    );
+
+    testWidgets(
+      'right-click inside HoverOverlay keeps composer focus so Enter sends after picking tone',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final controller = TextEditingController();
+        final composerFocus = FocusNode();
+        addTearDown(() {
+          controller.dispose();
+          composerFocus.dispose();
+        });
+        var enterSentCount = 0;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              localizationsDelegates: const [
+                Localization.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+              ],
+              home: Portal(
+                child: BrightnessData(
+                  value: 0,
+                  brightnessThemeData: lightBrightnessThemeData,
+                  child: provider.ChangeNotifierProvider.value(
+                    value: controller,
+                    child: Material(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          HoverOverlay(
+                            duration: const Duration(milliseconds: 200),
+                            closeDuration: const Duration(milliseconds: 200),
+                            closeWaitDuration: const Duration(
+                              milliseconds: 300,
+                            ),
+                            portal: SizedBox(
+                              width: 400,
+                              height: 400,
+                              child: EmojiPage(
+                                measureEmojiLines: macosLikeMetrics,
+                              ),
+                            ),
+                            child: const SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: Text('trigger'),
+                            ),
+                          ),
+                          const Spacer(),
+                          CallbackShortcuts(
+                            bindings: {
+                              const SingleActivator(
+                                LogicalKeyboardKey.enter,
+                              ): () =>
+                                  enterSentCount++,
+                            },
+                            child: TextField(
+                              controller: controller,
+                              focusNode: composerFocus,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        composerFocus.requestFocus();
+        await tester.pump();
+        expect(composerFocus.hasFocus, isTrue);
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: const Offset(20, 20));
+        await tester.pumpAndSettle();
+        await mouse.moveTo(const Offset(200, 200));
+        await tester.pumpAndSettle();
+
+        final thumbPos = await centerOfSemanticsLabel(tester, '👍');
+        await mouse.moveTo(thumbPos);
+        await tester.pump();
+        await tester.tapAt(thumbPos, buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+
+        await tester.tap(find.text('👍🏿'));
+        await tester.pumpAndSettle();
+
+        expect(controller.text, '👍🏿');
+        expect(composerFocus.hasFocus, isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(enterSentCount, 1);
+
+        await mouse.removePointer();
+        semantics.dispose();
+      },
+      variant: const TargetPlatformVariant({TargetPlatform.macOS}),
+    );
+
+    testWidgets(
+      'Tab stays trapped inside open picker and Escape always closes it without firing background shortcuts',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final controller = TextEditingController();
+        final composerFocus = FocusNode();
+        addTearDown(() {
+          controller.dispose();
+          composerFocus.dispose();
+        });
+        var backgroundEscCount = 0;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              localizationsDelegates: const [
+                Localization.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+              ],
+              home: Portal(
+                child: BrightnessData(
+                  value: 0,
+                  brightnessThemeData: lightBrightnessThemeData,
+                  child: provider.ChangeNotifierProvider.value(
+                    value: controller,
+                    child: Material(
+                      child: CallbackShortcuts(
+                        bindings: {
+                          const SingleActivator(
+                            LogicalKeyboardKey.escape,
+                          ): () =>
+                              backgroundEscCount++,
+                        },
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            HoverOverlay(
+                              duration: const Duration(milliseconds: 200),
+                              closeDuration: const Duration(milliseconds: 200),
+                              closeWaitDuration: const Duration(
+                                milliseconds: 300,
+                              ),
+                              portal: SizedBox(
+                                width: 400,
+                                height: 400,
+                                child: EmojiPage(
+                                  measureEmojiLines: macosLikeMetrics,
+                                ),
+                              ),
+                              child: const SizedBox(
+                                width: 40,
+                                height: 40,
+                                child: Text('trigger'),
+                              ),
+                            ),
+                            const Spacer(),
+                            TextField(
+                              controller: controller,
+                              focusNode: composerFocus,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        composerFocus.requestFocus();
+        await tester.pump();
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: const Offset(20, 20));
+        await tester.pumpAndSettle();
+        await mouse.moveTo(const Offset(200, 200));
+        await tester.pumpAndSettle();
+
+        final thumbPos = await centerOfSemanticsLabel(tester, '👍');
+        await mouse.moveTo(thumbPos);
+        await tester.pump();
+        await tester.tapAt(thumbPos, buttons: kSecondaryMouseButton);
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsOneWidget);
+
+        // Press Tab many times: focus must stay inside the picker and never reach composer.
+        for (var i = 0; i < 12; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(composerFocus.hasFocus, isFalse);
+          final primaryCtx = FocusManager.instance.primaryFocus?.context;
+          expect(primaryCtx, isNotNull);
+          expect(
+            find.descendant(
+              of: find.byKey(emojiSkinTonePickerKey),
+              matching: find.byElementPredicate((e) => e == primaryCtx),
+            ),
+            findsOneWidget,
+          );
+        }
+
+        // Escape still closes the picker and never reaches background shortcuts.
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byKey(emojiSkinTonePickerKey), findsNothing);
+        expect(backgroundEscCount, 0);
+
+        await mouse.removePointer();
+        semantics.dispose();
+      },
+      variant: const TargetPlatformVariant({TargetPlatform.macOS}),
     );
   });
 
