@@ -4172,6 +4172,36 @@ class Localization {
   String get zoom {
     return Intl.message('Zoom', name: 'zoom', desc: '', args: []);
   }
+
+  /// `Reclaim Database Space`
+  String get reclaimDatabaseSpace {
+    return Intl.message(
+      'Reclaim Database Space',
+      name: 'reclaimDatabaseSpace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Insufficient disk space to optimize database`
+  String get reclaimDatabaseSpaceInsufficient {
+    return Intl.message(
+      'Insufficient disk space to optimize database',
+      name: 'reclaimDatabaseSpaceInsufficient',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Database is busy, please try again later`
+  String get reclaimDatabaseSpaceBusy {
+    return Intl.message(
+      'Database is busy, please try again later',
+      name: 'reclaimDatabaseSpaceBusy',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<Localization> {

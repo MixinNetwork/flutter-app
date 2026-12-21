@@ -787,6 +787,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "receiver": MessageLookupByLibrary.simpleMessage("Receiver"),
     "recentChats": MessageLookupByLibrary.simpleMessage("CHATS"),
+    "reclaimDatabaseSpace": MessageLookupByLibrary.simpleMessage(
+      "Reclaim Database Space",
+    ),
+    "reclaimDatabaseSpaceBusy": MessageLookupByLibrary.simpleMessage(
+      "Database is busy, please try again later",
+    ),
+    "reclaimDatabaseSpaceInsufficient": MessageLookupByLibrary.simpleMessage(
+      "Insufficient disk space to optimize database",
+    ),
     "reedit": MessageLookupByLibrary.simpleMessage("Re-edit"),
     "refresh": MessageLookupByLibrary.simpleMessage("Refresh"),
     "removeBot": MessageLookupByLibrary.simpleMessage("Remove Bot"),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import '../ui/provider/slide_category_provider.dart';
 import '../utils/extension/extension.dart';
@@ -33,6 +34,7 @@ import 'dao/sticker_relationship_dao.dart';
 import 'dao/token_dao.dart';
 import 'dao/transcript_message_dao.dart';
 import 'dao/user_dao.dart';
+import 'database_space_reclaimer.dart';
 import 'fts_database.dart';
 import 'fts_mutation_owner.dart';
 import 'mixin_database.dart';
@@ -136,6 +138,29 @@ class Database {
 
   Future<T> transaction<T>(Future<T> Function() action) =>
       mixinDatabase.transaction<T>(action);
+
+  Future<ReclaimSpaceResult> reclaimSpace({
+    required File dbFile,
+    File? ftsDbFile,
+    Directory? tempDir,
+    FreeBytesProvider freeBytesProvider =
+        DatabaseSpaceReclaimer.defaultFreeBytes,
+    int maxCheckpointRetries = 5,
+    Duration retryDelay = const Duration(milliseconds: 200),
+    void Function(int attempt, int busy)? onCheckpointAttempt,
+    void Function()? onVacuum,
+  }) => DatabaseSpaceReclaimer.reclaim(
+    mixinDatabase: mixinDatabase,
+    ftsDatabase: ftsDatabase,
+    dbFile: dbFile,
+    ftsDbFile: ftsDbFile,
+    tempDir: tempDir,
+    freeBytesProvider: freeBytesProvider,
+    maxCheckpointRetries: maxCheckpointRetries,
+    retryDelay: retryDelay,
+    onCheckpointAttempt: onCheckpointAttempt,
+    onVacuum: onVacuum,
+  );
 
   Future<void> recallMessage(
     String conversationId,

@@ -499,5 +499,8 @@
 "withdrawalHash" : "Withdrawal Hash",
 "you" : "You",
 "youDeletedThisMessage" : "You deleted this message",
-"zoom" : "Zoom"
+"zoom" : "Zoom",
+"reclaimDatabaseSpace" : "Reclaim Database Space",
+"reclaimDatabaseSpaceInsufficient" : "Insufficient disk space to optimize database",
+"reclaimDatabaseSpaceBusy" : "Database is busy, please try again later"
 }
