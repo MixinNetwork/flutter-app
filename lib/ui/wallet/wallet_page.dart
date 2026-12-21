@@ -345,28 +345,48 @@ class _HiddenTokensDialog extends HookConsumerWidget {
             ),
           ),
           Expanded(
-            child: AnimatedSwitcher(
-              duration: kWalletMotion,
-              child: tokens == null
-                  ? const SizedBox.shrink()
-                  : tokens.isEmpty
-                  ? Empty(text: context.l10n.noHiddenAssets)
-                  : SingleChildScrollView(
-                      child: AnimatedRows<WalletTokenItem>(
-                        items: tokens,
-                        idOf: (token) => token.assetId,
-                        rowHeight: _kTokenRowHeight,
-                        itemBuilder: (context, token) => _TokenItem(
-                          token: token,
-                          fiatRate: fiatRate,
-                          onOpened: () => Navigator.pop(context),
-                        ),
-                      ),
-                    ),
+            child: HiddenTokensBody(
+              tokens: tokens,
+              itemBuilder: (context, token) => _TokenItem(
+                token: token,
+                fiatRate: fiatRate,
+                onOpened: () => Navigator.pop(context),
+              ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+@visibleForTesting
+class HiddenTokensBody extends StatelessWidget {
+  const new({required this.tokens, required this.itemBuilder, super.key});
+
+  final List<WalletTokenItem>? tokens;
+  final Widget Function(BuildContext context, WalletTokenItem token)
+  itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = this.tokens;
+    return AnimatedSwitcher(
+      duration: kWalletMotion,
+      child: tokens == null
+          ? const SizedBox.shrink()
+          : tokens.isEmpty
+          ? Empty(text: context.l10n.noHiddenAssets)
+          : SizedBox.expand(
+              child: SingleChildScrollView(
+                child: AnimatedRows<WalletTokenItem>(
+                  items: tokens,
+                  idOf: (token) => token.assetId,
+                  rowHeight: _kTokenRowHeight,
+                  itemBuilder: itemBuilder,
+                ),
+              ),
+            ),
     );
   }
 }
