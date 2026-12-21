@@ -275,36 +275,39 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     int expireIn = 0,
     bool cleanDraft = true,
   }) async {
+    final normalizedMessage = message.quoteMessageId == ''
+        ? message.copyWith(quoteMessageId: const Value(null))
+        : message;
     final futures = <Future>[
-      into(db.messages).insertOnConflictUpdate(message),
+      into(db.messages).insertOnConflictUpdate(normalizedMessage),
       if (expireIn > 0)
         db.expiredMessageDao.insert(
-          messageId: message.messageId,
+          messageId: normalizedMessage.messageId,
           expireIn: expireIn,
         ),
     ];
     final result = (await Future.wait(futures)).first as int;
 
     _scheduleConversationProjection(
-      message,
+      normalizedMessage,
       currentUserId,
       cleanDraft: cleanDraft,
     );
 
     DataBaseEventBus.instance.insertOrReplaceMessages([
       MiniMessageItem(
-        messageId: message.messageId,
-        conversationId: message.conversationId,
+        messageId: normalizedMessage.messageId,
+        conversationId: normalizedMessage.conversationId,
       ),
     ]);
     if (!(silent ?? false)) {
       DataBaseEventBus.instance.notificationMessage(
         MiniNotificationMessage(
-          messageId: message.messageId,
-          conversationId: message.conversationId,
-          senderId: message.userId,
-          type: message.category,
-          createdAt: message.createdAt,
+          messageId: normalizedMessage.messageId,
+          conversationId: normalizedMessage.conversationId,
+          senderId: normalizedMessage.userId,
+          type: normalizedMessage.category,
+          createdAt: normalizedMessage.createdAt,
         ),
       );
     }
@@ -1052,7 +1055,9 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
   }) {
     var predicate =
         db.messages.conversationId.equals(conversationId) &
-        db.messages.quoteMessageId.equals(messageId);
+        db.messages.quoteMessageId.equals(messageId) &
+        db.messages.quoteMessageId.isNotNull() &
+        db.messages.quoteMessageId.equals('').not();
     if (nullQuoteContentOnly) {
       predicate = predicate & db.messages.quoteContent.isNull();
     }
@@ -1073,7 +1078,9 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
                   ..addColumns([db.messages.messageId])
                   ..where(
                     db.messages.conversationId.equals(conversationId) &
-                        db.messages.quoteMessageId.equals(quoteMessageId),
+                        db.messages.quoteMessageId.equals(quoteMessageId) &
+                        db.messages.quoteMessageId.isNotNull() &
+                        db.messages.quoteMessageId.equals('').not(),
                   ))
                 .map((row) => row.read(db.messages.messageId))
                 .get())
@@ -1087,7 +1094,9 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
       (db.update(db.messages)..where(
             (tbl) =>
                 tbl.conversationId.equals(conversationId) &
-                tbl.quoteMessageId.equals(quoteMessageId),
+                tbl.quoteMessageId.equals(quoteMessageId) &
+                tbl.quoteMessageId.isNotNull() &
+                tbl.quoteMessageId.equals('').not(),
           ))
           .write(MessagesCompanion(quoteContent: Value(content))),
     );
@@ -1521,6 +1530,8 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
                     messages.conversationId.equals(conversationId) &
                         messages.category.equals(MessageCategory.messagePin) &
                         messages.quoteMessageId.equals(messageId) &
+                        messages.quoteMessageId.isNotNull() &
+                        messages.quoteMessageId.equals('').not() &
                         messages.content.isNotNull(),
                   ))
                 .map((row) => row.read(messages.messageId))

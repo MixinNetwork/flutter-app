@@ -19506,7 +19506,7 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
   );
   late final Index indexMessagesConversationIdQuoteMessageId = Index(
     'index_messages_conversation_id_quote_message_id',
-    'CREATE INDEX IF NOT EXISTS index_messages_conversation_id_quote_message_id ON messages (conversation_id, quote_message_id)',
+    'CREATE INDEX IF NOT EXISTS index_messages_conversation_id_quote_message_id ON messages (conversation_id, quote_message_id) WHERE quote_message_id IS NOT NULL AND quote_message_id != \'\'',
   );
   late final Index indexTokensKernelAssetId = Index(
     'index_tokens_kernel_asset_id',
