@@ -1771,7 +1771,10 @@ class AccountServer {
     unawaited(_deleteMessageAttachment(message));
   }
 
-  Future<void> deleteMessagesByConversationId(String conversationId) async {
+  Future<void> deleteMessagesByConversationId(
+    String conversationId, {
+    void Function(int deleted, int total)? onProgress,
+  }) async {
     final miniMessageIds = await database.messageDao
         .miniMessageByIds(attachmentUtil.downloadingParentIds.toList())
         .get();
@@ -1783,7 +1786,10 @@ class AccountServer {
           attachmentUtil.removeAttachmentJobsByParentId(message.messageId),
     );
 
-    await database.messageDao.deleteMessagesByConversationId(conversationId);
+    await database.messageDao.deleteMessagesByConversationId(
+      conversationId,
+      onProgress: onProgress,
+    );
     await database.messageMentionDao.clearMessageMentionByConversationId(
       conversationId,
     );

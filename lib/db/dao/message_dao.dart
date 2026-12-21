@@ -377,17 +377,29 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     ]);
   }
 
-  Future<void> deleteMessagesByConversationId(String conversationId) async {
+  Future<void> deleteMessagesByConversationId(
+    String conversationId, {
+    void Function(int deleted, int total)? onProgress,
+    int batchSize = kDbDeleteLimit,
+  }) async {
     await db.pinMessageDao.deleteByConversationId(conversationId);
+    final total =
+        await (db.selectOnly(db.messages)
+              ..addColumns([db.messages.messageId.count()])
+              ..where(db.messages.conversationId.equals(conversationId)))
+            .map((row) => row.read(db.messages.messageId.count()) ?? 0)
+            .getSingle();
+    var deleted = 0;
     while (true) {
       final ids =
           (await (db.selectOnly(db.messages)
                     ..addColumns([db.messages.messageId])
                     ..where(db.messages.conversationId.equals(conversationId))
-                    ..limit(kDbDeleteLimit))
+                    ..limit(batchSize))
                   .map((row) => row.read(db.messages.messageId))
                   .get())
-              .nonNulls;
+              .nonNulls
+              .toList();
 
       d('${ids.length} ids to be deleted');
 
@@ -396,6 +408,8 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
       final deleteStatement = (delete(db.messages)
         ..where((tbl) => tbl.messageId.isIn(ids)));
       await deleteStatement.go();
+      deleted += ids.length;
+      onProgress?.call(deleted, total);
     }
     DataBaseEventBus.instance.updateConversation(conversationId);
   }

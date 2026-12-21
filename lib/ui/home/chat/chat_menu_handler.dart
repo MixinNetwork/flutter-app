@@ -5,6 +5,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../utils/extension/extension.dart';
+import '../../../widgets/clear_chat_dialog.dart';
 import '../../../widgets/conversation/mute_dialog.dart';
 import '../../../widgets/dialog.dart';
 import '../../../widgets/toast.dart';
@@ -52,14 +53,20 @@ class _ConversationHandle extends ConversationMenuHandle {
       description: context.l10n.deleteChatDescription,
     );
     if (ret == null) return;
-    await context.accountServer.deleteMessagesByConversationId(conversationId);
-    await context.database.conversationDao.deleteConversation(conversationId);
-    if (context.providerContainer.read(currentConversationIdProvider) ==
-        conversationId) {
-      context.providerContainer
-          .read(conversationProvider.notifier)
-          .unselected();
-    }
+    final conversationDao = context.database.conversationDao;
+    await clearChatWithProgress(
+      context,
+      conversationId,
+      onDbDeleted: () => conversationDao.deleteConversation(conversationId),
+      onDeleted: () {
+        if (context.providerContainer.read(currentConversationIdProvider) ==
+            conversationId) {
+          context.providerContainer
+              .read(conversationProvider.notifier)
+              .unselected();
+        }
+      },
+    );
   }
 
   @override

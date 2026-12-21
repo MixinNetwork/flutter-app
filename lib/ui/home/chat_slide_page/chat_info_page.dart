@@ -15,6 +15,7 @@ import '../../../utils/logger.dart';
 import '../../../widgets/action_button.dart';
 import '../../../widgets/app_bar.dart';
 import '../../../widgets/cell.dart';
+import '../../../widgets/clear_chat_dialog.dart';
 import '../../../widgets/conversation/mute_dialog.dart';
 import '../../../widgets/dialog.dart';
 import '../../../widgets/menu.dart';
@@ -521,10 +522,12 @@ class ChatInfoPage extends HookConsumerWidget {
                         context.l10n.clearChat,
                       );
                       if (result == null) return;
-                      await accountServer.deleteMessagesByConversationId(
+                      await clearChatWithProgress(
+                        context,
                         conversationId,
+                        onDeleted: () =>
+                            context.read<MessageController>().reload(),
                       );
-                      context.read<MessageController>().reload();
                     },
                   ),
                   if (isGroupConversation)
@@ -560,12 +563,17 @@ class ChatInfoPage extends HookConsumerWidget {
                             context.l10n.deleteGroup,
                           );
                           if (result == null) return;
-                          await accountServer.deleteMessagesByConversationId(
+                          final conversationDao =
+                              context.database.conversationDao;
+                          await clearChatWithProgress(
+                            context,
                             conversationId,
+                            onDbDeleted: () => conversationDao
+                                .deleteConversation(conversationId),
+                            onDeleted: () => ref
+                                .read(conversationProvider.notifier)
+                                .unselected(),
                           );
-                          await context.database.conversationDao
-                              .deleteConversation(conversationId);
-                          ref.read(conversationProvider.notifier).unselected();
                         },
                       ),
                 ],

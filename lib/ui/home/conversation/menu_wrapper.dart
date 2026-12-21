@@ -7,6 +7,7 @@ import '../../../constants/icon_fonts.dart';
 import '../../../db/dao/conversation_dao.dart';
 import '../../../db/extension/conversation.dart';
 import '../../../utils/extension/extension.dart';
+import '../../../widgets/clear_chat_dialog.dart';
 import '../../../widgets/conversation/mute_dialog.dart';
 import '../../../widgets/dialog.dart';
 import '../../../widgets/menu.dart';
@@ -151,16 +152,19 @@ class ConversationMenuWrapper extends HookConsumerWidget {
                     description: context.l10n.deleteChatDescription,
                   );
                   if (ret == null) return;
-                  await context.accountServer.deleteMessagesByConversationId(
+                  final conversationDao = context.database.conversationDao;
+                  await clearChatWithProgress(
+                    context,
                     conversationId,
+                    onDbDeleted: () =>
+                        conversationDao.deleteConversation(conversationId),
+                    onDeleted: () {
+                      if (ref.read(conversationProvider)?.conversationId ==
+                          conversationId) {
+                        ref.read(conversationProvider.notifier).unselected();
+                      }
+                    },
                   );
-                  await context.database.conversationDao.deleteConversation(
-                    conversationId,
-                  );
-                  if (ref.read(conversationProvider)?.conversationId ==
-                      conversationId) {
-                    ref.read(conversationProvider.notifier).unselected();
-                  }
                 },
               ),
               if (removeChatFromCircle &&
