@@ -1,0 +1,138 @@
+import '../utils/logger.dart';
+import 'fts_database.dart';
+import 'mixin_database.dart';
+
+/// Owns all FTS projection writes and deletions.
+///
+/// The main `mixin.db` is authoritative. Callers commit main-database changes
+/// first, then call this owner. If an FTS file write fails, the mutation is
+/// persisted in `mixin.db.fts_pending_mutations` and retried on reconciliation.
+class FtsMutationOwner {
+  new({
+    required this.mixinDatabase,
+    required this.ftsDatabase,
+    Future<void> Function(List<String> messageIds)? deleteExecutor,
+    Future<void> Function(Message message, String? generatedContent)?
+    insertExecutor,
+  }) : _customDelete = deleteExecutor,
+       _customInsert = insertExecutor;
+
+  final MixinDatabase mixinDatabase;
+  final FtsDatabase ftsDatabase;
+
+  final Future<void> Function(List<String> messageIds)? _customDelete;
+  final Future<void> Function(Message message, String? generatedContent)?
+  _customInsert;
+
+  Future<void> insertMessage(
+    Message message, [
+    String? generatedContent,
+  ]) async {
+    try {
+      final executor = _customInsert;
+      if (executor != null) {
+        await executor(message, generatedContent);
+      } else {
+        await ftsDatabase.insertFts(message, generatedContent);
+      }
+      await _removePending([message.messageId]);
+    } catch (error, stackTrace) {
+      e('FtsMutationOwner.insertMessage failed: $error\n$stackTrace');
+      await _enqueueInsert(message.messageId, generatedContent);
+    }
+  }
+
+  Future<void> deleteMessageId(String messageId) =>
+      deleteMessageIds([messageId]);
+
+  Future<void> deleteMessageIds(Iterable<String> messageIds) async {
+    final ids = messageIds.toSet().toList();
+    if (ids.isEmpty) return;
+    try {
+      final executor = _customDelete;
+      if (executor != null) {
+        await executor(ids);
+      } else {
+        await ftsDatabase.deleteByMessageIds(ids);
+      }
+      await _removePending(ids);
+    } catch (error, stackTrace) {
+      e('FtsMutationOwner.deleteMessageIds failed: $error\n$stackTrace');
+      await _enqueueDeletes(ids);
+    }
+  }
+
+  Future<void> reconcilePendingMutations() async {
+    final rows = await mixinDatabase
+        .customSelect(
+          'SELECT message_id, operation, generated_content '
+          'FROM fts_pending_mutations',
+        )
+        .get();
+    if (rows.isEmpty) return;
+
+    final pendingDeletes = <String>[];
+    final pendingInserts = <({String messageId, String? generatedContent})>[];
+    for (final row in rows) {
+      final messageId = row.read<String>('message_id');
+      final operation = row.read<String>('operation');
+      if (operation == 'delete') {
+        pendingDeletes.add(messageId);
+      } else if (operation == 'insert') {
+        pendingInserts.add((
+          messageId: messageId,
+          generatedContent: row.readNullable<String>('generated_content'),
+        ));
+      }
+    }
+
+    if (pendingDeletes.isNotEmpty) {
+      await deleteMessageIds(pendingDeletes);
+    }
+
+    for (final item in pendingInserts) {
+      final message = await mixinDatabase.messageDao.findMessageByMessageId(
+        item.messageId,
+      );
+      if (message == null) {
+        await _removePending([item.messageId]);
+        continue;
+      }
+      await insertMessage(message, item.generatedContent);
+    }
+  }
+
+  Future<void> _enqueueDeletes(List<String> messageIds) async {
+    await mixinDatabase.transaction(() async {
+      for (final messageId in messageIds) {
+        await mixinDatabase.customStatement(
+          'INSERT OR REPLACE INTO fts_pending_mutations '
+          '(message_id, operation, generated_content) '
+          "VALUES (?, 'delete', NULL)",
+          [messageId],
+        );
+      }
+    });
+  }
+
+  Future<void> _enqueueInsert(
+    String messageId,
+    String? generatedContent,
+  ) async {
+    await mixinDatabase.customStatement(
+      'INSERT OR REPLACE INTO fts_pending_mutations '
+      '(message_id, operation, generated_content) '
+      "VALUES (?, 'insert', ?)",
+      [messageId, generatedContent],
+    );
+  }
+
+  Future<void> _removePending(List<String> messageIds) async {
+    if (messageIds.isEmpty) return;
+    final placeholders = List.filled(messageIds.length, '?').join(',');
+    await mixinDatabase.customStatement(
+      'DELETE FROM fts_pending_mutations WHERE message_id IN ($placeholders)',
+      messageIds,
+    );
+  }
+}

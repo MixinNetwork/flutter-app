@@ -44,6 +44,8 @@ mixin _$FloodMessageDaoMixin on DatabaseAccessor<MixinDatabase> {
   InscriptionCollections get inscriptionCollections =>
       attachedDatabase.inscriptionCollections;
   InscriptionItems get inscriptionItems => attachedDatabase.inscriptionItems;
+  FtsPendingMutations get ftsPendingMutations =>
+      attachedDatabase.ftsPendingMutations;
   Selectable<DateTime> _getLastBlazeMessageCreatedAt() {
     return customSelect(
       'SELECT created_at FROM flood_messages ORDER BY created_at DESC LIMIT 1',
@@ -149,4 +151,9 @@ class FloodMessageDaoManager {
       );
   $InscriptionItemsTableManager get inscriptionItems =>
       $InscriptionItemsTableManager(_db.attachedDatabase, _db.inscriptionItems);
+  $FtsPendingMutationsTableManager get ftsPendingMutations =>
+      $FtsPendingMutationsTableManager(
+        _db.attachedDatabase,
+        _db.ftsPendingMutations,
+      );
 }

@@ -44,6 +44,8 @@ mixin _$PinMessageDaoMixin on DatabaseAccessor<MixinDatabase> {
   InscriptionCollections get inscriptionCollections =>
       attachedDatabase.inscriptionCollections;
   InscriptionItems get inscriptionItems => attachedDatabase.inscriptionItems;
+  FtsPendingMutations get ftsPendingMutations =>
+      attachedDatabase.ftsPendingMutations;
   Selectable<PinMessageItemResult> pinMessageItem(
     String messageId,
     String conversationId,
@@ -172,6 +174,11 @@ class PinMessageDaoManager {
       );
   $InscriptionItemsTableManager get inscriptionItems =>
       $InscriptionItemsTableManager(_db.attachedDatabase, _db.inscriptionItems);
+  $FtsPendingMutationsTableManager get ftsPendingMutations =>
+      $FtsPendingMutationsTableManager(
+        _db.attachedDatabase,
+        _db.ftsPendingMutations,
+      );
 }
 
 class PinMessageItemResult {

@@ -44,6 +44,8 @@ mixin _$PropertyDaoMixin on DatabaseAccessor<MixinDatabase> {
   InscriptionCollections get inscriptionCollections =>
       attachedDatabase.inscriptionCollections;
   InscriptionItems get inscriptionItems => attachedDatabase.inscriptionItems;
+  FtsPendingMutations get ftsPendingMutations =>
+      attachedDatabase.ftsPendingMutations;
   PropertyDaoManager get managers => PropertyDaoManager(this);
 }
 
@@ -137,4 +139,9 @@ class PropertyDaoManager {
       );
   $InscriptionItemsTableManager get inscriptionItems =>
       $InscriptionItemsTableManager(_db.attachedDatabase, _db.inscriptionItems);
+  $FtsPendingMutationsTableManager get ftsPendingMutations =>
+      $FtsPendingMutationsTableManager(
+        _db.attachedDatabase,
+        _db.ftsPendingMutations,
+      );
 }

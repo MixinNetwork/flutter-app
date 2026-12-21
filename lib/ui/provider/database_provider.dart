@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mixin_logger/mixin_logger.dart';
 
@@ -55,6 +57,7 @@ class DatabaseOpener extends DistinctStateNotifier<AsyncValue<Database>> {
       );
       // Do a database query, to ensure database has properly initialized.
       await mixinDatabase.doInitVerify();
+      unawaited(db.ftsMutationOwner.reconcilePendingMutations());
       state = AsyncValue.data(db);
     } catch (error, stacktrace) {
       e('failed to open database: $error, $stacktrace');

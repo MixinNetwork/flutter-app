@@ -1767,7 +1767,7 @@ class AccountServer {
     if (message == null) return;
     await attachmentUtil.removeAttachmentJobsByParentId(messageId);
     await database.messageDao.deleteMessage(message.conversationId, messageId);
-    unawaited(database.ftsDatabase.deleteByMessageId(messageId));
+    await database.ftsMutationOwner.deleteMessageId(messageId);
     unawaited(_deleteMessageAttachment(message));
   }
 
@@ -1793,7 +1793,7 @@ class AccountServer {
     await database.messageMentionDao.clearMessageMentionByConversationId(
       conversationId,
     );
-    unawaited(database.ftsDatabase.deleteByConversationId(conversationId));
+    await database.ftsMutationOwner.deleteByConversationId(conversationId);
     unawaited(_deleteMessageAttachmentByConversationId(conversationId));
   }
 

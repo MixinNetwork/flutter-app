@@ -34,16 +34,28 @@ import 'dao/token_dao.dart';
 import 'dao/transcript_message_dao.dart';
 import 'dao/user_dao.dart';
 import 'fts_database.dart';
+import 'fts_mutation_owner.dart';
 import 'mixin_database.dart';
 
 class Database {
-  new(this.mixinDatabase, this.ftsDatabase) {
+  new(
+    this.mixinDatabase,
+    this.ftsDatabase, {
+    FtsMutationOwner? ftsMutationOwner,
+  }) : ftsMutationOwner =
+           ftsMutationOwner ??
+           FtsMutationOwner(
+             mixinDatabase: mixinDatabase,
+             ftsDatabase: ftsDatabase,
+           ) {
     settingProperties = SettingPropertyStorage(mixinDatabase.propertyDao);
   }
 
   final MixinDatabase mixinDatabase;
 
   final FtsDatabase ftsDatabase;
+
+  final FtsMutationOwner ftsMutationOwner;
 
   AppDao get appDao => mixinDatabase.appDao;
 
@@ -126,7 +138,6 @@ class Database {
     required String actorUserId,
     required String currentUserId,
   }) async {
-    await ftsDatabase.deleteByMessageId(messageId);
     await messageMentionDao.deleteMessageMention(
       MessageMention(messageId: messageId, conversationId: conversationId),
     );
@@ -147,6 +158,7 @@ class Database {
         quoteMessage.toJson(),
       );
     }
+    await ftsMutationOwner.deleteMessageId(messageId);
   }
 
   /// [conversationIds] empty to search all conversations.
@@ -172,6 +184,7 @@ class Database {
 
     final result = <SearchMessageDetailItem>[];
 
+    final staleIds = <String>[];
     for (final messageId in messageIds) {
       final message = messages.firstWhereOrNull(
         (m) => m.messageId == messageId,
@@ -180,8 +193,11 @@ class Database {
         result.add(message);
       } else {
         e('fuzzySearchMessage message not found $messageId');
-        unawaited(ftsDatabase.deleteByMessageId(messageId));
+        staleIds.add(messageId);
       }
+    }
+    if (staleIds.isNotEmpty) {
+      await ftsMutationOwner.deleteMessageIds(staleIds);
     }
     return messages;
   }

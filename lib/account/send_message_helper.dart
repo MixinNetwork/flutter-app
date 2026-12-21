@@ -74,7 +74,7 @@ class SendMessageHelper {
       expireIn: expireIn,
       cleanDraft: cleanDraft,
     );
-    unawaited(_database.ftsDatabase.insertFts(message, ftsContent));
+    await _database.ftsMutationOwner.insertMessage(message, ftsContent);
   }
 
   Future<void> sendTextMessage(

@@ -100,18 +100,47 @@ class FtsDatabase extends _$FtsDatabase {
     );
   }
 
-  Future<void> deleteByMessageId(String messageId) async {
-    await _deleteFtsByMessageId(messageId);
-    await (delete(
-      messagesMetas,
-    )..where((tbl) => tbl.messageId.equals(messageId))).go();
+  Future<void> deleteByMessageId(String messageId) =>
+      deleteByMessageIds([messageId]);
+
+  Future<void> deleteByMessageIds(List<String> messageIds) async {
+    if (messageIds.isEmpty) return;
+    final placeholders = List.filled(messageIds.length, '?').join(',');
+    final variables = messageIds.map(Variable<String>.new).toList();
+    await super.transaction(() async {
+      await customUpdate(
+        'DELETE FROM messages_fts '
+        'WHERE rowid IN ( '
+        'SELECT doc_id FROM messages_metas WHERE message_id IN ($placeholders)'
+        ' )',
+        variables: variables,
+        updates: {messagesFts},
+      );
+      await customUpdate(
+        'DELETE FROM messages_metas WHERE message_id IN ($placeholders)',
+        variables: variables,
+        updates: {messagesMetas},
+      );
+    });
   }
 
   Future<void> deleteByConversationId(String conversationId) async {
-    await _deleteFtsByConversationId(conversationId);
-    await (delete(
-      messagesMetas,
-    )..where((tbl) => tbl.conversationId.equals(conversationId))).go();
+    final variables = [Variable<String>(conversationId)];
+    await super.transaction(() async {
+      await customUpdate(
+        'DELETE FROM messages_fts '
+        'WHERE rowid IN ( '
+        'SELECT doc_id FROM messages_metas WHERE conversation_id = ?'
+        ' )',
+        variables: variables,
+        updates: {messagesFts},
+      );
+      await customUpdate(
+        'DELETE FROM messages_metas WHERE conversation_id = ?',
+        variables: variables,
+        updates: {messagesMetas},
+      );
+    });
   }
 
   /// query the fts table.

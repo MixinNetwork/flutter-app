@@ -1,0 +1,180 @@
+@TestOn('linux || mac-os')
+library;
+
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_app/db/database.dart';
+import 'package:flutter_app/db/fts_database.dart';
+import 'package:flutter_app/db/fts_mutation_owner.dart';
+import 'package:flutter_app/db/mixin_database.dart';
+import 'package:flutter_app/enum/message_category.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart'
+    show ConversationCategory, ConversationStatus, MessageStatus;
+import 'package:path/path.dart' as p;
+
+Message _makeMessage(String id, {String content = 'hello world'}) => Message(
+  messageId: id,
+  conversationId: 'conv-1',
+  userId: 'user-1',
+  category: MessageCategory.plainText,
+  content: content,
+  status: MessageStatus.read,
+  createdAt: DateTime.utc(2026),
+);
+
+void main() {
+  test('deletes every FTS row for a batch', () async {
+    final fts = FtsDatabase(NativeDatabase.memory());
+    addTearDown(fts.close);
+
+    for (var i = 1; i <= 3; i++) {
+      await fts.insertFts(_makeMessage('msg-$i', content: 'token alpha $i'));
+    }
+
+    await fts.deleteByMessageIds(['msg-1', 'msg-2', 'msg-3']);
+
+    final metas = await fts.select(fts.messagesMetas).get();
+    final ftsRows = await fts
+        .customSelect('SELECT rowid FROM messages_fts')
+        .get();
+    expect(metas, isEmpty);
+    expect(ftsRows, isEmpty);
+  });
+
+  test('main commit survives FTS failure and retry converges', () async {
+    final mainDb = MixinDatabase(NativeDatabase.memory());
+    final ftsDb = FtsDatabase(NativeDatabase.memory());
+    addTearDown(mainDb.close);
+    addTearDown(ftsDb.close);
+
+    await mainDb
+        .into(mainDb.conversations)
+        .insert(
+          Conversation(
+            conversationId: 'conv-1',
+            category: ConversationCategory.group,
+            createdAt: DateTime.utc(2026),
+            status: ConversationStatus.success,
+          ),
+        );
+    final message = _makeMessage('msg-recall', content: 'needle secret');
+    await mainDb.into(mainDb.messages).insert(message);
+    await ftsDb.insertFts(message);
+
+    var failFts = true;
+    final owner = FtsMutationOwner(
+      mixinDatabase: mainDb,
+      ftsDatabase: ftsDb,
+      deleteExecutor: (ids) async {
+        if (failFts) throw StateError('fts locked');
+        await ftsDb.deleteByMessageIds(ids);
+      },
+    );
+    final db = Database(mainDb, ftsDb, ftsMutationOwner: owner);
+
+    // Main commit succeeds even when FTS delete fails.
+    await mainDb.messageDao.deleteMessage('conv-1', 'msg-recall');
+    await db.ftsMutationOwner.deleteMessageIds(['msg-recall']);
+
+    expect(
+      await mainDb.messageDao.findMessageByMessageId('msg-recall'),
+      isNull,
+    );
+
+    // Stale FTS row is hidden from search results.
+    final search = await db.fuzzySearchMessage(query: 'needle', limit: 10);
+    expect(search, isEmpty);
+
+    // Retry drains the pending deletion and removes both FTS rows.
+    failFts = false;
+    await db.ftsMutationOwner.reconcilePendingMutations();
+
+    final metas = await ftsDb.select(ftsDb.messagesMetas).get();
+    final ftsRows = await ftsDb
+        .customSelect('SELECT rowid FROM messages_fts')
+        .get();
+    expect(metas, isEmpty);
+    expect(ftsRows, isEmpty);
+  });
+
+  test('caller waits or durably queues FTS mutation', () async {
+    final mainDb = MixinDatabase(NativeDatabase.memory());
+    final ftsDb = FtsDatabase(NativeDatabase.memory());
+    addTearDown(mainDb.close);
+    addTearDown(ftsDb.close);
+
+    final recorded = <String>[];
+    final owner = FtsMutationOwner(
+      mixinDatabase: mainDb,
+      ftsDatabase: ftsDb,
+      deleteExecutor: (ids) async {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        recorded.addAll(ids);
+        await ftsDb.deleteByMessageIds(ids);
+      },
+    );
+
+    final msg = _makeMessage('msg-wait', content: 'wait token');
+    await ftsDb.insertFts(msg);
+    await owner.deleteMessageIds(['msg-wait']);
+
+    expect(recorded, ['msg-wait']);
+    expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
+  });
+
+  test('app restart drains pending FTS deletion', () async {
+    final tempDir = await Directory.systemTemp.createTemp('fts_owner_restart_');
+    addTearDown(() => tempDir.delete(recursive: true));
+    final mainFile = File(p.join(tempDir.path, 'mixin.db'));
+    final ftsFile = File(p.join(tempDir.path, 'fts.db'));
+
+    // First session: insert into FTS, fail delete so it persists in mixin.db.
+    final main1 = MixinDatabase(NativeDatabase(mainFile));
+    final fts1 = FtsDatabase(NativeDatabase(ftsFile));
+    await fts1.insertFts(_makeMessage('msg-restart', content: 'restart token'));
+    final owner1 = FtsMutationOwner(
+      mixinDatabase: main1,
+      ftsDatabase: fts1,
+      deleteExecutor: (ids) async => throw StateError('simulated crash'),
+    );
+    await owner1.deleteMessageIds(['msg-restart']);
+    await main1.close();
+    await fts1.close();
+
+    // Second session: reconnect and reconcile.
+    final main2 = MixinDatabase(NativeDatabase(mainFile));
+    final fts2 = FtsDatabase(NativeDatabase(ftsFile));
+    addTearDown(main2.close);
+    addTearDown(fts2.close);
+    final owner2 = FtsMutationOwner(mixinDatabase: main2, ftsDatabase: fts2);
+    await owner2.reconcilePendingMutations();
+
+    final metas = await fts2.select(fts2.messagesMetas).get();
+    final ftsRows = await fts2
+        .customSelect('SELECT rowid FROM messages_fts')
+        .get();
+    expect(metas, isEmpty);
+    expect(ftsRows, isEmpty);
+  });
+
+  test('migration from v29 creates fts_pending_mutations table', () async {
+    final db = MixinDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          raw.userVersion = 29;
+        },
+      ),
+    );
+    addTearDown(db.close);
+
+    final row = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table' "
+          "AND name='fts_pending_mutations'",
+        )
+        .getSingleOrNull();
+    expect(row?.read<String>('name'), 'fts_pending_mutations');
+  });
+}
