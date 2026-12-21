@@ -105,7 +105,6 @@
 "deleteTheCircle" : "Удалить {arg0} круг?",
 "deletedThisMessage" : "{arg0} удалил(а) это сообщение.",
 "deposit" : "Депозит",
-"depositAttention" : "Пожалуйста, попробуйте небольшую сумму для первого депозита.",
 "depositConfirmation" : "{count, plural, one{Депозит поступит после {arg0} подтверждения блока} other{Депозит поступит после {arg0} подтверждений блока}}",
 "depositDust" : "Минимальный депозит: {arg0} {arg1}",
 "depositMemoNotice" : "Памятка требуется, или вы потеряете свои монеты.",

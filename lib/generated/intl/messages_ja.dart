@@ -20,127 +20,127 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'ja';
 
-  static String m0(arg0) => "${arg0}が消えるメッセージを設定しました";
+  static String m1(arg0) => "${arg0}が消えるメッセージを設定しました";
 
-  static String m1(arg0) => "${arg0}が参加し暗号化セッションが開始するまで待機しています...";
+  static String m2(arg0) => "${arg0}が参加し暗号化セッションが開始するまで待機しています...";
 
-  static String m2(count, arg0) =>
+  static String m3(count, arg0) =>
       "${Intl.plural(count, one: '${arg0}のメッセージを削除しますか？', other: '${arg0}のメッセージを削除しますか？')}";
 
-  static String m3(arg0, arg1) => "${arg0}が${arg1}を追加しました";
+  static String m4(arg0, arg1) => "${arg0}が${arg1}を追加しました";
 
-  static String m4(arg0) => "${arg0}が退出しました";
+  static String m5(arg0) => "${arg0}が退出しました";
 
-  static String m5(arg0) => "${arg0}が招待リンクから参加しました";
+  static String m6(arg0) => "${arg0}が招待リンクから参加しました";
 
-  static String m6(arg0, arg1) => "${arg0}が${arg1}を退会させました";
+  static String m7(arg0, arg1) => "${arg0}が${arg1}を退会させました";
 
-  static String m7(arg0, arg1) => "${arg0}は${arg1}をピン留めしました";
+  static String m8(arg0, arg1) => "${arg0}は${arg1}をピン留めしました";
 
-  static String m8(count, arg0) =>
+  static String m9(count, arg0) =>
       "${Intl.plural(count, one: '${arg0}件の会話', other: '${arg0}件の会話')}";
 
-  static String m9(arg0) => "${arg0}のグループリスト";
+  static String m10(arg0) => "${arg0}のグループリスト";
 
-  static String m10(arg0) => "Mixin ID: ${arg0}";
+  static String m11(arg0) => "Mixin ID: ${arg0}";
 
-  static String m11(arg0) => "チャットを削除する：${arg0}";
+  static String m12(arg0) => "チャットを削除する：${arg0}";
 
-  static String m13(arg0) => "${arg0}がグループを作成しました";
+  static String m14(arg0) => "${arg0}がグループを作成しました";
 
-  static String m14(arg0) => "${arg0}のグループリストを削除しますか？";
+  static String m15(arg0) => "${arg0}のグループリストを削除しますか？";
 
-  static String m15(arg0) => "${arg0}がこのメッセージを削除しました。";
+  static String m16(arg0) => "${arg0}がこのメッセージを削除しました。";
 
-  static String m16(count, arg0) =>
+  static String m17(count, arg0) =>
       "${Intl.plural(count, one: '入金した仮想通貨は、${arg0}ブロック確認後に着金します', other: '入金した仮想通貨は、${arg0}ブロック確認後に着金します')}";
 
-  static String m17(arg0, arg1) => "最低入金額: ${arg0} ${arg1}";
+  static String m18(arg0, arg1) => "最低入金額: ${arg0} ${arg1}";
 
-  static String m18(arg0) => "デポジット${arg0}";
+  static String m23(arg0) => "デポジット${arg0}";
 
-  static String m19(arg0) => "${arg0}が消えるメッセージを無効にしました";
+  static String m24(arg0) => "${arg0}が消えるメッセージを無効にしました";
 
-  static String m21(arg0) =>
+  static String m26(arg0) =>
       "エラー 20124：取引手数料が不足しています。ウォレットに手数料用に最低でも${arg0}があることを確認してください。";
 
-  static String m22(arg0, arg1) =>
+  static String m27(arg0, arg1) =>
       "エラー30102：無効なアドレス形式です。正しい${arg0} ${arg1} アドレスを入力してください。";
 
-  static String m23(arg0) =>
+  static String m28(arg0) =>
       "エラー 10006：このサービスを引き続き使用するには、Mixin(${arg0})をアップデートしてください。";
 
-  static String m24(count, arg0) =>
+  static String m29(count, arg0) =>
       "${Intl.plural(count, one: 'エラー 20119：PINコードが間違っています。あと${arg0}回入力可能です。24時間後に再試行してください。', other: 'エラー20119：PINコードが間違っています。あと${arg0}回入力可能です。24時間後に再試行してください。')}";
 
-  static String m25(arg0) => "サーバーメンテナンス中：${arg0}";
+  static String m30(arg0) => "サーバーメンテナンス中：${arg0}";
 
-  static String m26(arg0) => "エラー：${arg0}";
+  static String m31(arg0) => "エラー：${arg0}";
 
-  static String m27(arg0) => "エラー：${arg0}";
+  static String m32(arg0) => "エラー：${arg0}";
 
-  static String m28(arg0) => "${arg0}へメッセージを送信";
+  static String m33(arg0) => "${arg0}へメッセージを送信";
 
-  static String m29(arg0) => "${arg0}をグループから退会させる";
+  static String m34(arg0) => "${arg0}をグループから退会させる";
 
-  static String m30(count, arg0) =>
+  static String m35(count, arg0) =>
       "${Intl.plural(count, one: '${arg0}時間', other: '${arg0}時間')}";
 
-  static String m31(arg0) => "参加日 ${arg0}";
+  static String m36(arg0) => "参加日 ${arg0}";
 
-  static String m33(arg0) => "4桁のコードを電話番号${arg0}に送信します、次の画面でコードを入力してください";
+  static String m38(arg0) => "4桁のコードを電話番号${arg0}に送信します、次の画面でコードを入力してください";
 
-  static String m34(arg0) => "${arg0}に送信された4桁のコードを入力してください";
+  static String m39(arg0) => "${arg0}に送信された4桁のコードを入力してください";
 
-  static String m36(arg0) => "マイMixin ID:${arg0}";
+  static String m41(arg0) => "マイMixin ID:${arg0}";
 
-  static String m37(arg0, arg1) =>
+  static String m42(arg0, arg1) =>
       "Mixin Messenger ${arg0} が利用可能です。現在のバージョンは ${arg1} です。今すぐダウンロードしますか？";
 
-  static String m38(arg0) => "${arg0}は管理者です";
+  static String m43(arg0) => "${arg0}は管理者です";
 
-  static String m39(arg0) => "リンクを開く: ${arg0}";
+  static String m44(arg0) => "リンクを開く: ${arg0}";
 
-  static String m40(arg0) => "${arg0}人のメンバー";
+  static String m45(arg0) => "${arg0}人のメンバー";
 
-  static String m41(count, arg0, arg1) =>
+  static String m46(count, arg0, arg1) =>
       "${Intl.plural(count, one: '${arg0}/${arg1} 承認', other: '${arg0}/${arg1} 承認')}";
 
-  static String m42(count, arg0) =>
+  static String m47(count, arg0) =>
       "${Intl.plural(count, one: '${arg0}個のピン留めされたメッセージ', other: '${arg0}個のピン留めされたメッセージ')}";
 
-  static String m43(arg0) => "${arg0}秒後にコードを再送";
+  static String m48(arg0) => "${arg0}秒後にコードを再送";
 
-  static String m44(count, arg0) =>
+  static String m49(count, arg0) =>
       "${Intl.plural(count, one: '${arg0}個の関連するメッセージ', other: '${arg0}個の関連するメッセージ')}";
 
-  static String m45(arg0, arg1) => "1\$sは、消えるメッセージの有効時間を${arg0}に設定しました。";
+  static String m50(arg0, arg1) => "1\$sは、消えるメッセージの有効時間を${arg0}に設定しました。";
 
-  static String m46(arg0) =>
+  static String m51(arg0) =>
       "${arg0}と紐付けられたプロフィールとアカウント情報が削除されます。詳細はこちらをご覧ください。";
 
-  static String m47(arg0, arg1) => "${arg0}から${arg1}を送信しますか？";
+  static String m52(arg0, arg1) => "${arg0}から${arg1}を送信しますか？";
 
-  static String m48(arg0) => "${arg0}を送信しますか？";
+  static String m53(arg0) => "${arg0}を送信しますか？";
 
-  static String m49(arg0) => "ファイルを開くことができません: ${arg0}";
+  static String m54(arg0) => "ファイルを開くことができません: ${arg0}";
 
-  static String m50(count) => "${Intl.plural(count, one: '日', other: '日間')}";
+  static String m55(count) => "${Intl.plural(count, one: '日', other: '日間')}";
 
-  static String m51(count) => "${Intl.plural(count, one: '時', other: '時間')}";
+  static String m56(count) => "${Intl.plural(count, one: '時', other: '時間')}";
 
-  static String m52(count) => "${Intl.plural(count, one: '分', other: '分間')}";
+  static String m57(count) => "${Intl.plural(count, one: '分', other: '分間')}";
 
-  static String m53(count) => "${Intl.plural(count, one: '秒', other: '秒間')}";
+  static String m58(count) => "${Intl.plural(count, one: '秒', other: '秒間')}";
 
-  static String m54(count) => "${Intl.plural(count, one: '週', other: '週間')}";
+  static String m59(count) => "${Intl.plural(count, one: '週', other: '週間')}";
 
-  static String m55(arg0) =>
+  static String m60(arg0) =>
       "現在のバージョン(${arg0})は使用できなくなりました。\n「アップデート」をクリックして、Google Playから最新バージョンにアップデートしてください。";
 
-  static String m56(arg0) => "現在価格 ${arg0}";
+  static String m61(arg0) => "現在価格 ${arg0}";
 
-  static String m57(arg0) => "当時の価格 ${arg0}";
+  static String m62(arg0) => "当時の価格 ${arg0}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -202,7 +202,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "change": MessageLookupByLibrary.simpleMessage("変更"),
     "changeNumber": MessageLookupByLibrary.simpleMessage("電話番号を変更"),
     "changeNumberInstead": MessageLookupByLibrary.simpleMessage("電話番号を変更"),
-    "changedDisappearingMessageSettings": m0,
+    "changedDisappearingMessageSettings": m1,
     "chatBackup": MessageLookupByLibrary.simpleMessage("チャットのバックアップ"),
     "chatBackupAndRestore": MessageLookupByLibrary.simpleMessage(
       "チャットのバックアップと復元",
@@ -210,12 +210,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "chatBotReceptionTitle": MessageLookupByLibrary.simpleMessage(
       "ミニアプリを使用するためにボタンをタップしてください",
     ),
-    "chatDecryptionFailedHint": m1,
-    "chatDeleteMessage": m2,
-    "chatGroupAdd": m3,
-    "chatGroupExit": m4,
-    "chatGroupJoin": m5,
-    "chatGroupRemove": m6,
+    "chatDecryptionFailedHint": m2,
+    "chatDeleteMessage": m3,
+    "chatGroupAdd": m4,
+    "chatGroupExit": m5,
+    "chatGroupJoin": m6,
+    "chatGroupRemove": m7,
     "chatHintE2e": MessageLookupByLibrary.simpleMessage("E2E暗号化"),
     "chatNotSupportUriOnPhone": MessageLookupByLibrary.simpleMessage(
       "URLが読み込めません。お使いの携帯電話の設定をご確認ください",
@@ -226,10 +226,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "chatNotSupportViewOnPhone": MessageLookupByLibrary.simpleMessage(
       "この種類のチャットは読み込めません。お使いの携帯電話の設定をご確認ください",
     ),
-    "chatPinMessage": m7,
+    "chatPinMessage": m8,
     "checkNewVersion": MessageLookupByLibrary.simpleMessage("アップデートを確認"),
-    "circleSubtitle": m8,
-    "circleTitle": m9,
+    "circleSubtitle": m9,
+    "circleTitle": m10,
     "circles": MessageLookupByLibrary.simpleMessage("グループリスト"),
     "clear": MessageLookupByLibrary.simpleMessage("クリア"),
     "clearChat": MessageLookupByLibrary.simpleMessage("チャットを削除する"),
@@ -240,14 +240,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "combineAndForward": MessageLookupByLibrary.simpleMessage("まとめて転送"),
     "confirm": MessageLookupByLibrary.simpleMessage("確認する"),
     "contact": MessageLookupByLibrary.simpleMessage("連絡先"),
-    "contactMixinId": m10,
+    "contactMixinId": m11,
     "contactMuteTitle": MessageLookupByLibrary.simpleMessage("通知をミュートする"),
     "contactTitle": MessageLookupByLibrary.simpleMessage("連絡先"),
     "contentTooLong": MessageLookupByLibrary.simpleMessage("文字数を減らしてください"),
     "contentVoice": MessageLookupByLibrary.simpleMessage("[音声通話]"),
     "continueText": MessageLookupByLibrary.simpleMessage("続ける"),
     "conversation": MessageLookupByLibrary.simpleMessage("チャットルーム"),
-    "conversationDeleteTitle": m11,
+    "conversationDeleteTitle": m12,
     "copy": MessageLookupByLibrary.simpleMessage("コピー"),
     "copyInvite": MessageLookupByLibrary.simpleMessage("招待リンクをコピーする"),
     "copyLink": MessageLookupByLibrary.simpleMessage("リンクをコピー"),
@@ -255,7 +255,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "createCircle": MessageLookupByLibrary.simpleMessage("新しいグループリスト"),
     "createConversation": MessageLookupByLibrary.simpleMessage("新しいチャットルーム"),
     "createGroup": MessageLookupByLibrary.simpleMessage("新しいグループ"),
-    "createdThisGroup": m13,
+    "createdThisGroup": m14,
     "customTime": MessageLookupByLibrary.simpleMessage("日時"),
     "dark": MessageLookupByLibrary.simpleMessage("ダーク"),
     "dataAndStorageUsage": MessageLookupByLibrary.simpleMessage("ストレージ使用率"),
@@ -280,20 +280,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteForMe": MessageLookupByLibrary.simpleMessage("あなたのチャットから削除"),
     "deleteGroup": MessageLookupByLibrary.simpleMessage("グループを削除"),
     "deleteMyAccount": MessageLookupByLibrary.simpleMessage("アカウント削除"),
-    "deleteTheCircle": m14,
-    "deletedThisMessage": m15,
+    "deleteTheCircle": m15,
+    "deletedThisMessage": m16,
     "deposit": MessageLookupByLibrary.simpleMessage("入金"),
-    "depositAttention": MessageLookupByLibrary.simpleMessage(
-      "注意: 最初は必ず少額で入金テストをしてください。",
-    ),
-    "depositConfirmation": m16,
-    "depositDust": m17,
+    "depositConfirmation": m17,
+    "depositDust": m18,
     "depositMemoNotice": MessageLookupByLibrary.simpleMessage(
       "メモが必要です、メモを添付せずに送金した場合に資産を失うおそれがあります",
     ),
-    "depositToken": m18,
+    "depositToken": m23,
     "developer": MessageLookupByLibrary.simpleMessage("開発者向け情報"),
-    "disableDisappearingMessage": m19,
+    "disableDisappearingMessage": m24,
     "disappearingMessage": MessageLookupByLibrary.simpleMessage("消えるメッセージ"),
     "disappearingMessageHint": MessageLookupByLibrary.simpleMessage(
       "有効にすると、このチャットで送受信された新しいメッセージは、見た後に消えます。詳しくは、こちらをお読みください。",
@@ -353,8 +350,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorInsufficientBalance": MessageLookupByLibrary.simpleMessage(
       "エラー 20117：残高が不足しています",
     ),
-    "errorInsufficientTransactionFeeWithAmount": m21,
-    "errorInvalidAddress": m22,
+    "errorInsufficientTransactionFeeWithAmount": m26,
+    "errorInvalidAddress": m27,
     "errorInvalidAddressPlain": MessageLookupByLibrary.simpleMessage(
       "エラー30102：無効なアドレス形式です",
     ),
@@ -374,7 +371,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorNumberReachedLimit": MessageLookupByLibrary.simpleMessage(
       "エラー 20132：数が上限に達しています",
     ),
-    "errorOldVersion": m23,
+    "errorOldVersion": m28,
     "errorOpenLocation": MessageLookupByLibrary.simpleMessage("地図アプリがありません"),
     "errorPermission": MessageLookupByLibrary.simpleMessage("必要な権限を開いてください"),
     "errorPhoneInvalidFormat": MessageLookupByLibrary.simpleMessage(
@@ -393,11 +390,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "入力ミスが5回に達したため一時的にロックします。24時間後にもう一度試してください。",
     ),
     "errorPinIncorrect": MessageLookupByLibrary.simpleMessage("PINコードが違います"),
-    "errorPinIncorrectWithTimes": m24,
+    "errorPinIncorrectWithTimes": m29,
     "errorRecaptchaIsInvalid": MessageLookupByLibrary.simpleMessage(
       "エラー 10004：Recaptchaが無効です",
     ),
-    "errorServer5xxCode": m25,
+    "errorServer5xxCode": m30,
     "errorTooManyRequest": MessageLookupByLibrary.simpleMessage(
       "エラー 429：レート制限を超過しています",
     ),
@@ -416,8 +413,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorUnableToOpenMedia": MessageLookupByLibrary.simpleMessage(
       "メディアを開くことができるアプリがありません",
     ),
-    "errorUnknownWithCode": m26,
-    "errorUnknownWithMessage": m27,
+    "errorUnknownWithCode": m31,
+    "errorUnknownWithMessage": m32,
     "errorUsedPhone": MessageLookupByLibrary.simpleMessage(
       "エラー20122：この電話番号はすでに他のアカウントと紐づけられています",
     ),
@@ -455,8 +452,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "groupName": MessageLookupByLibrary.simpleMessage("グループ名"),
     "groupParticipants": MessageLookupByLibrary.simpleMessage("参加者"),
-    "groupPopMenuMessage": m28,
-    "groupPopMenuRemove": m29,
+    "groupPopMenuMessage": m33,
+    "groupPopMenuRemove": m34,
     "groups": MessageLookupByLibrary.simpleMessage("グループ"),
     "groupsInCommon": MessageLookupByLibrary.simpleMessage("共通のグループ"),
     "help": MessageLookupByLibrary.simpleMessage("ヘルプ"),
@@ -464,7 +461,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hiddenAssets": MessageLookupByLibrary.simpleMessage("非表示資産"),
     "hide": MessageLookupByLibrary.simpleMessage("非表示"),
     "hideMixin": MessageLookupByLibrary.simpleMessage("Mixinを非表示にする"),
-    "hour": m30,
+    "hour": m35,
     "howAreYou": MessageLookupByLibrary.simpleMessage("こんにちは、調子はどうですか"),
     "iAmGood": MessageLookupByLibrary.simpleMessage("いい気分"),
     "ignoreThisVersion": MessageLookupByLibrary.simpleMessage("最新版を無視"),
@@ -480,9 +477,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "inviteToGroupViaLink": MessageLookupByLibrary.simpleMessage("リンクを使って招待する"),
     "joinGroupWithPlus": MessageLookupByLibrary.simpleMessage("グループに参加"),
-    "joinedIn": m31,
-    "landingInvitationDialogContent": m33,
-    "landingValidationTitle": m34,
+    "joinedIn": m36,
+    "landingInvitationDialogContent": m38,
+    "landingValidationTitle": m39,
     "learnMore": MessageLookupByLibrary.simpleMessage("こちら"),
     "less": MessageLookupByLibrary.simpleMessage("少なく表示"),
     "light": MessageLookupByLibrary.simpleMessage("ライト"),
@@ -524,13 +521,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "multisigTransaction": MessageLookupByLibrary.simpleMessage(
       "マルチシグトランザクション",
     ),
-    "myMixinId": m36,
+    "myMixinId": m41,
     "myStickers": MessageLookupByLibrary.simpleMessage("マイスタンプ"),
     "na": MessageLookupByLibrary.simpleMessage("なし"),
     "name": MessageLookupByLibrary.simpleMessage("名前"),
     "networkError": MessageLookupByLibrary.simpleMessage("ネットワークエラー"),
     "newVersionAvailable": MessageLookupByLibrary.simpleMessage("最新版の公開"),
-    "newVersionDescription": m37,
+    "newVersionDescription": m42,
     "next": MessageLookupByLibrary.simpleMessage("次へ"),
     "nextConversation": MessageLookupByLibrary.simpleMessage("次のチャットルーム"),
     "noAudio": MessageLookupByLibrary.simpleMessage("音声メッセージがありません"),
@@ -551,24 +548,24 @@ class MessageLookup extends MessageLookupByLibrary {
       "通知は許可されていませんので、通知設定から許可してください。",
     ),
     "notifications": MessageLookupByLibrary.simpleMessage("通知"),
-    "nowAnAddmin": m38,
+    "nowAnAddmin": m43,
     "oneByOneForward": MessageLookupByLibrary.simpleMessage("それぞれ転送する"),
     "oneHour": MessageLookupByLibrary.simpleMessage("1時間"),
     "oneYear": MessageLookupByLibrary.simpleMessage("1年間"),
     "openHomePage": MessageLookupByLibrary.simpleMessage("ホームページを開く"),
-    "openLink": m39,
+    "openLink": m44,
     "openLogDirectory": MessageLookupByLibrary.simpleMessage("ログディレクトリを開く"),
     "originalImage": MessageLookupByLibrary.simpleMessage("オリジナル"),
     "owner": MessageLookupByLibrary.simpleMessage("オーナー"),
-    "participantsCount": m40,
-    "pendingConfirmation": m41,
+    "participantsCount": m45,
+    "pendingConfirmation": m46,
     "phoneNumber": MessageLookupByLibrary.simpleMessage("電話番号"),
     "photos": MessageLookupByLibrary.simpleMessage("写真"),
     "pickAConversation": MessageLookupByLibrary.simpleMessage(
       "チャットルームを選択して、メッセージを送信してみましょう",
     ),
     "pinTitle": MessageLookupByLibrary.simpleMessage("ピン留め"),
-    "pinnedMessageTitle": m42,
+    "pinnedMessageTitle": m47,
     "post": MessageLookupByLibrary.simpleMessage("投稿"),
     "preferences": MessageLookupByLibrary.simpleMessage("環境設定"),
     "previousConversation": MessageLookupByLibrary.simpleMessage("過去のチャットルーム"),
@@ -597,7 +594,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Mixinの開発者へ会話記録を送信しますか?",
     ),
     "resendCode": MessageLookupByLibrary.simpleMessage("コードを再送する"),
-    "resendCodeIn": m43,
+    "resendCodeIn": m48,
     "reset": MessageLookupByLibrary.simpleMessage("リセット"),
     "resetLink": MessageLookupByLibrary.simpleMessage("リンクを取り消す"),
     "restoreChat": MessageLookupByLibrary.simpleMessage("チャットを復元"),
@@ -629,7 +626,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchPlaceholderNumber": MessageLookupByLibrary.simpleMessage(
       "Mixin ID または電話番号を検索",
     ),
-    "searchRelatedMessage": m44,
+    "searchRelatedMessage": m49,
     "secretUrl": MessageLookupByLibrary.simpleMessage(
       "https://mixin.one/pages/1000007",
     ),
@@ -642,14 +639,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "sendWithoutCompression": MessageLookupByLibrary.simpleMessage("圧縮せずに送信"),
     "sendWithoutSound": MessageLookupByLibrary.simpleMessage("通知音を鳴らさずに送信する"),
     "set": MessageLookupByLibrary.simpleMessage("設定"),
-    "setDisappearingMessageTimeTo": m45,
+    "setDisappearingMessageTimeTo": m50,
     "settingAuthSearchHint": MessageLookupByLibrary.simpleMessage(
       "Mixin ID, 名前",
     ),
     "settingBackupTips": MessageLookupByLibrary.simpleMessage(
       "iCloudにチャット履歴をバックアップします。 iPhoneを紛失または機種変更した場合にMixinを再インストールしてチャット履歴を復元できます。バックアップしたメッセージはMixinのE2E暗号によって保護されていません。",
     ),
-    "settingDeleteAccountPinContent": m46,
+    "settingDeleteAccountPinContent": m51,
     "settingDeleteAccountUrl": MessageLookupByLibrary.simpleMessage(
       "https://support.mixin.one/en/article/how-to-delete-my-account-19fkagl",
     ),
@@ -657,8 +654,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "shareApps": MessageLookupByLibrary.simpleMessage("共有ずみのアプリ"),
     "shareError": MessageLookupByLibrary.simpleMessage("エラーを共有"),
     "shareLink": MessageLookupByLibrary.simpleMessage("リンクをシェアする"),
-    "shareMessageDescription": m47,
-    "shareMessageDescriptionEmpty": m48,
+    "shareMessageDescription": m52,
+    "shareMessageDescriptionEmpty": m53,
     "sharedMedia": MessageLookupByLibrary.simpleMessage("共有されたメディア"),
     "show": MessageLookupByLibrary.simpleMessage("表示"),
     "showAvatar": MessageLookupByLibrary.simpleMessage("アバターの表示"),
@@ -705,13 +702,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "transcript": MessageLookupByLibrary.simpleMessage("メッセージ履歴"),
     "transfer": MessageLookupByLibrary.simpleMessage("送金"),
     "typeMessage": MessageLookupByLibrary.simpleMessage("メッセージを入力"),
-    "unableToOpenFile": m49,
+    "unableToOpenFile": m54,
     "unblock": MessageLookupByLibrary.simpleMessage("ブロックを解除"),
-    "unitDay": m50,
-    "unitHour": m51,
-    "unitMinute": m52,
-    "unitSecond": m53,
-    "unitWeek": m54,
+    "unitDay": m55,
+    "unitHour": m56,
+    "unitMinute": m57,
+    "unitSecond": m58,
+    "unitWeek": m59,
     "unmute": MessageLookupByLibrary.simpleMessage("ミュート解除"),
     "unpin": MessageLookupByLibrary.simpleMessage("ピン留めを止める"),
     "unpinAllMessages": MessageLookupByLibrary.simpleMessage(
@@ -722,11 +719,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unreadMessages": MessageLookupByLibrary.simpleMessage("新しいメッセージ"),
     "updateMixin": MessageLookupByLibrary.simpleMessage("Mixinのアップデート"),
-    "updateMixinDescription": m55,
+    "updateMixinDescription": m60,
     "upgrading": MessageLookupByLibrary.simpleMessage("アップデート中"),
     "userNotFound": MessageLookupByLibrary.simpleMessage("ユーザーが見つかりませんでした"),
-    "valueNow": m56,
-    "valueThen": m57,
+    "valueNow": m61,
+    "valueThen": m62,
     "verifyPin": MessageLookupByLibrary.simpleMessage("PINコードを認証"),
     "video": MessageLookupByLibrary.simpleMessage("動画"),
     "videos": MessageLookupByLibrary.simpleMessage("動画"),

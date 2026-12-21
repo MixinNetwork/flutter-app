@@ -135,7 +135,6 @@
 "deleteTheCircle" : "確定刪除{arg0}圈子嗎？",
 "deletedThisMessage" : "{arg0}撤回了一條消息",
 "deposit" : "充值",
-"depositAttention" : "首次充值建議小額嘗試！",
 "depositConfirmation" : "{count, plural, one{充值到賬需要 {arg0} 個區塊確認。} other{充值到賬需要 {arg0} 個區塊確認。}}",
 "depositDust" : "最小充值數：{arg0} {arg1}",
 "depositHash" : "充值哈希",

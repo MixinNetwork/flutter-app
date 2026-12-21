@@ -52,7 +52,6 @@
 "deleteForMe" : "Hapus untuk saya",
 "deleteGroup" : "Hapus Grup",
 "deposit" : "Deposit",
-"depositAttention" : "Harap coba jumlah kecil untuk deposit pertama.",
 "depositConfirmation" : "{count, plural, one{Setoran akan tiba {arg0} konfirmasi blok} other{Deposit akan tiba setelah setidaknya {arg0} konfirmasi block}}",
 "depositDust" : "Setoran minimum: {arg0} {arg1}",
 "depositMemoNotice" : "Memo diperlukan, atau koin Anda akan hilang.",

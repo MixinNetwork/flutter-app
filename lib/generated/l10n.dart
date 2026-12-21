@@ -270,6 +270,11 @@ class Localization {
     );
   }
 
+  /// `Asset`
+  String get asset {
+    return Intl.message('Asset', name: 'asset', desc: '', args: []);
+  }
+
   /// `Asset Type`
   String get assetType {
     return Intl.message('Asset Type', name: 'assetType', desc: '', args: []);
@@ -353,6 +358,26 @@ class Localization {
   /// `Block`
   String get block {
     return Intl.message('Block', name: 'block', desc: '', args: []);
+  }
+
+  /// `Block Confirmations`
+  String get blockConfirmations {
+    return Intl.message(
+      'Block Confirmations',
+      name: 'blockConfirmations',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deposit will arrive after at least {arg0} block confirmations.`
+  String blockConfirmationsContent(Object arg0) {
+    return Intl.message(
+      'Deposit will arrive after at least $arg0 block confirmations.',
+      name: 'blockConfirmationsContent',
+      desc: '',
+      args: [arg0],
+    );
   }
 
   /// `Bot not found`
@@ -1134,16 +1159,6 @@ class Localization {
     return Intl.message('Deposit', name: 'deposit', desc: '', args: []);
   }
 
-  /// `Please try a small amount for the first deposit.`
-  String get depositAttention {
-    return Intl.message(
-      'Please try a small amount for the first deposit.',
-      name: 'depositAttention',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `{count, plural, one{Deposit will arrive {arg0} block confirmation} other{Deposit will arrive {arg0} block confirmations}}`
   String depositConfirmation(num count, Object arg0) {
     return Intl.plural(
@@ -1176,11 +1191,91 @@ class Localization {
     );
   }
 
+  /// `Both Memo and Address are required to deposit {arg0} to your account.`
+  String depositMemoAddressNotice(Object arg0) {
+    return Intl.message(
+      'Both Memo and Address are required to deposit $arg0 to your account.',
+      name: 'depositMemoAddressNotice',
+      desc: '',
+      args: [arg0],
+    );
+  }
+
   /// `Memo is required, or you will lose your coins.`
   String get depositMemoNotice {
     return Intl.message(
       'Memo is required, or you will lose your coins.',
       name: 'depositMemoNotice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This address only supports {arg0}.`
+  String depositSupportingSingleToken(Object arg0) {
+    return Intl.message(
+      'This address only supports $arg0.',
+      name: 'depositSupportingSingleToken',
+      desc: '',
+      args: [arg0],
+    );
+  }
+
+  /// `This address supports all tokens based on {arg0} network.`
+  String depositSupportingTokenOfNetwork(Object arg0) {
+    return Intl.message(
+      'This address supports all tokens based on $arg0 network.',
+      name: 'depositSupportingTokenOfNetwork',
+      desc: '',
+      args: [arg0],
+    );
+  }
+
+  /// `Both Tag and Address are required to deposit {arg0} to your account.`
+  String depositTagAddressNotice(Object arg0) {
+    return Intl.message(
+      'Both Tag and Address are required to deposit $arg0 to your account.',
+      name: 'depositTagAddressNotice',
+      desc: '',
+      args: [arg0],
+    );
+  }
+
+  /// `Tag is required, or you will lose your coins.`
+  String get depositTagNotice {
+    return Intl.message(
+      'Tag is required, or you will lose your coins.',
+      name: 'depositTagNotice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This address supports all ERC-20 tokens, such as ETH, XIN, etc.`
+  String get depositTipEth {
+    return Intl.message(
+      'This address supports all ERC-20 tokens, such as ETH, XIN, etc.',
+      name: 'depositTipEth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This invoice supports BTC on Lightning Network, as well as USDT and other Taproot Assets.`
+  String get depositTipLightning {
+    return Intl.message(
+      'This invoice supports BTC on Lightning Network, as well as USDT and other Taproot Assets.',
+      name: 'depositTipLightning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This address supports all TRC-10 and TRC-20 tokens.`
+  String get depositTipTrx {
+    return Intl.message(
+      'This address supports all TRC-10 and TRC-20 tokens.',
+      name: 'depositTipTrx',
       desc: '',
       args: [],
     );
@@ -2397,6 +2492,16 @@ class Localization {
     );
   }
 
+  /// `Lightning Address`
+  String get lightningAddress {
+    return Intl.message(
+      'Lightning Address',
+      name: 'lightningAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Live`
   String get live {
     return Intl.message('Live', name: 'live', desc: '', args: []);
@@ -2562,6 +2667,16 @@ class Localization {
     return Intl.message('Minimize', name: 'minimize', desc: '', args: []);
   }
 
+  /// `Minimum Deposit`
+  String get minimumDeposit {
+    return Intl.message(
+      'Minimum Deposit',
+      name: 'minimumDeposit',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `{count, plural, one{{arg0} Minute} other{{arg0} Minutes}}`
   String minute(num count, Object arg0) {
     return Intl.plural(
@@ -2627,6 +2742,11 @@ class Localization {
   /// `Name`
   String get name {
     return Intl.message('Name', name: 'name', desc: '', args: []);
+  }
+
+  /// `Network`
+  String get network {
+    return Intl.message('Network', name: 'network', desc: '', args: []);
   }
 
   /// `Network connection failed`
@@ -3763,6 +3883,11 @@ class Localization {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Tag`
+  String get tag {
+    return Intl.message('Tag', name: 'tag', desc: '', args: []);
   }
 
   /// `Terms of Service`

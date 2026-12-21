@@ -20,142 +20,142 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'es';
 
-  static String m0(arg0) =>
+  static String m1(arg0) =>
       "${arg0} ha cambiado la configuración de los mensajes que desaparecen.";
 
-  static String m1(arg0) =>
+  static String m2(arg0) =>
       "Esperando a que ${arg0} se conecte y establezca una sesión cifrada.";
 
-  static String m2(count, arg0) =>
+  static String m3(count, arg0) =>
       "${Intl.plural(count, one: '¿Eliminar ${arg0} mensaje?', other: '¿Eliminar ${arg0} mensajes?')}";
 
-  static String m3(arg0, arg1) => "${arg0} ha añadido ${arg1}";
+  static String m4(arg0, arg1) => "${arg0} ha añadido ${arg1}";
 
-  static String m4(arg0) => "${arg0} salió";
+  static String m5(arg0) => "${arg0} salió";
 
-  static String m5(arg0) =>
+  static String m6(arg0) =>
       "${arg0} se ha unido al grupo mediante un enlace de invitación";
 
-  static String m6(arg0, arg1) => "${arg0} ha eliminado ${arg1}";
+  static String m7(arg0, arg1) => "${arg0} ha eliminado ${arg1}";
 
-  static String m7(arg0, arg1) => "${arg0} ha fijado ${arg1}";
+  static String m8(arg0, arg1) => "${arg0} ha fijado ${arg1}";
 
-  static String m8(count, arg0) =>
+  static String m9(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} Conversación', other: '${arg0} Conversaciones')}";
 
-  static String m9(arg0) => "Círculos de ${arg0}";
+  static String m10(arg0) => "Círculos de ${arg0}";
 
-  static String m10(arg0) => "ID de Mixin: ${arg0}";
+  static String m11(arg0) => "ID de Mixin: ${arg0}";
 
-  static String m11(arg0) => "Eliminar chat: ${arg0}";
+  static String m12(arg0) => "Eliminar chat: ${arg0}";
 
-  static String m13(arg0) => "${arg0} ha creado este grupo";
+  static String m14(arg0) => "${arg0} ha creado este grupo";
 
-  static String m14(arg0) => "¿Quieres eliminar el círculo ${arg0}?";
+  static String m15(arg0) => "¿Quieres eliminar el círculo ${arg0}?";
 
-  static String m15(arg0) => "${arg0} eliminó este mensaje.";
+  static String m16(arg0) => "${arg0} eliminó este mensaje.";
 
-  static String m16(count, arg0) =>
+  static String m17(count, arg0) =>
       "${Intl.plural(count, one: 'El depósito llegará tras ${arg0} confirmación de bloque', other: 'El depósito llegará tras ${arg0} confirmaciones de bloque')}";
 
-  static String m17(arg0, arg1) => "Depósito mínimo: ${arg0} ${arg1}";
+  static String m18(arg0, arg1) => "Depósito mínimo: ${arg0} ${arg1}";
 
-  static String m18(arg0) => "Depósito ${arg0}";
+  static String m23(arg0) => "Depósito ${arg0}";
 
-  static String m19(arg0) =>
+  static String m24(arg0) =>
       "${arg0} ha desactivado los mensajes que desaparecen";
 
-  static String m20(arg0) => "El tiempo máximo es ${arg0}.";
+  static String m25(arg0) => "El tiempo máximo es ${arg0}.";
 
-  static String m21(arg0) =>
+  static String m26(arg0) =>
       "ERROR 20124: Tarifa de transacción insuficiente. Asegúrate de que tu cartera tenga ${arg0} como tarifa";
 
-  static String m22(arg0, arg1) =>
+  static String m27(arg0, arg1) =>
       "ERROR 30102: formato de dirección no válido. Introduce la dirección ${arg0} ${arg1} correcta.";
 
-  static String m23(arg0) =>
+  static String m28(arg0) =>
       "ERROR 10006: Actualiza Mixin(${arg0}) para seguir usando el servicio.";
 
-  static String m24(count, arg0) =>
+  static String m29(count, arg0) =>
       "${Intl.plural(count, one: 'ERROR 20119: PIN incorrecto. Todavía tienes ${arg0} oportunidad. Espera 24 horas para volver a intentarlo más tarde.', other: 'ERROR 20119: PIN incorrecto. Todavía tienes ${arg0} oportunidades. Espera 24 horas para volver a intentarlo más tarde.')}";
 
-  static String m25(arg0) => "El servidor está en mantenimiento: ${arg0}";
+  static String m30(arg0) => "El servidor está en mantenimiento: ${arg0}";
 
-  static String m26(arg0) => "ERROR: ${arg0}";
+  static String m31(arg0) => "ERROR: ${arg0}";
 
-  static String m27(arg0) => "ERROR: ${arg0}";
+  static String m32(arg0) => "ERROR: ${arg0}";
 
-  static String m28(arg0) => "Mensaje ${arg0}";
+  static String m33(arg0) => "Mensaje ${arg0}";
 
-  static String m29(arg0) => "Quitar ${arg0}";
+  static String m34(arg0) => "Quitar ${arg0}";
 
-  static String m30(count, arg0) =>
+  static String m35(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} Hora', other: '${arg0} Horas')}";
 
-  static String m31(arg0) => "Se ha unido en ${arg0}";
+  static String m36(arg0) => "Se ha unido en ${arg0}";
 
-  static String m33(arg0) =>
+  static String m38(arg0) =>
       "Te enviaremos un código de 4 dígitos a tu número de teléfono ${arg0}. Introduce el código en la siguiente pantalla.";
 
-  static String m34(arg0) =>
+  static String m39(arg0) =>
       "Introduce el código de 4 dígitos que te enviamos a ${arg0}";
 
-  static String m36(arg0) => "Mi ID de Mixin: ${arg0}";
+  static String m41(arg0) => "Mi ID de Mixin: ${arg0}";
 
-  static String m37(arg0, arg1) =>
+  static String m42(arg0, arg1) =>
       "Mixin Messenger ${arg0} ya está disponible, tienes ${arg1}. ¿Te gustaría descargarlo ahora?";
 
-  static String m38(arg0) => "${arg0} ahora es administrador";
+  static String m43(arg0) => "${arg0} ahora es administrador";
 
-  static String m39(arg0) => "Abrir enlace: ${arg0}";
+  static String m44(arg0) => "Abrir enlace: ${arg0}";
 
-  static String m40(arg0) => "${arg0} PARTICIPANTES";
+  static String m45(arg0) => "${arg0} PARTICIPANTES";
 
-  static String m41(count, arg0, arg1) =>
+  static String m46(count, arg0, arg1) =>
       "${Intl.plural(count, one: '${arg0}/${arg1} confirmación', other: '${arg0}/${arg1} confirmaciones')}";
 
-  static String m42(count, arg0) =>
+  static String m47(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} Mensaje fijado', other: '${arg0} Mensajes fijados')}";
 
-  static String m43(arg0) => "Reenviar código en ${arg0} s";
+  static String m48(arg0) => "Reenviar código en ${arg0} s";
 
-  static String m44(count, arg0) =>
+  static String m49(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} mensaje relacionado', other: '${arg0} mensajes relacionados')}";
 
-  static String m45(arg0, arg1) =>
+  static String m50(arg0, arg1) =>
       "${arg0} ha establecido el tiempo de desaparición del mensaje a ${arg1}";
 
-  static String m46(arg0) =>
+  static String m51(arg0) =>
       "Si continúas, tu perfil y los detalles de tu cuenta se eliminarán el ${arg0}. le nuestro documento para **aprender más**.";
 
-  static String m47(arg0, arg1) =>
+  static String m52(arg0, arg1) =>
       "¿Estás seguro de que quieres enviar un ${arg0} desde ${arg1}?";
 
-  static String m48(arg0) => "¿Estás seguro de que quieres enviar el ${arg0}?";
+  static String m53(arg0) => "¿Estás seguro de que quieres enviar el ${arg0}?";
 
-  static String m49(arg0) => "No se puede abrir el archivo: ${arg0}";
+  static String m54(arg0) => "No se puede abrir el archivo: ${arg0}";
 
-  static String m50(count) =>
+  static String m55(count) =>
       "${Intl.plural(count, one: 'día', other: 'días')}";
 
-  static String m51(count) =>
+  static String m56(count) =>
       "${Intl.plural(count, one: 'hora', other: 'horas')}";
 
-  static String m52(count) =>
+  static String m57(count) =>
       "${Intl.plural(count, one: 'minuto', other: 'minutos')}";
 
-  static String m53(count) =>
+  static String m58(count) =>
       "${Intl.plural(count, one: 'segundo', other: 'segundos')}";
 
-  static String m54(count) =>
+  static String m59(count) =>
       "${Intl.plural(count, one: 'semana', other: 'semanas')}";
 
-  static String m55(arg0) =>
+  static String m60(arg0) =>
       "¡La versión actual (${arg0}) ya no está disponible!\nHaz clic en Actualizar a continuación para actualizar a la última versión de Google Play.";
 
-  static String m56(arg0) => "valor ahora ${arg0}";
+  static String m61(arg0) => "valor ahora ${arg0}";
 
-  static String m57(arg0) => "valor entonces ${arg0}";
+  static String m62(arg0) => "valor entonces ${arg0}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -238,7 +238,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "changeNumberInstead": MessageLookupByLibrary.simpleMessage(
       "Cambiar número",
     ),
-    "changedDisappearingMessageSettings": m0,
+    "changedDisappearingMessageSettings": m1,
     "chatBackup": MessageLookupByLibrary.simpleMessage(
       "Copia de seguridad de chat",
     ),
@@ -248,12 +248,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "chatBotReceptionTitle": MessageLookupByLibrary.simpleMessage(
       "Toca el botón para interactuar con el bot",
     ),
-    "chatDecryptionFailedHint": m1,
-    "chatDeleteMessage": m2,
-    "chatGroupAdd": m3,
-    "chatGroupExit": m4,
-    "chatGroupJoin": m5,
-    "chatGroupRemove": m6,
+    "chatDecryptionFailedHint": m2,
+    "chatDeleteMessage": m3,
+    "chatGroupAdd": m4,
+    "chatGroupExit": m5,
+    "chatGroupJoin": m6,
+    "chatGroupRemove": m7,
     "chatHintE2e": MessageLookupByLibrary.simpleMessage(
       "Cifrado de extremo a extremo",
     ),
@@ -266,15 +266,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "chatNotSupportViewOnPhone": MessageLookupByLibrary.simpleMessage(
       "Este tipo de mensaje no es compatible. Revísalo en tu teléfono.",
     ),
-    "chatPinMessage": m7,
+    "chatPinMessage": m8,
     "chatTextSize": MessageLookupByLibrary.simpleMessage(
       "Tamaño del texto del chat",
     ),
     "checkNewVersion": MessageLookupByLibrary.simpleMessage(
       "Comprobar nueva versión",
     ),
-    "circleSubtitle": m8,
-    "circleTitle": m9,
+    "circleSubtitle": m9,
+    "circleTitle": m10,
     "circles": MessageLookupByLibrary.simpleMessage("Círculos"),
     "clear": MessageLookupByLibrary.simpleMessage("Borrar"),
     "clearChat": MessageLookupByLibrary.simpleMessage("Vaciar la conversación"),
@@ -290,7 +290,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "confirm": MessageLookupByLibrary.simpleMessage("Confirmar"),
     "contact": MessageLookupByLibrary.simpleMessage("Contacto"),
-    "contactMixinId": m10,
+    "contactMixinId": m11,
     "contactMuteTitle": MessageLookupByLibrary.simpleMessage(
       "Silenciar notificaciones para…",
     ),
@@ -301,7 +301,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "contentVoice": MessageLookupByLibrary.simpleMessage("[Llamada de voz]"),
     "continueText": MessageLookupByLibrary.simpleMessage("Continuar"),
     "conversation": MessageLookupByLibrary.simpleMessage("Conversación"),
-    "conversationDeleteTitle": m11,
+    "conversationDeleteTitle": m12,
     "copy": MessageLookupByLibrary.simpleMessage("Copiar"),
     "copyInvite": MessageLookupByLibrary.simpleMessage(
       "Copiar enlace de invitación",
@@ -313,7 +313,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Nueva conversación",
     ),
     "createGroup": MessageLookupByLibrary.simpleMessage("Nuevo grupo"),
-    "createdThisGroup": m13,
+    "createdThisGroup": m14,
     "customTime": MessageLookupByLibrary.simpleMessage("Tiempo personalizado"),
     "dark": MessageLookupByLibrary.simpleMessage("Oscuro"),
     "dataAndStorageUsage": MessageLookupByLibrary.simpleMessage(
@@ -344,21 +344,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteForMe": MessageLookupByLibrary.simpleMessage("Eliminar para mí"),
     "deleteGroup": MessageLookupByLibrary.simpleMessage("Eliminar grupo"),
     "deleteMyAccount": MessageLookupByLibrary.simpleMessage("Borrar mi cuenta"),
-    "deleteTheCircle": m14,
-    "deletedThisMessage": m15,
+    "deleteTheCircle": m15,
+    "deletedThisMessage": m16,
     "deposit": MessageLookupByLibrary.simpleMessage("Depósito"),
-    "depositAttention": MessageLookupByLibrary.simpleMessage(
-      "Prueba con una pequeña cantidad para el primer depósito.",
-    ),
-    "depositConfirmation": m16,
-    "depositDust": m17,
+    "depositConfirmation": m17,
+    "depositDust": m18,
     "depositMemoNotice": MessageLookupByLibrary.simpleMessage(
       "Se requiere Memo, o perderás tus monedas.",
     ),
-    "depositToken": m18,
+    "depositToken": m23,
     "developer": MessageLookupByLibrary.simpleMessage("Desarrollador"),
-    "disableDisappearingMessage": m19,
-    "disappearingCustomTimeMaxWarning": m20,
+    "disableDisappearingMessage": m24,
+    "disappearingCustomTimeMaxWarning": m25,
     "disappearingMessage": MessageLookupByLibrary.simpleMessage(
       "Mensajes que desaparecen",
     ),
@@ -439,8 +436,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorInsufficientBalance": MessageLookupByLibrary.simpleMessage(
       "ERROR 20117: Saldo insuficiente",
     ),
-    "errorInsufficientTransactionFeeWithAmount": m21,
-    "errorInvalidAddress": m22,
+    "errorInsufficientTransactionFeeWithAmount": m26,
+    "errorInvalidAddress": m27,
     "errorInvalidAddressPlain": MessageLookupByLibrary.simpleMessage(
       "ERROR 30102: formato de dirección no válido.",
     ),
@@ -465,7 +462,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorNumberReachedLimit": MessageLookupByLibrary.simpleMessage(
       "ERROR 20132: El número ha llegado al límite.",
     ),
-    "errorOldVersion": m23,
+    "errorOldVersion": m28,
     "errorOpenLocation": MessageLookupByLibrary.simpleMessage(
       "No puedo encontrar una aplicación de mapas",
     ),
@@ -490,11 +487,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorPinIncorrect": MessageLookupByLibrary.simpleMessage(
       "ERROR 20119: PIN incorrecto",
     ),
-    "errorPinIncorrectWithTimes": m24,
+    "errorPinIncorrectWithTimes": m29,
     "errorRecaptchaIsInvalid": MessageLookupByLibrary.simpleMessage(
       "ERROR 10004: Recaptcha no es válido",
     ),
-    "errorServer5xxCode": m25,
+    "errorServer5xxCode": m30,
     "errorTooManyRequest": MessageLookupByLibrary.simpleMessage(
       "ERROR 429: Límite de tasa excedido",
     ),
@@ -513,8 +510,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorUnableToOpenMedia": MessageLookupByLibrary.simpleMessage(
       "No puedo encontrar una aplicación capaz de abrir este medio.",
     ),
-    "errorUnknownWithCode": m26,
-    "errorUnknownWithMessage": m27,
+    "errorUnknownWithCode": m31,
+    "errorUnknownWithMessage": m32,
     "errorUploadAttachmentFailed": MessageLookupByLibrary.simpleMessage(
       "No se ha podido cargar el archivo adjunto del mensaje",
     ),
@@ -561,8 +558,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "groupName": MessageLookupByLibrary.simpleMessage("Nombre del grupo"),
     "groupParticipants": MessageLookupByLibrary.simpleMessage("Participantes"),
-    "groupPopMenuMessage": m28,
-    "groupPopMenuRemove": m29,
+    "groupPopMenuMessage": m33,
+    "groupPopMenuRemove": m34,
     "groups": MessageLookupByLibrary.simpleMessage("Grupos"),
     "groupsInCommon": MessageLookupByLibrary.simpleMessage("Grupos en común"),
     "help": MessageLookupByLibrary.simpleMessage("Ayuda"),
@@ -570,7 +567,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hiddenAssets": MessageLookupByLibrary.simpleMessage("Activos ocultos"),
     "hide": MessageLookupByLibrary.simpleMessage("Ocultar"),
     "hideMixin": MessageLookupByLibrary.simpleMessage("Ocultar Mixin"),
-    "hour": m30,
+    "hour": m35,
     "howAreYou": MessageLookupByLibrary.simpleMessage("Hola, ¿cómo estás?"),
     "iAmGood": MessageLookupByLibrary.simpleMessage("Estoy bien."),
     "ignoreThisVersion": MessageLookupByLibrary.simpleMessage(
@@ -592,9 +589,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "joinGroupWithPlus": MessageLookupByLibrary.simpleMessage(
       "+ Unirse al grupo",
     ),
-    "joinedIn": m31,
-    "landingInvitationDialogContent": m33,
-    "landingValidationTitle": m34,
+    "joinedIn": m36,
+    "landingInvitationDialogContent": m38,
+    "landingValidationTitle": m39,
     "learnMore": MessageLookupByLibrary.simpleMessage(
       "Obtener más información",
     ),
@@ -653,7 +650,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Transacción multigrado",
     ),
     "mute": MessageLookupByLibrary.simpleMessage("Silenciar"),
-    "myMixinId": m36,
+    "myMixinId": m41,
     "myStickers": MessageLookupByLibrary.simpleMessage("Mis pegatinas"),
     "na": MessageLookupByLibrary.simpleMessage("N/D"),
     "name": MessageLookupByLibrary.simpleMessage("Nombre"),
@@ -664,7 +661,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "newVersionAvailable": MessageLookupByLibrary.simpleMessage(
       "Nueva versión disponible",
     ),
-    "newVersionDescription": m37,
+    "newVersionDescription": m42,
     "next": MessageLookupByLibrary.simpleMessage("Próximo"),
     "nextConversation": MessageLookupByLibrary.simpleMessage(
       "Próxima conversación",
@@ -689,7 +686,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Las notificaciones no están permitidas, ve a Configuración de notificaciones para activarlas.",
     ),
     "notifications": MessageLookupByLibrary.simpleMessage("Notificaciones"),
-    "nowAnAddmin": m38,
+    "nowAnAddmin": m43,
     "objects": MessageLookupByLibrary.simpleMessage("Objetos"),
     "oneByOneForward": MessageLookupByLibrary.simpleMessage(
       "Adelante uno por uno",
@@ -699,21 +696,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "openHomePage": MessageLookupByLibrary.simpleMessage(
       "Abrir página de inicio",
     ),
-    "openLink": m39,
+    "openLink": m44,
     "openLogDirectory": MessageLookupByLibrary.simpleMessage(
       "abrir directorio de registro",
     ),
     "originalImage": MessageLookupByLibrary.simpleMessage("Original"),
     "owner": MessageLookupByLibrary.simpleMessage("Propietario"),
-    "participantsCount": m40,
-    "pendingConfirmation": m41,
+    "participantsCount": m45,
+    "pendingConfirmation": m46,
     "phoneNumber": MessageLookupByLibrary.simpleMessage("Número de teléfono"),
     "photos": MessageLookupByLibrary.simpleMessage("Fotos"),
     "pickAConversation": MessageLookupByLibrary.simpleMessage(
       "Selecciona una conversación y comienza a enviar un mensaje",
     ),
     "pinTitle": MessageLookupByLibrary.simpleMessage("Fijar"),
-    "pinnedMessageTitle": m42,
+    "pinnedMessageTitle": m47,
     "post": MessageLookupByLibrary.simpleMessage("Publicar"),
     "preferences": MessageLookupByLibrary.simpleMessage("Preferencias"),
     "previousConversation": MessageLookupByLibrary.simpleMessage(
@@ -750,7 +747,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "¿Enviar el registro de conversación a los desarrolladores?",
     ),
     "resendCode": MessageLookupByLibrary.simpleMessage("Reenviar codigo"),
-    "resendCodeIn": m43,
+    "resendCodeIn": m48,
     "reset": MessageLookupByLibrary.simpleMessage("Reiniciar"),
     "resetLink": MessageLookupByLibrary.simpleMessage("Restablecer enlace"),
     "restoreChat": MessageLookupByLibrary.simpleMessage("Restaurar chat"),
@@ -790,7 +787,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchPlaceholderNumber": MessageLookupByLibrary.simpleMessage(
       "Buscar Mixin ID o número de teléfono:",
     ),
-    "searchRelatedMessage": m44,
+    "searchRelatedMessage": m49,
     "searchUnread": MessageLookupByLibrary.simpleMessage("Buscar no leído"),
     "secretUrl": MessageLookupByLibrary.simpleMessage(
       "https://mixin.one/pages/1000007",
@@ -812,14 +809,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Enviar sin sonido",
     ),
     "set": MessageLookupByLibrary.simpleMessage("Establecer"),
-    "setDisappearingMessageTimeTo": m45,
+    "setDisappearingMessageTimeTo": m50,
     "settingAuthSearchHint": MessageLookupByLibrary.simpleMessage(
       "ID de Mixin, nombre",
     ),
     "settingBackupTips": MessageLookupByLibrary.simpleMessage(
       "Haz una copia de seguridad de tu historial de chat en iCloud. si pierdes tu iPhone o cambias a uno nuevo, puedes restaurar tu historial de chat cuando reinstales Mixin Messenger. Los mensajes de los que realizas una copia de seguridad no están protegidos por el cifrado de extremo a extremo de Mixin Messenger mientras estás en iCloud.",
     ),
-    "settingDeleteAccountPinContent": m46,
+    "settingDeleteAccountPinContent": m51,
     "settingDeleteAccountUrl": MessageLookupByLibrary.simpleMessage(
       "https://support.mixin.one/en/article/how-to-delete-my-account-19fkagl",
     ),
@@ -830,8 +827,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "shareContact": MessageLookupByLibrary.simpleMessage("Compartir contacto"),
     "shareError": MessageLookupByLibrary.simpleMessage("Compartir error."),
     "shareLink": MessageLookupByLibrary.simpleMessage("Compartir enlace"),
-    "shareMessageDescription": m47,
-    "shareMessageDescriptionEmpty": m48,
+    "shareMessageDescription": m52,
+    "shareMessageDescriptionEmpty": m53,
     "sharedMedia": MessageLookupByLibrary.simpleMessage("Medios compartidos"),
     "show": MessageLookupByLibrary.simpleMessage("Espectáculo"),
     "showAvatar": MessageLookupByLibrary.simpleMessage("Mostrar avatar"),
@@ -905,13 +902,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "transfer": MessageLookupByLibrary.simpleMessage("Transferir"),
     "travelAndPlaces": MessageLookupByLibrary.simpleMessage("Viajes y lugares"),
     "typeMessage": MessageLookupByLibrary.simpleMessage("Escribe el mensaje"),
-    "unableToOpenFile": m49,
+    "unableToOpenFile": m54,
     "unblock": MessageLookupByLibrary.simpleMessage("Desbloquear"),
-    "unitDay": m50,
-    "unitHour": m51,
-    "unitMinute": m52,
-    "unitSecond": m53,
-    "unitWeek": m54,
+    "unitDay": m55,
+    "unitHour": m56,
+    "unitMinute": m57,
+    "unitSecond": m58,
+    "unitWeek": m59,
     "unmute": MessageLookupByLibrary.simpleMessage("Desactivar silencio"),
     "unpin": MessageLookupByLibrary.simpleMessage("Desanclar"),
     "unpinAllMessages": MessageLookupByLibrary.simpleMessage(
@@ -924,14 +921,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Mensajes no leídos",
     ),
     "updateMixin": MessageLookupByLibrary.simpleMessage("Actualizar Mixin"),
-    "updateMixinDescription": m55,
+    "updateMixinDescription": m60,
     "upgrade": MessageLookupByLibrary.simpleMessage("Mejora"),
     "upgrading": MessageLookupByLibrary.simpleMessage("Actualizando"),
     "userNotFound": MessageLookupByLibrary.simpleMessage(
       "Usuario no encontrado",
     ),
-    "valueNow": m56,
-    "valueThen": m57,
+    "valueNow": m61,
+    "valueThen": m62,
     "verifyPin": MessageLookupByLibrary.simpleMessage("Verificar PIN"),
     "video": MessageLookupByLibrary.simpleMessage("Video"),
     "videos": MessageLookupByLibrary.simpleMessage("Vídeos"),

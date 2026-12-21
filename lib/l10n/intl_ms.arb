@@ -53,7 +53,6 @@
 "deleteForMe" : "Padamkan untuk saya",
 "deleteGroup" : "Padam Kumpulan",
 "deposit" : "Deposit",
-"depositAttention" : "Cuba sedikit untuk deposit pertama.",
 "depositConfirmation" : "{count, plural, one{Deposit akan sampai {arg0} pengesahan sekatan} other{Deposit akan tiba setelah sekurang-kurangnya {arg0} pengesahan sekatan}}",
 "depositDust" : "Deposit minimum: {arg0} {arg1}",
 "depositMemoNotice" : "Memo diperlukan, atau anda akan kehilangan syiling anda.",

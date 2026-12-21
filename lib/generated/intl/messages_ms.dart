@@ -20,80 +20,80 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'ms';
 
-  static String m2(count, arg0) =>
+  static String m3(count, arg0) =>
       "${Intl.plural(count, one: 'null', other: 'Padamkan ${arg0} mesej?')}";
 
-  static String m3(arg0, arg1) => "${arg0} menambahkan ${arg1}";
+  static String m4(arg0, arg1) => "${arg0} menambahkan ${arg1}";
 
-  static String m4(arg0) => "Tinggal ${arg0}";
+  static String m5(arg0) => "Tinggal ${arg0}";
 
-  static String m5(arg0) =>
+  static String m6(arg0) =>
       "${arg0} menyertai kumpulan melalui pautan jemputan";
 
-  static String m6(arg0, arg1) => "${arg0} mengalih keluar ${arg1}";
+  static String m7(arg0, arg1) => "${arg0} mengalih keluar ${arg1}";
 
-  static String m8(count, arg0) =>
+  static String m9(count, arg0) =>
       "${Intl.plural(count, one: 'null', other: '${arg0} Perbualan')}";
 
-  static String m9(arg0) => "Lingkaran ${arg0}";
+  static String m10(arg0) => "Lingkaran ${arg0}";
 
-  static String m10(arg0) => "Mixin ID: ${arg0}";
+  static String m11(arg0) => "Mixin ID: ${arg0}";
 
-  static String m16(count, arg0) =>
+  static String m17(count, arg0) =>
       "${Intl.plural(count, one: 'Deposit akan sampai ${arg0} pengesahan sekatan', other: 'Deposit akan tiba setelah sekurang-kurangnya ${arg0} pengesahan sekatan')}";
 
-  static String m17(arg0, arg1) => "Deposit minimum: ${arg0} ${arg1}";
+  static String m18(arg0, arg1) => "Deposit minimum: ${arg0} ${arg1}";
 
-  static String m18(arg0) => "Deposit ${arg0}";
+  static String m23(arg0) => "Deposit ${arg0}";
 
-  static String m23(arg0) =>
+  static String m28(arg0) =>
       "RALAT 10006: Sila kemas kini Mixin(${arg0}) untuk terus menggunakan perkhidmatan ini.";
 
-  static String m24(count, arg0) =>
+  static String m29(count, arg0) =>
       "${Intl.plural(count, one: 'null', other: 'RALAT 20119: PIN tidak betul. Anda masih mempunyai ${arg0} peluang. Sila tunggu selama 24 jam untuk cuba lagi kemudian.')}";
 
-  static String m25(arg0) => "Pelayan sedang dalam penyelenggaraan: ${arg0}";
+  static String m30(arg0) => "Pelayan sedang dalam penyelenggaraan: ${arg0}";
 
-  static String m26(arg0) => "RALAT: ${arg0}";
+  static String m31(arg0) => "RALAT: ${arg0}";
 
-  static String m27(arg0) => "RALAT: ${arg0}";
+  static String m32(arg0) => "RALAT: ${arg0}";
 
-  static String m28(arg0) => "Mesej ${arg0}";
+  static String m33(arg0) => "Mesej ${arg0}";
 
-  static String m29(arg0) => "Alih keluar ${arg0}";
+  static String m34(arg0) => "Alih keluar ${arg0}";
 
-  static String m30(count, arg0) =>
+  static String m35(count, arg0) =>
       "${Intl.plural(count, one: 'null', other: '${arg0} Jam')}";
 
-  static String m31(arg0) => "Menyertai ${arg0}";
+  static String m36(arg0) => "Menyertai ${arg0}";
 
-  static String m33(arg0) =>
+  static String m38(arg0) =>
       "Kami akan menghantar kod 4 digit ke nombor telefon anda ${arg0}, sila masukkan kod di skrin seterusnya.";
 
-  static String m34(arg0) =>
+  static String m39(arg0) =>
       "Masukkan kod 4 digit yang dihantar kepada anda di ${arg0}";
 
-  static String m36(arg0) => "ID Mixin Saya: ${arg0}";
+  static String m41(arg0) => "ID Mixin Saya: ${arg0}";
 
-  static String m41(count, arg0, arg1) =>
+  static String m46(count, arg0, arg1) =>
       "${Intl.plural(count, one: 'null', other: '${arg0}/${arg1} pengesahan')}";
 
-  static String m43(arg0) => "Hantar semula kod dalam ${arg0} s";
+  static String m48(arg0) => "Hantar semula kod dalam ${arg0} s";
 
-  static String m44(count, arg0) =>
+  static String m49(count, arg0) =>
       "${Intl.plural(count, one: 'null', other: '${arg0} mesej berkaitan')}";
 
-  static String m47(arg0, arg1) =>
+  static String m52(arg0, arg1) =>
       "Adakah anda pasti mahu menghantar ${arg0} dari ${arg1}?";
 
-  static String m48(arg0) => "Adakah anda pasti mahu menghantar ${arg0}?";
+  static String m53(arg0) => "Adakah anda pasti mahu menghantar ${arg0}?";
 
-  static String m55(arg0) =>
+  static String m60(arg0) =>
       "Versi semasa (${arg0}) tidak lagi tersedia!\nSila klik Kemas kini di bawah untuk mengemas kini ke versi terbaharu dari Google Play.";
 
-  static String m56(arg0) => "nilai sekarang ${arg0}";
+  static String m61(arg0) => "nilai sekarang ${arg0}";
 
-  static String m57(arg0) => "nilai maka ${arg0}";
+  static String m62(arg0) => "nilai maka ${arg0}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -139,22 +139,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "chatBackupAndRestore": MessageLookupByLibrary.simpleMessage(
       "Sandaran dan Pemulihan Sembang",
     ),
-    "chatDeleteMessage": m2,
-    "chatGroupAdd": m3,
-    "chatGroupExit": m4,
-    "chatGroupJoin": m5,
-    "chatGroupRemove": m6,
+    "chatDeleteMessage": m3,
+    "chatGroupAdd": m4,
+    "chatGroupExit": m5,
+    "chatGroupJoin": m6,
+    "chatGroupRemove": m7,
     "chatNotSupportUrl": MessageLookupByLibrary.simpleMessage(
       "https://support.mixin.one/en/article/how-to-do-when-you-receive-a-message-like-this-this-type-of-message-is-not-supported-please-upgrade-mixin-17j1t3p",
     ),
-    "circleSubtitle": m8,
-    "circleTitle": m9,
+    "circleSubtitle": m9,
+    "circleTitle": m10,
     "circles": MessageLookupByLibrary.simpleMessage("Lingkaran"),
     "clear": MessageLookupByLibrary.simpleMessage("Kosong"),
     "clearChat": MessageLookupByLibrary.simpleMessage("Kosongkan Sembang"),
     "confirm": MessageLookupByLibrary.simpleMessage("Sahkan"),
     "contact": MessageLookupByLibrary.simpleMessage("Kenalan"),
-    "contactMixinId": m10,
+    "contactMixinId": m11,
     "contactMuteTitle": MessageLookupByLibrary.simpleMessage(
       "Senyapkan pemberitahuan untuk…",
     ),
@@ -181,15 +181,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteForMe": MessageLookupByLibrary.simpleMessage("Padamkan untuk saya"),
     "deleteGroup": MessageLookupByLibrary.simpleMessage("Padam Kumpulan"),
     "deposit": MessageLookupByLibrary.simpleMessage("Deposit"),
-    "depositAttention": MessageLookupByLibrary.simpleMessage(
-      "Cuba sedikit untuk deposit pertama.",
-    ),
-    "depositConfirmation": m16,
-    "depositDust": m17,
+    "depositConfirmation": m17,
+    "depositDust": m18,
     "depositMemoNotice": MessageLookupByLibrary.simpleMessage(
       "Memo diperlukan, atau anda akan kehilangan syiling anda.",
     ),
-    "depositToken": m18,
+    "depositToken": m23,
     "developer": MessageLookupByLibrary.simpleMessage("Pemaju"),
     "dismissAsAdmin": MessageLookupByLibrary.simpleMessage(
       "Ketepikan pentadbir",
@@ -249,7 +246,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorNumberReachedLimit": MessageLookupByLibrary.simpleMessage(
       "RALAT 20132: Angka telah mencapai had.",
     ),
-    "errorOldVersion": m23,
+    "errorOldVersion": m28,
     "errorOpenLocation": MessageLookupByLibrary.simpleMessage(
       "Tidak dapat mencari aplikasi peta",
     ),
@@ -274,11 +271,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorPinIncorrect": MessageLookupByLibrary.simpleMessage(
       "RALAT 20119: PIN tidak betul",
     ),
-    "errorPinIncorrectWithTimes": m24,
+    "errorPinIncorrectWithTimes": m29,
     "errorRecaptchaIsInvalid": MessageLookupByLibrary.simpleMessage(
       "RALAT 10004: Recaptcha tidak sah",
     ),
-    "errorServer5xxCode": m25,
+    "errorServer5xxCode": m30,
     "errorTooManyRequest": MessageLookupByLibrary.simpleMessage(
       "RALAT 429: Had kadar melebihi",
     ),
@@ -294,8 +291,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorUnableToOpenMedia": MessageLookupByLibrary.simpleMessage(
       "Tidak dapat mencari aplikasi yang dapat buka media ini.",
     ),
-    "errorUnknownWithCode": m26,
-    "errorUnknownWithMessage": m27,
+    "errorUnknownWithCode": m31,
+    "errorUnknownWithMessage": m32,
     "errorUsedPhone": MessageLookupByLibrary.simpleMessage(
       "RALAT 20122: Telefon digunakan oleh orang lain.",
     ),
@@ -333,12 +330,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Anda tidak dapat menghantar mesej kepada kumpulan ini kerana anda bukan lagi peserta.",
     ),
     "groupName": MessageLookupByLibrary.simpleMessage("Nama kumpulan"),
-    "groupPopMenuMessage": m28,
-    "groupPopMenuRemove": m29,
+    "groupPopMenuMessage": m33,
+    "groupPopMenuRemove": m34,
     "helpCenter": MessageLookupByLibrary.simpleMessage("Pusat bantuan"),
     "hiddenAssets": MessageLookupByLibrary.simpleMessage("Aset Tersembunyi"),
     "hide": MessageLookupByLibrary.simpleMessage("Sembunyii"),
-    "hour": m30,
+    "hour": m35,
     "initializing": MessageLookupByLibrary.simpleMessage("Memulakan…"),
     "invalidStickerFormat": MessageLookupByLibrary.simpleMessage(
       "Format pelekat tidak sah",
@@ -349,9 +346,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "inviteToGroupViaLink": MessageLookupByLibrary.simpleMessage(
       "Jemput ke Kumpulan melalui Pautan",
     ),
-    "joinedIn": m31,
-    "landingInvitationDialogContent": m33,
-    "landingValidationTitle": m34,
+    "joinedIn": m36,
+    "landingInvitationDialogContent": m38,
+    "landingValidationTitle": m39,
     "learnMore": MessageLookupByLibrary.simpleMessage("Ketahui Lebih Lanjut"),
     "live": MessageLookupByLibrary.simpleMessage("Langsung"),
     "loadingTime": MessageLookupByLibrary.simpleMessage(
@@ -380,7 +377,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "multisigTransaction": MessageLookupByLibrary.simpleMessage(
       "Transaksi Multisig",
     ),
-    "myMixinId": m36,
+    "myMixinId": m41,
     "na": MessageLookupByLibrary.simpleMessage("N/A"),
     "name": MessageLookupByLibrary.simpleMessage("Nama"),
     "networkError": MessageLookupByLibrary.simpleMessage("Ralat rangkaian"),
@@ -405,7 +402,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "oneYear": MessageLookupByLibrary.simpleMessage("1 tahun"),
     "openHomePage": MessageLookupByLibrary.simpleMessage("Buka laman Utama"),
     "owner": MessageLookupByLibrary.simpleMessage("pemilik"),
-    "pendingConfirmation": m41,
+    "pendingConfirmation": m46,
     "phoneNumber": MessageLookupByLibrary.simpleMessage("Nombor telefon"),
     "photos": MessageLookupByLibrary.simpleMessage("Foto"),
     "post": MessageLookupByLibrary.simpleMessage("Kirim"),
@@ -422,7 +419,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "removeContact": MessageLookupByLibrary.simpleMessage("Buang kenalan"),
     "report": MessageLookupByLibrary.simpleMessage("Lapor"),
     "resendCode": MessageLookupByLibrary.simpleMessage("Hantar semula kod"),
-    "resendCodeIn": m43,
+    "resendCodeIn": m48,
     "restoreChat": MessageLookupByLibrary.simpleMessage("Pulihkan Sembang"),
     "restoreChatTip": MessageLookupByLibrary.simpleMessage(
       "Pulihkan sejarah sembang anda daripada peranti lain. Pastikan kedua-dua peranti disambungkan ke Wi-Fi atau hotspot yang sama.",
@@ -449,7 +446,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchPlaceholderAsset": MessageLookupByLibrary.simpleMessage(
       "Nama, Simbol",
     ),
-    "searchRelatedMessage": m44,
+    "searchRelatedMessage": m49,
     "secretUrl": MessageLookupByLibrary.simpleMessage(
       "https://mixin.one/pages/1000007",
     ),
@@ -462,8 +459,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "share": MessageLookupByLibrary.simpleMessage("Berkongsi"),
     "shareError": MessageLookupByLibrary.simpleMessage("Kongsi ralat"),
     "shareLink": MessageLookupByLibrary.simpleMessage("Kongsi pautan"),
-    "shareMessageDescription": m47,
-    "shareMessageDescriptionEmpty": m48,
+    "shareMessageDescription": m52,
+    "shareMessageDescriptionEmpty": m53,
     "sharedMedia": MessageLookupByLibrary.simpleMessage("Media Berkongsi"),
     "show": MessageLookupByLibrary.simpleMessage("Tunjuk"),
     "signIn": MessageLookupByLibrary.simpleMessage("Log masuk"),
@@ -505,13 +502,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "unblock": MessageLookupByLibrary.simpleMessage("Buka sekatan"),
     "unmute": MessageLookupByLibrary.simpleMessage("Nyahsenyap"),
     "updateMixin": MessageLookupByLibrary.simpleMessage("Kemas kini Mixin"),
-    "updateMixinDescription": m55,
+    "updateMixinDescription": m60,
     "upgrading": MessageLookupByLibrary.simpleMessage("Menaik taraf"),
     "userNotFound": MessageLookupByLibrary.simpleMessage(
       "Pengguna tidak ditemui",
     ),
-    "valueNow": m56,
-    "valueThen": m57,
+    "valueNow": m61,
+    "valueThen": m62,
     "verifyPin": MessageLookupByLibrary.simpleMessage("Sahkan PIN"),
     "video": MessageLookupByLibrary.simpleMessage("Video"),
     "videos": MessageLookupByLibrary.simpleMessage("Video"),

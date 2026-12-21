@@ -106,7 +106,6 @@
 "deleteTheCircle" : "{arg0}のグループリストを削除しますか？",
 "deletedThisMessage" : "{arg0}がこのメッセージを削除しました。",
 "deposit" : "入金",
-"depositAttention" : "注意: 最初は必ず少額で入金テストをしてください。",
 "depositConfirmation" : "{count, plural, one{入金した仮想通貨は、{arg0}ブロック確認後に着金します} other{入金した仮想通貨は、{arg0}ブロック確認後に着金します}}",
 "depositDust" : "最低入金額: {arg0} {arg1}",
 "depositMemoNotice" : "メモが必要です、メモを添付せずに送金した場合に資産を失うおそれがあります",

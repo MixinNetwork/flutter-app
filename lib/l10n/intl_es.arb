@@ -111,7 +111,6 @@
 "deleteTheCircle" : "¿Quieres eliminar el círculo {arg0}?",
 "deletedThisMessage" : "{arg0} eliminó este mensaje.",
 "deposit" : "Depósito",
-"depositAttention" : "Prueba con una pequeña cantidad para el primer depósito.",
 "depositConfirmation" : "{count, plural, one{El depósito llegará tras {arg0} confirmación de bloque} other{El depósito llegará tras {arg0} confirmaciones de bloque}}",
 "depositDust" : "Depósito mínimo: {arg0} {arg1}",
 "depositMemoNotice" : "Se requiere Memo, o perderás tus monedas.",
