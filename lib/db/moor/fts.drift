@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS messages_metas (
 
 CREATE INDEX IF NOT EXISTS messages_metas_doc_id_created_at ON messages_metas (doc_id, created_at);
 CREATE INDEX IF NOT EXISTS messages_metas_conversation_id_user_id_category ON messages_metas (conversation_id, user_id, category);
+CREATE INDEX IF NOT EXISTS messages_metas_created_at_message_id ON messages_metas (created_at DESC, message_id DESC);
 
 
 _deleteFtsByMessageId:

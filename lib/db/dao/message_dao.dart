@@ -13,6 +13,7 @@ import '../database_event_bus.dart';
 import '../destructive_operation_lock.dart';
 import '../event.dart';
 import '../mixin_database.dart';
+import '../search_message_page.dart';
 import '../util/util.dart';
 
 part 'message_dao.g.dart';
@@ -1722,6 +1723,73 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
           return (rowId, message);
         });
     return messages.get();
+  }
+
+  Future<SearchMessagePage> messagePageByConversationAndUser({
+    required String conversationId,
+    required String userId,
+    required int limit,
+    SearchCursor? cursor,
+    List<String>? categories,
+  }) async {
+    final anchorKey = cursor?.logicalKey;
+    final variables = <Variable<Object>>[
+      Variable<String>(conversationId),
+      Variable<String>(userId),
+    ];
+    final predicates = <String>['conversation_id = ?', 'user_id = ?'];
+    if (categories?.isNotEmpty ?? false) {
+      final placeholders = List.filled(categories!.length, '?').join(',');
+      predicates.add('category IN ($placeholders)');
+      variables.addAll(categories.map(Variable<String>.new));
+    }
+    if (anchorKey != null) {
+      predicates.add('(created_at, message_id) < (?, ?)');
+      variables.addAll([
+        Variable<int>(anchorKey.createdAtMillis),
+        Variable<String>(anchorKey.messageId),
+      ]);
+    }
+    variables.add(Variable<int>(limit + 1));
+
+    final rows = await customSelect(
+      'SELECT message_id, created_at FROM messages '
+      'WHERE ${predicates.join(' AND ')} '
+      'ORDER BY created_at DESC, message_id DESC '
+      'LIMIT ?',
+      variables: variables,
+      readsFrom: {db.messages},
+    ).get();
+
+    final hasMore = rows.length > limit;
+    final pageRows = hasMore ? rows.sublist(0, limit) : rows;
+    if (pageRows.isEmpty) {
+      return SearchMessagePage.empty;
+    }
+
+    final ids = pageRows.map((row) => row.read<String>('message_id')).toList();
+    final items = await _searchMessage(
+      (m, c, u, o) => m.messageId.isIn(ids),
+      (m, c, u, o) => Limit(ids.length, null),
+    ).get();
+    final byId = {for (final item in items) item.messageId: item};
+    final ordered = [
+      for (final id in ids)
+        if (byId.containsKey(id)) byId[id]!,
+    ];
+    final last = pageRows.last;
+    return SearchMessagePage(
+      items: ordered,
+      hasMore: hasMore,
+      nextCursor: hasMore
+          ? SearchCursor(
+              logicalKey: SearchCursorKey(
+                createdAtMillis: last.read<int>('created_at'),
+                messageId: last.read<String>('message_id'),
+              ),
+            )
+          : null,
+    );
   }
 
   Future<List<SearchMessageDetailItem>> messageByConversationAndUser({

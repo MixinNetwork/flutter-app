@@ -9,6 +9,7 @@ import '../utils/logger.dart';
 import '../widgets/message/item/action_card/action_card_data.dart';
 import 'converter/millis_date_converter.dart';
 import 'mixin_database.dart' show Message;
+import 'search_message_page.dart';
 import 'util/open_database.dart';
 
 part 'fts_database.g.dart';
@@ -33,6 +34,16 @@ class FtsDatabase extends _$FtsDatabase {
 
   @override
   int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    beforeOpen: (details) async {
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS messages_metas_created_at_message_id '
+        'ON messages_metas (created_at DESC, message_id DESC)',
+      );
+    },
+  );
 
   Future<List<String>> getAllMessageIds() =>
       (select(messagesMetas)..orderBy([
@@ -143,17 +154,16 @@ class FtsDatabase extends _$FtsDatabase {
     });
   }
 
-  /// query the fts table.
-  /// [anchorMessageId]. only return message after this message.
-  /// return messageId list.
-  Future<List<String>> fuzzySearchMessage({
+  /// Returns a raw candidate page ordered by `(created_at DESC, message_id DESC)`.
+  Future<FtsSearchPage> fuzzySearchPage({
     required String query,
     required int limit,
     required List<String> conversationIds,
+    required bool isFromNew,
     String? userId,
     List<String>? categories,
-    String? anchorMessageId,
-  }) {
+    SearchCursorKey? cursor,
+  }) async {
     final keywordFts5 = query.trim().escapeFts5();
 
     final variables = <Variable<Object>>[Variable<String>(keywordFts5)];
@@ -176,37 +186,81 @@ class FtsDatabase extends _$FtsDatabase {
     }
 
     final where = predicates.isEmpty ? '' : ' AND ${predicates.join(' AND ')}';
-
-    if (anchorMessageId == null) {
-      variables.add(Variable<int>(limit));
-      return customSelect(
-        '''
-SELECT message_id
-FROM messages_metas
-WHERE doc_id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH ?)$where
-ORDER BY created_at DESC, rowid DESC
-LIMIT ?
-''',
-        variables: variables,
-        readsFrom: {messagesMetas, messagesFts},
-      ).map((row) => row.read<String>('message_id')).get();
+    final cursorClause = cursor == null
+        ? ''
+        : ' AND (created_at, message_id) < (?, ?)';
+    if (cursor != null) {
+      variables.addAll([
+        Variable<int>(cursor.createdAtMillis),
+        Variable<String>(cursor.messageId),
+      ]);
     }
+    variables.add(Variable<int>(limit + 1));
 
-    variables.addAll([Variable<String>(anchorMessageId), Variable<int>(limit)]);
-    // One row-value comparison keeps the doc_id index; the equal OR form made
-    // SQLite scan all of messages_metas, seconds per page on a large index.
-    return customSelect(
+    final rawRows = await customSelect(
       '''
-SELECT message_id
+SELECT message_id, created_at
 FROM messages_metas
-WHERE doc_id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH ?)$where
-  AND (created_at, rowid) <
-    (SELECT created_at, rowid FROM messages_metas WHERE message_id = ?)
-ORDER BY created_at DESC, rowid DESC
+WHERE doc_id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH ?)$where$cursorClause
+ORDER BY created_at DESC, message_id DESC
 LIMIT ?
 ''',
       variables: variables,
       readsFrom: {messagesMetas, messagesFts},
-    ).map((row) => row.read<String>('message_id')).get();
+    ).get();
+
+    final hasMoreRaw = rawRows.length > limit;
+    final pageRows = hasMoreRaw ? rawRows.sublist(0, limit) : rawRows;
+    final candidates = pageRows
+        .map(
+          (row) => FtsSearchCandidate(
+            messageId: row.read<String>('message_id'),
+            createdAtMillis: row.read<int>('created_at'),
+            isFromNew: isFromNew,
+          ),
+        )
+        .toList();
+    return FtsSearchPage(
+      rows: candidates,
+      exhausted: !hasMoreRaw,
+      lastKey: candidates.isEmpty ? cursor : candidates.last.key,
+    );
+  }
+
+  /// query the fts table.
+  /// [anchorMessageId]. only return message after this message.
+  /// return messageId list.
+  Future<List<String>> fuzzySearchMessage({
+    required String query,
+    required int limit,
+    required List<String> conversationIds,
+    String? userId,
+    List<String>? categories,
+    String? anchorMessageId,
+  }) async {
+    SearchCursorKey? cursor;
+    if (anchorMessageId != null) {
+      final anchorRow = await customSelect(
+        'SELECT created_at, message_id FROM messages_metas WHERE message_id = ?',
+        variables: [Variable<String>(anchorMessageId)],
+        readsFrom: {messagesMetas},
+      ).getSingleOrNull();
+      if (anchorRow != null) {
+        cursor = SearchCursorKey(
+          createdAtMillis: anchorRow.read<int>('created_at'),
+          messageId: anchorRow.read<String>('message_id'),
+        );
+      }
+    }
+    final page = await fuzzySearchPage(
+      query: query,
+      limit: limit,
+      conversationIds: conversationIds,
+      isFromNew: true,
+      userId: userId,
+      categories: categories,
+      cursor: cursor,
+    );
+    return page.rows.map((e) => e.messageId).toList();
   }
 }

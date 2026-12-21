@@ -85,7 +85,7 @@ void main() {
 
     // Stale FTS row is hidden from search results.
     final search = await db.fuzzySearchMessage(query: 'needle', limit: 10);
-    expect(search, isEmpty);
+    expect(search.items, isEmpty);
 
     // Retry drains the pending deletion and removes both FTS rows.
     failFts = false;
@@ -177,4 +177,29 @@ void main() {
         .getSingleOrNull();
     expect(row?.read<String>('name'), 'fts_pending_mutations');
   });
+
+  test(
+    'fresh FtsMutationOwner removes pending row without prior reconcile',
+    () async {
+      final mainDb = MixinDatabase(NativeDatabase.memory());
+      final ftsDb = FtsDatabase(NativeDatabase.memory());
+      addTearDown(mainDb.close);
+      addTearDown(ftsDb.close);
+
+      await mainDb.customStatement(
+        'INSERT INTO fts_pending_mutations '
+        "(message_id, operation, generated_content) VALUES ('m-stale', 'delete', NULL)",
+      );
+      final freshOwner = FtsMutationOwner(
+        mixinDatabase: mainDb,
+        ftsDatabase: ftsDb,
+      );
+      await freshOwner.deleteMessageId('m-stale');
+
+      final remaining = await mainDb
+          .customSelect('SELECT message_id FROM fts_pending_mutations')
+          .get();
+      expect(remaining, isEmpty);
+    },
+  );
 }

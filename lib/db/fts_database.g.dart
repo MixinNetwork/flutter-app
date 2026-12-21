@@ -612,6 +612,10 @@ abstract class _$FtsDatabase extends GeneratedDatabase {
     'messages_metas_conversation_id_user_id_category',
     'CREATE INDEX IF NOT EXISTS messages_metas_conversation_id_user_id_category ON messages_metas (conversation_id, user_id, category)',
   );
+  late final Index messagesMetasCreatedAtMessageId = Index(
+    'messages_metas_created_at_message_id',
+    'CREATE INDEX IF NOT EXISTS messages_metas_created_at_message_id ON messages_metas (created_at DESC, message_id DESC)',
+  );
   Future<int> _deleteFtsByMessageId(String messageId) {
     return customUpdate(
       'DELETE FROM messages_fts WHERE "rowid" = (SELECT doc_id FROM messages_metas WHERE message_id = ?1)',
@@ -647,6 +651,7 @@ abstract class _$FtsDatabase extends GeneratedDatabase {
     messagesMetas,
     messagesMetasDocIdCreatedAt,
     messagesMetasConversationIdUserIdCategory,
+    messagesMetasCreatedAtMessageId,
   ];
 }
 

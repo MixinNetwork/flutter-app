@@ -36,17 +36,20 @@ import 'dao/user_dao.dart';
 import 'fts_database.dart';
 import 'fts_mutation_owner.dart';
 import 'mixin_database.dart';
+import 'search_message_page.dart';
 
 class Database {
   new(
     this.mixinDatabase,
     this.ftsDatabase, {
+    this.oldFtsDatabase,
     FtsMutationOwner? ftsMutationOwner,
   }) : ftsMutationOwner =
            ftsMutationOwner ??
            FtsMutationOwner(
              mixinDatabase: mixinDatabase,
              ftsDatabase: ftsDatabase,
+             oldFtsDatabase: oldFtsDatabase,
            ) {
     settingProperties = SettingPropertyStorage(mixinDatabase.propertyDao);
   }
@@ -54,6 +57,8 @@ class Database {
   final MixinDatabase mixinDatabase;
 
   final FtsDatabase ftsDatabase;
+
+  final FtsDatabase? oldFtsDatabase;
 
   final FtsMutationOwner ftsMutationOwner;
 
@@ -162,52 +167,132 @@ class Database {
   }
 
   /// [conversationIds] empty to search all conversations.
-  Future<List<SearchMessageDetailItem>> fuzzySearchMessage({
+  Future<SearchMessagePage> fuzzySearchMessage({
     required String query,
     required int limit,
     List<String> conversationIds = const [],
     String? userId,
     List<String>? categories,
-    String? anchorMessageId,
+    SearchCursor? cursor,
   }) async {
-    final messageIds = await ftsDatabase.fuzzySearchMessage(
-      query: query,
-      limit: limit,
-      conversationIds: conversationIds,
-      userId: userId,
-      categories: categories,
-      anchorMessageId: anchorMessageId,
-    );
-    final messages = await mixinDatabase.messageDao
-        .searchMessageByIds(messageIds)
-        .get();
+    final oldDb = oldFtsDatabase;
+    var oldCursor = cursor?.oldKey ?? cursor?.logicalKey;
+    var newCursor = cursor?.newKey ?? cursor?.logicalKey;
+    var oldExhausted = oldDb == null;
+    var newExhausted = false;
 
     final result = <SearchMessageDetailItem>[];
+    final seen = <String>{};
+    final staleIds = <String>{};
 
-    final staleIds = <String>[];
-    for (final messageId in messageIds) {
-      final message = messages.firstWhereOrNull(
-        (m) => m.messageId == messageId,
-      );
-      if (message != null) {
-        result.add(message);
-      } else {
-        e('fuzzySearchMessage message not found $messageId');
-        staleIds.add(messageId);
+    while (result.length < limit && !(oldExhausted && newExhausted)) {
+      final newPage = newExhausted
+          ? const FtsSearchPage(rows: [], exhausted: true, lastKey: null)
+          : await ftsDatabase.fuzzySearchPage(
+              query: query,
+              limit: limit,
+              conversationIds: conversationIds,
+              isFromNew: true,
+              userId: userId,
+              categories: categories,
+              cursor: newCursor,
+            );
+      final oldPage = (oldDb == null || oldExhausted)
+          ? const FtsSearchPage(rows: [], exhausted: true, lastKey: null)
+          : await oldDb.fuzzySearchPage(
+              query: query,
+              limit: limit,
+              conversationIds: conversationIds,
+              isFromNew: false,
+              userId: userId,
+              categories: categories,
+              cursor: oldCursor,
+            );
+
+      // Stable merge by (created_at DESC, message_id DESC).
+      final merged = <FtsSearchCandidate>[...newPage.rows, ...oldPage.rows]
+        ..sort((a, b) => a.key.compareTo(b.key));
+
+      if (merged.isEmpty) {
+        oldExhausted = true;
+        newExhausted = true;
+        break;
       }
+
+      // Materialize candidate IDs in one main-DB query.
+      final candidateIds = merged.map((c) => c.messageId).toSet().toList();
+      final messages = await mixinDatabase.messageDao
+          .searchMessageByIds(candidateIds)
+          .get();
+      final messageById = {for (final m in messages) m.messageId: m};
+
+      var consumedAllNew = true;
+      var consumedAllOld = true;
+      var nextNewCursor = newCursor;
+      var nextOldCursor = oldCursor;
+
+      for (var i = 0; i < merged.length; i++) {
+        final candidate = merged[i];
+        if (candidate.isFromNew) {
+          nextNewCursor = candidate.key;
+        } else {
+          nextOldCursor = candidate.key;
+        }
+
+        if (!seen.add(candidate.messageId)) {
+          continue;
+        }
+
+        final message = messageById[candidate.messageId];
+        if (message != null) {
+          result.add(message);
+        } else {
+          e('fuzzySearchMessage message not found ${candidate.messageId}');
+          staleIds.add(candidate.messageId);
+        }
+
+        if (result.length == limit) {
+          for (var j = i + 1; j < merged.length; j++) {
+            if (merged[j].isFromNew) {
+              consumedAllNew = false;
+            } else {
+              consumedAllOld = false;
+            }
+          }
+          break;
+        }
+      }
+
+      newCursor = nextNewCursor;
+      oldCursor = nextOldCursor;
+      newExhausted = consumedAllNew && newPage.exhausted;
+      oldExhausted = oldDb == null || (consumedAllOld && oldPage.exhausted);
     }
+
     if (staleIds.isNotEmpty) {
       await ftsMutationOwner.deleteMessageIds(staleIds);
     }
-    return messages;
+
+    final hasMore = !(oldExhausted && newExhausted);
+    return SearchMessagePage(
+      items: result,
+      hasMore: hasMore,
+      nextCursor: hasMore
+          ? SearchCursor(
+              oldKey: oldDb == null ? null : oldCursor,
+              newKey: newCursor,
+              logicalKey: newCursor ?? oldCursor,
+            )
+          : null,
+    );
   }
 
-  Future<List<SearchMessageDetailItem>> fuzzySearchMessageByCategory(
+  Future<SearchMessagePage> fuzzySearchMessageByCategory(
     String keyword, {
     required int limit,
     required SlideCategoryState category,
     bool unseenConversationOnly = false,
-    String? anchorMessageId,
+    SearchCursor? cursor,
   }) async {
     Future<List<String>> getConversationIds() =>
         conversationDao.conversationIdsByCategory(
@@ -221,7 +306,7 @@ class Database {
           return await fuzzySearchMessage(
             query: keyword,
             limit: limit,
-            anchorMessageId: anchorMessageId,
+            cursor: cursor,
           );
         }
         final conversationIds = await getConversationIds();
@@ -229,12 +314,12 @@ class Database {
           i(
             'fuzzySearchMessageByCategory $category $unseenConversationOnly no conversationIds',
           );
-          return const [];
+          return SearchMessagePage.empty;
         }
         return await fuzzySearchMessage(
           query: keyword,
           limit: limit,
-          anchorMessageId: anchorMessageId,
+          cursor: cursor,
           conversationIds: conversationIds,
         );
       case SlideCategoryType.groups:
@@ -246,12 +331,12 @@ class Database {
           i(
             'fuzzySearchMessageByCategory $category $unseenConversationOnly no conversationIds',
           );
-          return const [];
+          return SearchMessagePage.empty;
         }
         return await fuzzySearchMessage(
           query: keyword,
           limit: limit,
-          anchorMessageId: anchorMessageId,
+          cursor: cursor,
           conversationIds: conversationIds,
         );
       case SlideCategoryType.circle:
@@ -264,17 +349,17 @@ class Database {
           i(
             'fuzzySearchMessageByCategory $category $unseenConversationOnly no conversationIds',
           );
-          return const [];
+          return SearchMessagePage.empty;
         }
         return await fuzzySearchMessage(
           query: keyword,
           limit: limit,
-          anchorMessageId: anchorMessageId,
+          cursor: cursor,
           conversationIds: conversationIds,
         );
       case SlideCategoryType.setting:
         assert(false, 'should not search setting');
-        return const [];
+        return SearchMessagePage.empty;
     }
   }
 }
