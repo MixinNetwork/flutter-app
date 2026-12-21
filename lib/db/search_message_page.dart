@@ -1,6 +1,6 @@
 import 'dao/message_dao.dart';
 
-/// Logical key used to page search results deterministically across databases.
+/// Logical key used to page search results deterministically.
 class SearchCursorKey implements Comparable<SearchCursorKey> {
   const new({required this.createdAtMillis, required this.messageId});
 
@@ -16,12 +16,10 @@ class SearchCursorKey implements Comparable<SearchCursorKey> {
   }
 }
 
-/// Opaque cursor storing per-source logical keys.
+/// Opaque cursor storing the logical key for the next search page.
 class SearchCursor {
-  const new({this.oldKey, this.newKey, this.logicalKey});
+  const new({this.logicalKey});
 
-  final SearchCursorKey? oldKey;
-  final SearchCursorKey? newKey;
   final SearchCursorKey? logicalKey;
 }
 
@@ -36,15 +34,10 @@ class SearchMessagePage {
 }
 
 class FtsSearchCandidate {
-  const new({
-    required this.messageId,
-    required this.createdAtMillis,
-    required this.isFromNew,
-  });
+  const new({required this.messageId, required this.createdAtMillis});
 
   final String messageId;
   final int createdAtMillis;
-  final bool isFromNew;
 
   SearchCursorKey get key =>
       SearchCursorKey(createdAtMillis: createdAtMillis, messageId: messageId);

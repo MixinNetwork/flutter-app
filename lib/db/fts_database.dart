@@ -1,13 +1,17 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
+import 'package:path/path.dart' as p;
 
 import '../enum/message_category.dart';
 import '../utils/extension/extension.dart';
 import '../utils/logger.dart';
 import '../widgets/message/item/action_card/action_card_data.dart';
 import 'converter/millis_date_converter.dart';
+import 'database_space_reclaimer.dart';
 import 'mixin_database.dart' show Message;
 import 'search_message_page.dart';
 import 'util/open_database.dart';
@@ -16,7 +20,12 @@ part 'fts_database.g.dart';
 
 @DriftDatabase(include: {'moor/fts.drift'})
 class FtsDatabase extends _$FtsDatabase {
-  new(super.e);
+  new(
+    super.e, {
+    @visibleForTesting VoidCallback? onUpgradeBeforeCreateV2ForTest,
+  }) : _upgradeHookForTest = onUpgradeBeforeCreateV2ForTest;
+
+  final VoidCallback? _upgradeHookForTest;
 
   /// Connect to the database.
   static Future<FtsDatabase> connect(
@@ -33,32 +42,168 @@ class FtsDatabase extends _$FtsDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    beforeOpen: (details) async {
+    onCreate: (m) async {
+      await m.createAll();
       await customStatement(
-        'CREATE INDEX IF NOT EXISTS messages_metas_created_at_message_id '
-        'ON messages_metas (created_at DESC, message_id DESC)',
+        'INSERT OR IGNORE INTO fts_rebuild (id, cursor) VALUES (1, 0)',
       );
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        // Wrap the entire v1->v2 migration in one transaction so a crash
+        // midway leaves v1 intact instead of permanently breaking FTS.
+        await super.transaction(() async {
+          // Rename keeps existing legacy indexes attached without rebuilding them.
+          await customStatement(
+            'ALTER TABLE messages_fts RENAME TO messages_fts_old',
+          );
+          await customStatement(
+            'ALTER TABLE messages_metas RENAME TO messages_metas_old',
+          );
+          _upgradeHookForTest?.call();
+          await m.createAll();
+          await customStatement(
+            'INSERT OR REPLACE INTO fts_rebuild (id, cursor) VALUES (1, 0)',
+          );
+          // Commit user_version inside the same transaction so a crash before
+          // Drift's separate version write cannot leave renamed tables at v1.
+          await customStatement('PRAGMA user_version = 2');
+        });
+      }
     },
   );
 
-  Future<List<String>> getAllMessageIds() =>
-      (select(messagesMetas)..orderBy([
-            (t) =>
-                OrderingTerm(expression: t.messageId, mode: OrderingMode.desc),
-          ]))
-          .map((e) => e.messageId)
-          .get();
+  /// Returns `true` while the legacy v1 tables still exist (rebuild pending
+  /// or in progress). This is the single source of truth for rebuild state.
+  Future<bool> hasLegacyTables() async {
+    final row = await customSelect(
+      "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' "
+      "AND name = 'messages_metas_old') AS ok",
+    ).getSingle();
+    return row.read<bool>('ok');
+  }
 
-  /// Insert a message fts content into the database.
-  /// return the row id of the inserted message. null if the message is not inserted.
-  Future<int?> insertFtsOnly(
-    Message message, [
-    String? generatedContent,
-  ]) async {
+  /// Disk preflight on the DB volume only (same-file copy uses no temp dir):
+  /// `free > COUNT(messages_metas_old) * 0.6 KB * 1.5 + current WAL`.
+  Future<bool> hasEnoughSpaceForRebuild({
+    required Directory dbDir,
+    FreeBytesProvider freeBytesProvider =
+        DatabaseSpaceReclaimer.defaultFreeBytes,
+  }) async {
+    if (!await hasLegacyTables()) return false;
+    final countRow = await customSelect(
+      'SELECT COUNT(*) AS cnt FROM messages_metas_old',
+    ).getSingle();
+    final indexableRows = countRow.read<int>('cnt');
+    final walFile = File(p.join(dbDir.path, 'fts.db-wal'));
+    final walSize = walFile.existsSync() ? walFile.lengthSync() : 0;
+    final required = (indexableRows * 600 * 1.5).ceil() + walSize;
+
+    final dbFree = await freeBytesProvider(dbDir);
+    return dbFree > required;
+  }
+
+  /// Copies one pure-SQL batch from `messages_metas_old` +
+  /// `messages_fts_old_content` into the canonical v2 tables inside a single
+  /// `fts.db` writer transaction. Orphans and metas without FTS content are
+  /// skipped automatically.
+  Future<bool> rebuildBatch({int batchSize = 5000}) => super.transaction<bool>(
+    () async {
+      if (!await hasLegacyTables()) return false;
+
+      final stateRow = await customSelect(
+        'SELECT cursor FROM fts_rebuild WHERE id = 1',
+      ).getSingleOrNull();
+      if (stateRow == null) return false;
+      final cursor = stateRow.read<int>('cursor');
+
+      final hiRow = await customSelect(
+        'SELECT MAX(doc_id) AS hi FROM ( '
+        'SELECT doc_id FROM messages_metas_old '
+        'WHERE doc_id > ? ORDER BY doc_id ASC LIMIT ?)',
+        variables: [Variable<int>(cursor), Variable<int>(batchSize)],
+      ).getSingle();
+      final hi = hiRow.readNullable<int>('hi');
+      if (hi == null) {
+        await customStatement('DROP TABLE IF EXISTS messages_fts_old');
+        await customStatement('DROP TABLE IF EXISTS messages_metas_old');
+        return false;
+      }
+
+      final missingContent = (await customSelect(
+        'SELECT COUNT(*) AS cnt FROM messages_metas_old m '
+        'WHERE m.doc_id > ? AND m.doc_id <= ? '
+        'AND NOT EXISTS (SELECT 1 FROM messages_fts_old_content c WHERE c.id = m.doc_id)',
+        variables: [Variable<int>(cursor), Variable<int>(hi)],
+      ).getSingle()).read<int>('cnt');
+      if (missingContent > 0) {
+        w(
+          'fts rebuild skipped $missingContent meta row(s) '
+          'without FTS content in ($cursor, $hi]',
+        );
+      }
+
+      await customStatement(
+        'INSERT OR IGNORE INTO messages_metas '
+        '(doc_id, message_id, conversation_id, category, user_id, created_at) '
+        'SELECT m.doc_id, m.message_id, m.conversation_id, m.category, '
+        'm.user_id, m.created_at '
+        'FROM messages_metas_old m '
+        'WHERE m.doc_id > ? AND m.doc_id <= ? '
+        'AND EXISTS (SELECT 1 FROM messages_fts_old_content c WHERE c.id = m.doc_id) '
+        'AND NOT EXISTS (SELECT 1 FROM messages_metas_old n WHERE n.doc_id = m.doc_id AND n.rowid > m.rowid)',
+        [cursor, hi],
+      );
+      await customStatement(
+        'INSERT OR REPLACE INTO messages_fts (rowid, content) '
+        'SELECT m.doc_id, f.c0 '
+        'FROM messages_metas_old m '
+        'JOIN messages_fts_old_content f ON f.id = m.doc_id '
+        'WHERE m.doc_id > ? AND m.doc_id <= ?',
+        [cursor, hi],
+      );
+      await customStatement('UPDATE fts_rebuild SET cursor = ? WHERE id = 1', [
+        hi,
+      ]);
+      return true;
+    },
+  );
+
+  /// Runs the same-file SQL rebuild until completion, checkpointing WAL
+  /// periodically. Returns `false` if skipped due to insufficient disk or if
+  /// no legacy rebuild is pending.
+  Future<bool> rebuildAll({
+    required Directory dbDir,
+    int batchSize = 5000,
+    int checkpointEveryBatches = 10,
+    FreeBytesProvider freeBytesProvider =
+        DatabaseSpaceReclaimer.defaultFreeBytes,
+  }) async {
+    if (!await hasLegacyTables()) return false;
+    final hasSpace = await hasEnoughSpaceForRebuild(
+      dbDir: dbDir,
+      freeBytesProvider: freeBytesProvider,
+    );
+    if (!hasSpace) {
+      w('skip FTS v2 rebuild: insufficient disk space');
+      return false;
+    }
+    var batches = 0;
+    while (await rebuildBatch(batchSize: batchSize)) {
+      batches++;
+      if (batches % checkpointEveryBatches == 0) {
+        await customSelect('PRAGMA wal_checkpoint(PASSIVE)').get();
+      }
+    }
+    await customSelect('PRAGMA wal_checkpoint(PASSIVE)').get();
+    return true;
+  }
+
+  String? extractFtsContent(Message message, [String? generatedContent]) {
     if (message.status == MessageStatus.unknown ||
         message.status == MessageStatus.failed) {
       e('Message ${message.messageId} status is ${message.status}');
@@ -70,9 +215,7 @@ class FtsDatabase extends _$FtsDatabase {
       content = generatedContent;
     } else if (message.category.isText || message.category.isPost) {
       content = message.content;
-    } else if (message.category.isData) {
-      content = message.name;
-    } else if (message.category.isContact) {
+    } else if (message.category.isData || message.category.isContact) {
       content = message.name;
     } else if (message.category == MessageCategory.appCard) {
       final appCard = AppCardData.fromJson(
@@ -84,31 +227,89 @@ class FtsDatabase extends _$FtsDatabase {
     if (content == null || content.isEmpty) {
       return null;
     }
-    final ftsContent = content.joinWhiteSpace();
-    return await into(messagesFts).insert(MessagesFt(content: ftsContent));
+    return content.joinWhiteSpace();
   }
 
   Future<void> insertFts(Message message, [String? generatedContent]) async {
-    // check if the message is already in the fts table
-    final existed = await checkMessageMetaExists(message.messageId).getSingle();
-    if (existed) {
-      d('Message ${message.messageId} already in metas table');
-      return;
-    }
-    final rowId = await insertFtsOnly(message, generatedContent);
-    if (rowId == null) {
-      return;
-    }
-    await into(messagesMetas).insert(
-      MessagesMeta(
-        docId: rowId,
-        messageId: message.messageId,
-        conversationId: message.conversationId,
-        category: message.category,
-        userId: message.userId,
-        createdAt: message.createdAt,
-      ),
-    );
+    final ftsContent = extractFtsContent(message, generatedContent);
+    if (ftsContent == null) return;
+
+    await super.transaction(() async {
+      final hasLegacy = await hasLegacyTables();
+      if (hasLegacy) {
+        // Check existence on LEGACY metas while legacy exists so we never
+        // double-insert a row that is in legacy but not yet copied to v2.
+        final existsLegacy = await customSelect(
+          'SELECT EXISTS(SELECT 1 FROM messages_metas_old WHERE message_id = ?) AS ok',
+          variables: [Variable<String>(message.messageId)],
+        ).getSingle();
+        if (existsLegacy.read<bool>('ok')) {
+          d('Message ${message.messageId} already in legacy metas table');
+          return;
+        }
+        await customStatement(
+          'INSERT INTO messages_fts_old (content) VALUES (?)',
+          [ftsContent],
+        );
+        final docId = (await customSelect(
+          'SELECT last_insert_rowid() AS id',
+        ).getSingle()).read<int>('id');
+        await customStatement(
+          'INSERT INTO messages_metas_old '
+          '(doc_id, message_id, conversation_id, category, user_id, created_at) '
+          'VALUES (?, ?, ?, ?, ?, ?)',
+          [
+            docId,
+            message.messageId,
+            message.conversationId,
+            message.category,
+            message.userId,
+            message.createdAt.millisecondsSinceEpoch,
+          ],
+        );
+        // Replace any stale v2 meta at this reused doc_id.
+        await customStatement(
+          'INSERT OR REPLACE INTO messages_metas '
+          '(doc_id, message_id, conversation_id, category, user_id, created_at) '
+          'VALUES (?, ?, ?, ?, ?, ?)',
+          [
+            docId,
+            message.messageId,
+            message.conversationId,
+            message.category,
+            message.userId,
+            message.createdAt.millisecondsSinceEpoch,
+          ],
+        );
+        await customStatement(
+          'INSERT OR REPLACE INTO messages_fts (rowid, content) VALUES (?, ?)',
+          [docId, ftsContent],
+        );
+        return;
+      }
+
+      await customStatement(
+        'INSERT OR IGNORE INTO messages_metas '
+        '(message_id, conversation_id, category, user_id, created_at) '
+        'VALUES (?, ?, ?, ?, ?)',
+        [
+          message.messageId,
+          message.conversationId,
+          message.category,
+          message.userId,
+          message.createdAt.millisecondsSinceEpoch,
+        ],
+      );
+      final changed = await customSelect('SELECT changes() AS c').getSingle();
+      if (changed.read<int>('c') != 1) return;
+      final docId = (await customSelect(
+        'SELECT last_insert_rowid() AS id',
+      ).getSingle()).read<int>('id');
+      await customStatement(
+        'INSERT INTO messages_fts (rowid, content) VALUES (?, ?)',
+        [docId, ftsContent],
+      );
+    });
   }
 
   Future<void> deleteByMessageId(String messageId) =>
@@ -132,6 +333,19 @@ class FtsDatabase extends _$FtsDatabase {
         variables: variables,
         updates: {messagesMetas},
       );
+      if (await hasLegacyTables()) {
+        await customStatement(
+          'DELETE FROM messages_fts_old '
+          'WHERE rowid IN ( '
+          'SELECT doc_id FROM messages_metas_old WHERE message_id IN ($placeholders)'
+          ' )',
+          messageIds,
+        );
+        await customStatement(
+          'DELETE FROM messages_metas_old WHERE message_id IN ($placeholders)',
+          messageIds,
+        );
+      }
     });
   }
 
@@ -151,15 +365,28 @@ class FtsDatabase extends _$FtsDatabase {
         variables: variables,
         updates: {messagesMetas},
       );
+      if (await hasLegacyTables()) {
+        await customStatement(
+          'DELETE FROM messages_fts_old '
+          'WHERE rowid IN ( '
+          'SELECT doc_id FROM messages_metas_old WHERE conversation_id = ?'
+          ' )',
+          [conversationId],
+        );
+        await customStatement(
+          'DELETE FROM messages_metas_old WHERE conversation_id = ?',
+          [conversationId],
+        );
+      }
     });
   }
 
-  /// Returns a raw candidate page ordered by `(created_at DESC, message_id DESC)`.
-  Future<FtsSearchPage> fuzzySearchPage({
+  Future<FtsSearchPage> _querySearchPage({
+    required String ftsTable,
+    required String metasTable,
     required String query,
     required int limit,
     required List<String> conversationIds,
-    required bool isFromNew,
     String? userId,
     List<String>? categories,
     SearchCursorKey? cursor,
@@ -200,8 +427,8 @@ class FtsDatabase extends _$FtsDatabase {
     final rawRows = await customSelect(
       '''
 SELECT message_id, created_at
-FROM messages_metas
-WHERE doc_id IN (SELECT rowid FROM messages_fts WHERE messages_fts MATCH ?)$where$cursorClause
+FROM $metasTable
+WHERE doc_id IN (SELECT rowid FROM $ftsTable WHERE $ftsTable MATCH ?)$where$cursorClause
 ORDER BY created_at DESC, message_id DESC
 LIMIT ?
 ''',
@@ -216,7 +443,6 @@ LIMIT ?
           (row) => FtsSearchCandidate(
             messageId: row.read<String>('message_id'),
             createdAtMillis: row.read<int>('created_at'),
-            isFromNew: isFromNew,
           ),
         )
         .toList();
@@ -227,40 +453,43 @@ LIMIT ?
     );
   }
 
-  /// query the fts table.
-  /// [anchorMessageId]. only return message after this message.
-  /// return messageId list.
-  Future<List<String>> fuzzySearchMessage({
+  /// Returns a raw candidate page ordered by `(created_at DESC, message_id DESC)`.
+  /// Reads legacy tables while rebuild is in progress, retrying once on v2 if
+  /// the finalization drop races the query.
+  Future<FtsSearchPage> fuzzySearchPage({
     required String query,
     required int limit,
     required List<String> conversationIds,
     String? userId,
     List<String>? categories,
-    String? anchorMessageId,
+    SearchCursorKey? cursor,
   }) async {
-    SearchCursorKey? cursor;
-    if (anchorMessageId != null) {
-      final anchorRow = await customSelect(
-        'SELECT created_at, message_id FROM messages_metas WHERE message_id = ?',
-        variables: [Variable<String>(anchorMessageId)],
-        readsFrom: {messagesMetas},
-      ).getSingleOrNull();
-      if (anchorRow != null) {
-        cursor = SearchCursorKey(
-          createdAtMillis: anchorRow.read<int>('created_at'),
-          messageId: anchorRow.read<String>('message_id'),
+    final useLegacy = await hasLegacyTables();
+    if (useLegacy) {
+      try {
+        return await _querySearchPage(
+          ftsTable: 'messages_fts_old',
+          metasTable: 'messages_metas_old',
+          query: query,
+          limit: limit,
+          conversationIds: conversationIds,
+          userId: userId,
+          categories: categories,
+          cursor: cursor,
         );
+      } catch (error) {
+        if (!error.toString().contains('no such table')) rethrow;
       }
     }
-    final page = await fuzzySearchPage(
+    return await _querySearchPage(
+      ftsTable: 'messages_fts',
+      metasTable: 'messages_metas',
       query: query,
       limit: limit,
       conversationIds: conversationIds,
-      isFromNew: true,
       userId: userId,
       categories: categories,
       cursor: cursor,
     );
-    return page.rows.map((e) => e.messageId).toList();
   }
 }

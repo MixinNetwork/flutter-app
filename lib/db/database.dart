@@ -44,14 +44,12 @@ class Database {
   new(
     this.mixinDatabase,
     this.ftsDatabase, {
-    this.oldFtsDatabase,
     FtsMutationOwner? ftsMutationOwner,
   }) : ftsMutationOwner =
            ftsMutationOwner ??
            FtsMutationOwner(
              mixinDatabase: mixinDatabase,
              ftsDatabase: ftsDatabase,
-             oldFtsDatabase: oldFtsDatabase,
            ) {
     settingProperties = SettingPropertyStorage(mixinDatabase.propertyDao);
   }
@@ -59,8 +57,6 @@ class Database {
   final MixinDatabase mixinDatabase;
 
   final FtsDatabase ftsDatabase;
-
-  final FtsDatabase? oldFtsDatabase;
 
   final FtsMutationOwner ftsMutationOwner;
 
@@ -200,73 +196,42 @@ class Database {
     List<String>? categories,
     SearchCursor? cursor,
   }) async {
-    final oldDb = oldFtsDatabase;
-    var oldCursor = cursor?.oldKey ?? cursor?.logicalKey;
-    var newCursor = cursor?.newKey ?? cursor?.logicalKey;
-    var oldExhausted = oldDb == null;
-    var newExhausted = false;
+    var currentCursor = cursor?.logicalKey;
+    var exhausted = false;
 
     final result = <SearchMessageDetailItem>[];
     final seen = <String>{};
     final staleIds = <String>{};
 
-    while (result.length < limit && !(oldExhausted && newExhausted)) {
-      final newPage = newExhausted
-          ? const FtsSearchPage(rows: [], exhausted: true, lastKey: null)
-          : await ftsDatabase.fuzzySearchPage(
-              query: query,
-              limit: limit,
-              conversationIds: conversationIds,
-              isFromNew: true,
-              userId: userId,
-              categories: categories,
-              cursor: newCursor,
-            );
-      final oldPage = (oldDb == null || oldExhausted)
-          ? const FtsSearchPage(rows: [], exhausted: true, lastKey: null)
-          : await oldDb.fuzzySearchPage(
-              query: query,
-              limit: limit,
-              conversationIds: conversationIds,
-              isFromNew: false,
-              userId: userId,
-              categories: categories,
-              cursor: oldCursor,
-            );
+    while (result.length < limit && !exhausted) {
+      final page = await ftsDatabase.fuzzySearchPage(
+        query: query,
+        limit: limit,
+        conversationIds: conversationIds,
+        userId: userId,
+        categories: categories,
+        cursor: currentCursor,
+      );
 
-      // Stable merge by (created_at DESC, message_id DESC).
-      final merged = <FtsSearchCandidate>[...newPage.rows, ...oldPage.rows]
-        ..sort((a, b) => a.key.compareTo(b.key));
-
-      if (merged.isEmpty) {
-        oldExhausted = true;
-        newExhausted = true;
+      if (page.rows.isEmpty) {
+        exhausted = true;
         break;
       }
 
-      // Materialize candidate IDs in one main-DB query.
-      final candidateIds = merged.map((c) => c.messageId).toSet().toList();
+      final candidateIds = page.rows.map((c) => c.messageId).toSet().toList();
       final messages = await mixinDatabase.messageDao
           .searchMessageByIds(candidateIds)
           .get();
       final messageById = {for (final m in messages) m.messageId: m};
 
-      var consumedAllNew = true;
-      var consumedAllOld = true;
-      var nextNewCursor = newCursor;
-      var nextOldCursor = oldCursor;
+      var consumedAll = true;
+      var nextCursor = currentCursor;
 
-      for (var i = 0; i < merged.length; i++) {
-        final candidate = merged[i];
-        if (candidate.isFromNew) {
-          nextNewCursor = candidate.key;
-        } else {
-          nextOldCursor = candidate.key;
-        }
+      for (var i = 0; i < page.rows.length; i++) {
+        final candidate = page.rows[i];
+        nextCursor = candidate.key;
 
-        if (!seen.add(candidate.messageId)) {
-          continue;
-        }
+        if (!seen.add(candidate.messageId)) continue;
 
         final message = messageById[candidate.messageId];
         if (message != null) {
@@ -277,38 +242,26 @@ class Database {
         }
 
         if (result.length == limit) {
-          for (var j = i + 1; j < merged.length; j++) {
-            if (merged[j].isFromNew) {
-              consumedAllNew = false;
-            } else {
-              consumedAllOld = false;
-            }
+          if (i + 1 < page.rows.length) {
+            consumedAll = false;
           }
           break;
         }
       }
 
-      newCursor = nextNewCursor;
-      oldCursor = nextOldCursor;
-      newExhausted = consumedAllNew && newPage.exhausted;
-      oldExhausted = oldDb == null || (consumedAllOld && oldPage.exhausted);
+      currentCursor = nextCursor;
+      exhausted = consumedAll && page.exhausted;
     }
 
     if (staleIds.isNotEmpty) {
       await ftsMutationOwner.deleteMessageIds(staleIds);
     }
 
-    final hasMore = !(oldExhausted && newExhausted);
+    final hasMore = !exhausted;
     return SearchMessagePage(
       items: result,
       hasMore: hasMore,
-      nextCursor: hasMore
-          ? SearchCursor(
-              oldKey: oldDb == null ? null : oldCursor,
-              newKey: newCursor,
-              logicalKey: newCursor ?? oldCursor,
-            )
-          : null,
+      nextCursor: hasMore ? SearchCursor(logicalKey: currentCursor) : null,
     );
   }
 
