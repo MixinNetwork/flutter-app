@@ -46,6 +46,8 @@ mixin _$TranscriptMessageDaoMixin on DatabaseAccessor<MixinDatabase> {
   InscriptionItems get inscriptionItems => attachedDatabase.inscriptionItems;
   FtsPendingMutations get ftsPendingMutations =>
       attachedDatabase.ftsPendingMutations;
+  ClearChatOperations get clearChatOperations =>
+      attachedDatabase.clearChatOperations;
   Selectable<TranscriptMessageItem> baseTranscriptMessageItem(
     BaseTranscriptMessageItem$where where,
     BaseTranscriptMessageItem$limit limit,
@@ -247,6 +249,11 @@ class TranscriptMessageDaoManager {
       $FtsPendingMutationsTableManager(
         _db.attachedDatabase,
         _db.ftsPendingMutations,
+      );
+  $ClearChatOperationsTableManager get clearChatOperations =>
+      $ClearChatOperationsTableManager(
+        _db.attachedDatabase,
+        _db.clearChatOperations,
       );
 }
 

@@ -46,6 +46,8 @@ mixin _$InscriptionCollectionDaoMixin on DatabaseAccessor<MixinDatabase> {
   InscriptionItems get inscriptionItems => attachedDatabase.inscriptionItems;
   FtsPendingMutations get ftsPendingMutations =>
       attachedDatabase.ftsPendingMutations;
+  ClearChatOperations get clearChatOperations =>
+      attachedDatabase.clearChatOperations;
   InscriptionCollectionDaoManager get managers =>
       InscriptionCollectionDaoManager(this);
 }
@@ -144,5 +146,10 @@ class InscriptionCollectionDaoManager {
       $FtsPendingMutationsTableManager(
         _db.attachedDatabase,
         _db.ftsPendingMutations,
+      );
+  $ClearChatOperationsTableManager get clearChatOperations =>
+      $ClearChatOperationsTableManager(
+        _db.attachedDatabase,
+        _db.clearChatOperations,
       );
 }

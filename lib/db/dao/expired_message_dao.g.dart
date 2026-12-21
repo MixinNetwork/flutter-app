@@ -46,6 +46,8 @@ mixin _$ExpiredMessageDaoMixin on DatabaseAccessor<MixinDatabase> {
   InscriptionItems get inscriptionItems => attachedDatabase.inscriptionItems;
   FtsPendingMutations get ftsPendingMutations =>
       attachedDatabase.ftsPendingMutations;
+  ClearChatOperations get clearChatOperations =>
+      attachedDatabase.clearChatOperations;
   Selectable<ExpiredMessage> getExpiredMessages(int? currentTime) {
     return customSelect(
       'SELECT * FROM expired_messages WHERE expire_at <= ?1 ORDER BY expire_at ASC LIMIT 100',
@@ -213,6 +215,11 @@ class ExpiredMessageDaoManager {
       $FtsPendingMutationsTableManager(
         _db.attachedDatabase,
         _db.ftsPendingMutations,
+      );
+  $ClearChatOperationsTableManager get clearChatOperations =>
+      $ClearChatOperationsTableManager(
+        _db.attachedDatabase,
+        _db.clearChatOperations,
       );
 }
 

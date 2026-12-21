@@ -46,6 +46,8 @@ mixin _$FavoriteAppDaoMixin on DatabaseAccessor<MixinDatabase> {
   InscriptionItems get inscriptionItems => attachedDatabase.inscriptionItems;
   FtsPendingMutations get ftsPendingMutations =>
       attachedDatabase.ftsPendingMutations;
+  ClearChatOperations get clearChatOperations =>
+      attachedDatabase.clearChatOperations;
   Future<int> _deleteFavoriteAppByUserId(String userId) {
     return customUpdate(
       'DELETE FROM favorite_apps WHERE user_id = ?1',
@@ -160,5 +162,10 @@ class FavoriteAppDaoManager {
       $FtsPendingMutationsTableManager(
         _db.attachedDatabase,
         _db.ftsPendingMutations,
+      );
+  $ClearChatOperationsTableManager get clearChatOperations =>
+      $ClearChatOperationsTableManager(
+        _db.attachedDatabase,
+        _db.clearChatOperations,
       );
 }

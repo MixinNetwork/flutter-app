@@ -99,7 +99,7 @@ class MixinDatabase extends _$MixinDatabase {
   new(super.e);
 
   @override
-  int get schemaVersion => 30;
+  int get schemaVersion => 31;
 
   final eventBus = DataBaseEventBus.instance;
 
@@ -282,6 +282,9 @@ class MixinDatabase extends _$MixinDatabase {
       }
       if (from <= 29) {
         await m.createTable(ftsPendingMutations);
+      }
+      if (from <= 30) {
+        await m.createTable(clearChatOperations);
       }
     },
     beforeOpen: (details) async {

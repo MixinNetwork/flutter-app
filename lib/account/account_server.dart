@@ -1789,11 +1789,11 @@ class AccountServer {
     await database.messageDao.deleteMessagesByConversationId(
       conversationId,
       onProgress: onProgress,
+      onBatchDeleted: database.ftsMutationOwner.deleteMessageIds,
     );
     await database.messageMentionDao.clearMessageMentionByConversationId(
       conversationId,
     );
-    await database.ftsMutationOwner.deleteByConversationId(conversationId);
     unawaited(_deleteMessageAttachmentByConversationId(conversationId));
   }
 

@@ -84,22 +84,55 @@ class MigrateFtsJob extends JobQueue<Job, List<Job>> {
         ? null
         : int.tryParse(job.blazeMessage!);
     while (true) {
-      final messages = await messageDao.getMessages(lastMessageRowId, 1000);
-      if (messages.isEmpty) {
+      final batchResult = await database
+          .transaction<
+            ({bool hasActiveClear, int? nextRowId, List<Message> messages})
+          >(() async {
+            final activeClears = await messageDao
+                .getActiveClearConversationIds();
+            final messages = await messageDao.getMessages(
+              lastMessageRowId,
+              1000,
+            );
+            if (messages.isEmpty) {
+              return (
+                hasActiveClear: false,
+                nextRowId: null,
+                messages: const <Message>[],
+              );
+            }
+            final eligible = messages
+                .where((e) => !activeClears.contains(e.$2.conversationId))
+                .map((e) => e.$2)
+                .toList();
+            return (
+              hasActiveClear:
+                  activeClears.isNotEmpty && eligible.length < messages.length,
+              nextRowId: messages.last.$1,
+              messages: eligible,
+            );
+          });
+      if (batchResult.nextRowId == null) {
         d('migrateFtsDatabase done');
         await database.jobDao.deleteJobByAction(kMigrateFts);
         break;
       }
+      if (batchResult.hasActiveClear) {
+        // Defer cursor advance while a clear operation overlaps this batch.
+        await Future<void>.delayed(const Duration(seconds: 1));
+        continue;
+      }
+      final messages = batchResult.messages;
       try {
-        lastMessageRowId = messages.last.$1;
+        lastMessageRowId = batchResult.nextRowId;
 
         // migration skip the messages already in ftsDatabase.
         final messagesToMigrate = (await Future.wait(
-          messages.map((e) async {
+          messages.map((message) async {
             final exist = await ftsDatabase
-                .checkMessageMetaExists(e.$2.messageId)
+                .checkMessageMetaExists(message.messageId)
                 .getSingle();
-            return exist ? null : e.$2;
+            return exist ? null : message;
           }),
         )).nonNulls;
 
