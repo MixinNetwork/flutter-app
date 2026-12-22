@@ -263,6 +263,32 @@ void main() {
     ]);
   });
 
+  test('a search keeps the index of messages it cannot show yet', () async {
+    final mainDb = MixinDatabase(NativeDatabase.memory());
+    final ftsDb = FtsDatabase(NativeDatabase.memory());
+    addTearDown(mainDb.close);
+    addTearDown(ftsDb.close);
+    await _seedBase(mainDb);
+    for (var i = 1; i <= 10; i++) {
+      final message = _makeMessage('unknown-$i', userId: 'not-synced');
+      await mainDb.into(mainDb.messages).insert(message);
+      await ftsDb.insertFts(message);
+    }
+    await ftsDb.insertFts(_makeMessage('deleted', userId: 'not-synced'));
+
+    final page = await Database(
+      mainDb,
+      ftsDb,
+    ).fuzzySearchMessage(query: 'keyword', limit: 4);
+
+    expect(page.items, isEmpty);
+    final indexed = await ftsDb.select(ftsDb.messagesMetas).get();
+    expect(
+      {for (final meta in indexed) meta.messageId},
+      {for (var i = 1; i <= 10; i++) 'unknown-$i'},
+    );
+  });
+
   test('stale cleanup is durable', () async {
     final mainDb = MixinDatabase(NativeDatabase.memory());
     final ftsDb = FtsDatabase(NativeDatabase.memory());

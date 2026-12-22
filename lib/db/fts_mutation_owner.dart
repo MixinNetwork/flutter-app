@@ -1,3 +1,5 @@
+import '../constants/constants.dart';
+import '../utils/extension/extension.dart';
 import '../utils/logger.dart';
 import 'fts_database.dart';
 import 'mixin_database.dart';
@@ -54,8 +56,13 @@ class FtsMutationOwner {
       deleteMessageIds([messageId]);
 
   Future<void> deleteMessageIds(Iterable<String> messageIds) async {
-    final ids = messageIds.toSet().toList();
-    if (ids.isEmpty) return;
+    // SQLite limits the variables of one statement.
+    for (final ids in messageIds.toSet().slices(kDbDeleteLimit)) {
+      await _deleteBatch(ids);
+    }
+  }
+
+  Future<void> _deleteBatch(List<String> ids) async {
     try {
       final executor = _customDelete;
       if (executor != null) {
@@ -136,7 +143,6 @@ class FtsMutationOwner {
   }
 
   Future<void> _removePending(List<String> messageIds) async {
-    if (messageIds.isEmpty) return;
     final placeholders = List.filled(messageIds.length, '?').join(',');
     await mixinDatabase.customStatement(
       'DELETE FROM fts_pending_mutations WHERE message_id IN ($placeholders)',

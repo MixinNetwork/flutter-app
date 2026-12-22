@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import '../constants/constants.dart';
 import '../ui/provider/slide_category_provider.dart';
 import '../utils/extension/extension.dart';
 import '../utils/logger.dart';
@@ -201,7 +202,7 @@ class Database {
 
     final result = <SearchMessageDetailItem>[];
     final seen = <String>{};
-    final staleIds = <String>{};
+    final missingIds = <String>{};
 
     while (result.length < limit && !exhausted) {
       final page = await ftsDatabase.fuzzySearchPage(
@@ -237,8 +238,7 @@ class Database {
         if (message != null) {
           result.add(message);
         } else {
-          e('fuzzySearchMessage message not found ${candidate.messageId}');
-          staleIds.add(candidate.messageId);
+          missingIds.add(candidate.messageId);
         }
 
         if (result.length == limit) {
@@ -253,7 +253,14 @@ class Database {
       exhausted = consumedAll && page.exhausted;
     }
 
-    if (staleIds.isNotEmpty) {
+    // A message can also be missing because its sender is not synced yet.
+    for (final ids in missingIds.slices(kDbDeleteLimit)) {
+      final existing = await messageDao.miniMessageByIds(ids).get();
+      final staleIds = ids.toSet().difference({
+        for (final message in existing) message.messageId,
+      });
+      if (staleIds.isEmpty) continue;
+      e('fuzzySearchMessage: ${staleIds.length} messages not found');
       await ftsMutationOwner.deleteMessageIds(staleIds);
     }
 

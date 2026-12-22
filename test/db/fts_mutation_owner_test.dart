@@ -202,4 +202,72 @@ void main() {
       expect(remaining, isEmpty);
     },
   );
+
+  test('more queued deletions than SQLite variables are drained', () async {
+    final mainDb = MixinDatabase(NativeDatabase.memory());
+    final ftsDb = FtsDatabase(NativeDatabase.memory());
+    addTearDown(mainDb.close);
+    addTearDown(ftsDb.close);
+    await mainDb.customStatement(
+      'WITH RECURSIVE c(x) AS '
+      '(SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < 40000) '
+      "INSERT INTO fts_pending_mutations SELECT 'gone' || x, 'delete', NULL "
+      'FROM c',
+    );
+
+    await FtsMutationOwner(
+      mixinDatabase: mainDb,
+      ftsDatabase: ftsDb,
+    ).reconcilePendingMutations();
+
+    expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
+  });
+
+  test('a failed insert is queued and applied later', () async {
+    final mainDb = MixinDatabase(NativeDatabase.memory());
+    final ftsDb = FtsDatabase(NativeDatabase.memory());
+    addTearDown(mainDb.close);
+    addTearDown(ftsDb.close);
+    final message = _makeMessage('late');
+    await mainDb.into(mainDb.messages).insert(message);
+
+    await FtsMutationOwner(
+      mixinDatabase: mainDb,
+      ftsDatabase: ftsDb,
+      insertExecutor: (_, _) async => throw StateError('fts locked'),
+    ).insertMessage(message, 'generated');
+    final queued = await mainDb.select(mainDb.ftsPendingMutations).getSingle();
+    expect(
+      (queued.messageId, queued.operation, queued.generatedContent),
+      ('late', 'insert', 'generated'),
+    );
+
+    await FtsMutationOwner(
+      mixinDatabase: mainDb,
+      ftsDatabase: ftsDb,
+    ).reconcilePendingMutations();
+    expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
+    final page = await ftsDb.fuzzySearchPage(
+      query: 'generated',
+      limit: 1,
+      conversationIds: const [],
+    );
+    expect(page.rows.single.messageId, 'late');
+  });
+
+  test('a queued insert of a deleted message leaves the queue', () async {
+    final mainDb = MixinDatabase(NativeDatabase.memory());
+    final ftsDb = FtsDatabase(NativeDatabase.memory());
+    addTearDown(mainDb.close);
+    addTearDown(ftsDb.close);
+    await mainDb.customStatement(
+      "INSERT INTO fts_pending_mutations VALUES ('gone', 'insert', 'text')",
+    );
+    await FtsMutationOwner(
+      mixinDatabase: mainDb,
+      ftsDatabase: ftsDb,
+    ).reconcilePendingMutations();
+    expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
+    expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
+  });
 }
