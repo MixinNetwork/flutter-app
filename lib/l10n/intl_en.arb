@@ -501,6 +501,8 @@
 "youDeletedThisMessage" : "You deleted this message",
 "zoom" : "Zoom",
 "reclaimDatabaseSpace" : "Reclaim Database Space",
-"reclaimDatabaseSpaceInsufficient" : "Insufficient disk space to optimize database",
+"reclaimDatabaseSpaceInsufficient" : "Not enough disk space. Free up {size} more and try again",
+"reclaimDatabaseSpaceIndexRebuilding" : "The search index is still being rebuilt, please try again later",
+"reclaimDatabaseSpaceNothing" : "There is no space to reclaim",
 "reclaimDatabaseSpaceBusy" : "Database is busy, please try again later"
 }

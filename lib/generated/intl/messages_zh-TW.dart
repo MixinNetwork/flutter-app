@@ -110,36 +110,36 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m39(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} 條置頂訊息', other: '${arg0} 條置頂訊息')}";
 
-  static String m40(arg0) => "${arg0} 秒後重新發送驗證碼";
+  static String m41(arg0) => "${arg0} 秒後重新發送驗證碼";
 
-  static String m41(count, arg0) =>
+  static String m42(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} 條相關訊息', other: '${arg0} 條相關訊息')}";
 
-  static String m42(arg0, arg1) => "${arg0}將限時訊息設定為 ${arg1}";
+  static String m43(arg0, arg1) => "${arg0}將限時訊息設定為 ${arg1}";
 
-  static String m43(arg0) => "如果您繼續，您的個人資料和賬戶資訊將在${arg0}被刪除。閱讀我們的檔案以**瞭解更多**。";
+  static String m44(arg0) => "如果您繼續，您的個人資料和賬戶資訊將在${arg0}被刪除。閱讀我們的檔案以**瞭解更多**。";
 
-  static String m44(arg0, arg1) => "你確定要傳送來自${arg0}的${arg1}？";
+  static String m45(arg0, arg1) => "你確定要傳送來自${arg0}的${arg1}？";
 
-  static String m45(arg0) => "你確定要傳送該${arg0}？";
+  static String m46(arg0) => "你確定要傳送該${arg0}？";
 
-  static String m46(arg0) => "無法開啟檔案：${arg0}";
+  static String m47(arg0) => "無法開啟檔案：${arg0}";
 
-  static String m47(count) => "${Intl.plural(count, one: '天', other: '天')}";
+  static String m48(count) => "${Intl.plural(count, one: '天', other: '天')}";
 
-  static String m48(count) => "${Intl.plural(count, one: '小時', other: '小時')}";
+  static String m49(count) => "${Intl.plural(count, one: '小時', other: '小時')}";
 
-  static String m49(count) => "${Intl.plural(count, one: '分', other: '分')}";
+  static String m50(count) => "${Intl.plural(count, one: '分', other: '分')}";
 
-  static String m50(count) => "${Intl.plural(count, one: '秒', other: '秒')}";
+  static String m51(count) => "${Intl.plural(count, one: '秒', other: '秒')}";
 
-  static String m51(count) => "${Intl.plural(count, one: '週', other: '週')}";
+  static String m52(count) => "${Intl.plural(count, one: '週', other: '週')}";
 
-  static String m52(arg0) => "當前版本（${arg0}）不再可用!\n請點選下面的“更新”按鈕以更新到最新版本。";
+  static String m53(arg0) => "當前版本（${arg0}）不再可用!\n請點選下面的“更新”按鈕以更新到最新版本。";
 
-  static String m53(arg0) => "價值 ${arg0}";
+  static String m54(arg0) => "價值 ${arg0}";
 
-  static String m54(arg0) => "當時價值 ${arg0}";
+  static String m55(arg0) => "當時價值 ${arg0}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -650,7 +650,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "reportAndBlock": MessageLookupByLibrary.simpleMessage("舉報並封鎖？"),
     "reportTitle": MessageLookupByLibrary.simpleMessage("給開發人員傳送聊天日誌？"),
     "resendCode": MessageLookupByLibrary.simpleMessage("重發驗證碼"),
-    "resendCodeIn": m40,
+    "resendCodeIn": m41,
     "reset": MessageLookupByLibrary.simpleMessage("重置"),
     "resetLink": MessageLookupByLibrary.simpleMessage("重置邀請連結"),
     "restoreChat": MessageLookupByLibrary.simpleMessage("恢復聊天記錄"),
@@ -678,7 +678,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchPlaceholderNumber": MessageLookupByLibrary.simpleMessage(
       "搜尋 Mixin ID 或手機號碼：",
     ),
-    "searchRelatedMessage": m41,
+    "searchRelatedMessage": m42,
     "searchUnread": MessageLookupByLibrary.simpleMessage("搜尋未讀會話"),
     "security": MessageLookupByLibrary.simpleMessage("安全"),
     "select": MessageLookupByLibrary.simpleMessage("選擇"),
@@ -689,7 +689,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "sendWithoutCompression": MessageLookupByLibrary.simpleMessage("傳送原始檔案"),
     "sendWithoutSound": MessageLookupByLibrary.simpleMessage("靜音傳送"),
     "set": MessageLookupByLibrary.simpleMessage("設定"),
-    "setDisappearingMessageTimeTo": m42,
+    "setDisappearingMessageTimeTo": m43,
     "setPasscodeDesc": MessageLookupByLibrary.simpleMessage("設定解鎖密碼"),
     "settingAuthSearchHint": MessageLookupByLibrary.simpleMessage(
       "Mixin ID, 暱稱",
@@ -697,7 +697,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "settingBackupTips": MessageLookupByLibrary.simpleMessage(
       "備份你的聊天記錄到 iCloud。如果你丟失或者更換手機，你可以在重新安裝 Mixin Messenger 時恢復你的聊天記錄。注意備份到 iCloud 中的聊天記錄不受端對端加密保護！",
     ),
-    "settingDeleteAccountPinContent": m43,
+    "settingDeleteAccountPinContent": m44,
     "settingDeleteAccountUrl": MessageLookupByLibrary.simpleMessage(
       "https://support.mixin.one/zh/article/5aac5l2v5yig6zmk6lsm5y377yf-1uteq30",
     ),
@@ -706,8 +706,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "shareContact": MessageLookupByLibrary.simpleMessage("分享聯絡人"),
     "shareError": MessageLookupByLibrary.simpleMessage("分享出錯"),
     "shareLink": MessageLookupByLibrary.simpleMessage("分享邀請連結"),
-    "shareMessageDescription": m44,
-    "shareMessageDescriptionEmpty": m45,
+    "shareMessageDescription": m45,
+    "shareMessageDescriptionEmpty": m46,
     "sharedMedia": MessageLookupByLibrary.simpleMessage("媒體內容"),
     "show": MessageLookupByLibrary.simpleMessage("顯示"),
     "showAvatar": MessageLookupByLibrary.simpleMessage("顯示頭像"),
@@ -763,13 +763,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "travelAndPlaces": MessageLookupByLibrary.simpleMessage("旅行與地點"),
     "typeMessage": MessageLookupByLibrary.simpleMessage("輸入訊息"),
-    "unableToOpenFile": m46,
+    "unableToOpenFile": m47,
     "unblock": MessageLookupByLibrary.simpleMessage("解除封鎖"),
-    "unitDay": m47,
-    "unitHour": m48,
-    "unitMinute": m49,
-    "unitSecond": m50,
-    "unitWeek": m51,
+    "unitDay": m48,
+    "unitHour": m49,
+    "unitMinute": m50,
+    "unitSecond": m51,
+    "unitWeek": m52,
     "unknowError": MessageLookupByLibrary.simpleMessage("未知錯誤"),
     "unlockMixinMessenger": MessageLookupByLibrary.simpleMessage(
       "解鎖 Mixin Messenger",
@@ -785,15 +785,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unreadMessages": MessageLookupByLibrary.simpleMessage("未讀訊息"),
     "updateMixin": MessageLookupByLibrary.simpleMessage("升級 Mixin"),
-    "updateMixinDescription": m52,
+    "updateMixinDescription": m53,
     "upgrade": MessageLookupByLibrary.simpleMessage("升級"),
     "upgrading": MessageLookupByLibrary.simpleMessage("升級中..."),
     "useBiometric": MessageLookupByLibrary.simpleMessage("使用生物識別"),
     "userDeleteHint": MessageLookupByLibrary.simpleMessage("該使用者已經刪除了賬號。"),
     "userNotFound": MessageLookupByLibrary.simpleMessage("找不到這個使用者"),
     "username": MessageLookupByLibrary.simpleMessage("使用者名稱"),
-    "valueNow": m53,
-    "valueThen": m54,
+    "valueNow": m54,
+    "valueThen": m55,
     "verifyPin": MessageLookupByLibrary.simpleMessage("驗證 PIN"),
     "video": MessageLookupByLibrary.simpleMessage("影片"),
     "videos": MessageLookupByLibrary.simpleMessage("影片"),

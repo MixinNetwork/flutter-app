@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:math';
 
+import 'package:drift/drift.dart';
 import 'package:path/path.dart' as p;
 
 import '../utils/logger.dart';
@@ -7,21 +9,47 @@ import 'destructive_operation_lock.dart';
 import 'fts_database.dart';
 import 'mixin_database.dart';
 
-enum ReclaimSpaceResult {
-  completed,
-  skippedInsufficientSpace,
-  skippedOperationInProgress,
-  skippedFtsInsufficientSpace,
-  checkpointBusy,
+/// What happened to one database file.
+sealed class ReclaimOutcome {
+  const new();
 }
+
+class Reclaimed extends ReclaimOutcome {
+  const new(this.freedBytes);
+
+  final int freedBytes;
+}
+
+class ReclaimNeedsSpace extends ReclaimOutcome {
+  const new(this.missingBytes);
+
+  final int missingBytes;
+}
+
+class ReclaimIndexRebuilding extends ReclaimOutcome {
+  const new();
+}
+
+class ReclaimBusy extends ReclaimOutcome {
+  const new();
+}
+
+class ReclaimFailed extends ReclaimOutcome {
+  const new(this.error);
+
+  final Object error;
+}
+
+typedef ReclaimSpaceResult = ({ReclaimOutcome main, ReclaimOutcome fts});
 
 typedef FreeBytesProvider = Future<int> Function(Directory directory);
 
-/// Handles two-phase database space reclamation:
-/// 1. One-time conversion to `auto_vacuum = INCREMENTAL` via `VACUUM` (gated on
-///    2.5x `mixin.db + mixin.db-wal` free space on both DB and temp volumes).
-/// 2. Normal reclamation via `PRAGMA incremental_vacuum` and bounded retries of
-///    `PRAGMA wal_checkpoint(TRUNCATE)` without rerunning `VACUUM`.
+/// Returns free pages of `mixin.db` and `fts.db` to the disk. The files are
+/// independent: one that cannot run does not stop the other.
+///
+/// `mixin.db` needs one full `VACUUM` to become `auto_vacuum = INCREMENTAL`;
+/// after that `PRAGMA incremental_vacuum` is enough. `fts.db` always gets a
+/// `VACUUM`.
 class DatabaseSpaceReclaimer {
   const new _();
 
@@ -55,14 +83,18 @@ class DatabaseSpaceReclaimer {
     return availKiB * 1024;
   }
 
-  static Future<int> _fileSize(File file) =>
-      file.existsSync() ? file.length() : Future.syncValue(0);
+  static int _fileSize(File file) => file.existsSync() ? file.lengthSync() : 0;
+
+  static File _wal(File dbFile) => File('${dbFile.path}-wal');
+
+  static int _diskSize(File dbFile) =>
+      _fileSize(dbFile) + _fileSize(_wal(dbFile));
 
   static Future<ReclaimSpaceResult> reclaim({
     required MixinDatabase mixinDatabase,
     required FtsDatabase ftsDatabase,
     required File dbFile,
-    File? ftsDbFile,
+    required File ftsDbFile,
     Directory? tempDir,
     FreeBytesProvider freeBytesProvider = defaultFreeBytes,
     int maxCheckpointRetries = 5,
@@ -74,77 +106,95 @@ class DatabaseSpaceReclaimer {
         .getActiveClearConversationIds();
     if (activeClears.isNotEmpty) {
       w('skip space reclamation: active clear operations $activeClears');
-      return ReclaimSpaceResult.skippedOperationInProgress;
+      return (main: const ReclaimBusy(), fts: const ReclaimBusy());
     }
 
-    final autoVacuumRow = await mixinDatabase
-        .customSelect('PRAGMA auto_vacuum')
-        .getSingle();
-    final autoVacuumMode = autoVacuumRow.data.values.first as int? ?? 0;
+    Future<int> missingBytes(int required, Directory directory) async =>
+        max(0, required - await freeBytesProvider(directory));
 
-    // 2 == INCREMENTAL
-    if (autoVacuumMode != 2) {
-      final dbSize = await _fileSize(dbFile);
-      final walSize = await _fileSize(File('${dbFile.path}-wal'));
-      final required = (2.5 * (dbSize + walSize)).ceil();
-      final dbDir = dbFile.parent;
-      final tmpDir = tempDir ?? Directory.systemTemp;
-
-      final dbFree = await freeBytesProvider(dbDir);
-      final tmpFree = await freeBytesProvider(tmpDir);
-      if (dbFree <= required || tmpFree <= required) {
-        w(
-          'skip VACUUM conversion: required=$required dbFree=$dbFree tmpFree=$tmpFree',
+    Future<ReclaimOutcome> shrink(
+      GeneratedDatabase db,
+      File file, {
+      required bool incremental,
+    }) async {
+      final before = _diskSize(file);
+      // A transaction runs on the write connection. A reader keeps the
+      // auto_vacuum mode it saw when it opened the file.
+      final (:autoVacuum, :liveBytes) = await db.transaction(() async {
+        Future<int> pragma(String name) async =>
+            (await db.customSelect('PRAGMA $name').getSingle())
+                    .data
+                    .values
+                    .first!
+                as int;
+        return (
+          autoVacuum: await pragma('auto_vacuum'),
+          liveBytes:
+              (await pragma('page_count') - await pragma('freelist_count')) *
+              await pragma('page_size'),
         );
-        return ReclaimSpaceResult.skippedInsufficientSpace;
+      });
+
+      if (incremental && autoVacuum == 2) {
+        await db.customStatement('PRAGMA incremental_vacuum');
+      } else {
+        // VACUUM writes the live pages to a temporary file and then to the
+        // WAL, which can be on one volume. The margin is 10%.
+        final required = (liveBytes * 2 * 1.1).ceil() + _fileSize(_wal(file));
+        final missing = max(
+          await missingBytes(required, file.parent),
+          await missingBytes(required, tempDir ?? Directory.systemTemp),
+        );
+        if (missing > 0) {
+          w('skip VACUUM of ${p.basename(file.path)}: missing=$missing');
+          return ReclaimNeedsSpace(missing);
+        }
+        onVacuum?.call();
+        if (incremental) {
+          await db.customStatement('PRAGMA auto_vacuum = INCREMENTAL');
+        }
+        await db.customStatement('VACUUM');
       }
 
-      onVacuum?.call();
-      await mixinDatabase.customStatement('PRAGMA auto_vacuum = INCREMENTAL');
-      await mixinDatabase.customStatement('VACUUM');
+      for (var attempt = 1; attempt <= maxCheckpointRetries; attempt++) {
+        final row = await db
+            .customSelect('PRAGMA wal_checkpoint(TRUNCATE)')
+            .getSingle();
+        final busy = row.read<int>('busy');
+        onCheckpointAttempt?.call(attempt, busy);
+        if (busy == 0) return Reclaimed(max(0, before - _diskSize(file)));
+        if (attempt < maxCheckpointRetries) {
+          await Future<void>.delayed(retryDelay);
+        }
+      }
+      return const ReclaimBusy();
     }
 
-    await mixinDatabase.customStatement('PRAGMA incremental_vacuum');
-    for (var attempt = 1; attempt <= maxCheckpointRetries; attempt++) {
-      final row = await mixinDatabase
-          .customSelect('PRAGMA wal_checkpoint(TRUNCATE)')
-          .getSingle();
-      final busy = row.read<int>('busy');
-      onCheckpointAttempt?.call(attempt, busy);
-      if (busy == 0) {
-        if (await ftsDatabase.hasLegacyTables()) {
-          w('skip FTS VACUUM: legacy tables still exist (rebuild in progress)');
-          return ReclaimSpaceResult.completed;
-        }
-        if (ftsDbFile != null) {
-          final ftsSize = await _fileSize(ftsDbFile);
-          final ftsWalSize = await _fileSize(File('${ftsDbFile.path}-wal'));
-          final ftsRequired = 2 * (ftsSize + ftsWalSize);
-          final tmpDir = tempDir ?? Directory.systemTemp;
-          final ftsDbFree = await freeBytesProvider(ftsDbFile.parent);
-          final ftsTmpFree = await freeBytesProvider(tmpDir);
-          if (ftsDbFree <= ftsRequired || ftsTmpFree <= ftsRequired) {
-            w(
-              'skip FTS VACUUM: required=$ftsRequired '
-              'dbFree=$ftsDbFree tmpFree=$ftsTmpFree',
-            );
-            return ReclaimSpaceResult.skippedFtsInsufficientSpace;
-          }
-        }
-        await vacuumFtsDatabase(ftsDatabase);
-        return ReclaimSpaceResult.completed;
+    Future<ReclaimOutcome> shrinkFts() async {
+      if (!await ftsDatabase.hasLegacyTables()) {
+        return await shrink(ftsDatabase, ftsDbFile, incremental: false);
       }
-      if (attempt < maxCheckpointRetries && retryDelay > Duration.zero) {
-        await Future<void>.delayed(retryDelay);
+      final missing = await ftsDatabase.missingBytesForRebuild(
+        dbDir: ftsDbFile.parent,
+        freeBytesProvider: freeBytesProvider,
+      );
+      return missing > 0
+          ? ReclaimNeedsSpace(missing)
+          : const ReclaimIndexRebuilding();
+    }
+
+    Future<ReclaimOutcome> guard(Future<ReclaimOutcome> Function() run) async {
+      try {
+        return await run();
+      } catch (error, stackTrace) {
+        e('space reclamation failed: $error, $stackTrace');
+        return ReclaimFailed(error);
       }
     }
-    return ReclaimSpaceResult.checkpointBusy;
+
+    return (
+      main: await guard(() => shrink(mixinDatabase, dbFile, incremental: true)),
+      fts: await guard(shrinkFts),
+    );
   });
-
-  /// Single entry point to reclaim disk space inside `fts.db` (used by the
-  /// manual free-space action and reusable for automatic post-rebuild cleanup).
-  static Future<void> vacuumFtsDatabase(FtsDatabase ftsDatabase) async {
-    await ftsDatabase.customStatement('VACUUM');
-    await ftsDatabase.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
-  }
 }

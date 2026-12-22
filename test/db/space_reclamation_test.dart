@@ -1,8 +1,10 @@
 @TestOn('linux || mac-os')
 library;
 
+import 'dart:async';
 import 'dart:io';
 
+import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_app/db/database.dart';
 import 'package:flutter_app/db/database_space_reclaimer.dart';
@@ -15,229 +17,107 @@ import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart' show MessageStatus;
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart' as sqlite3;
 
-Message _makeMessage(String id, {String content = 'payload', int offset = 0}) =>
-    Message(
-      messageId: id,
-      conversationId: 'conv-1',
-      userId: 'user-1',
-      category: MessageCategory.plainText,
-      content: content,
-      status: MessageStatus.read,
-      createdAt: DateTime.utc(2026).add(Duration(seconds: offset)),
+class _Account {
+  new(this.dir, {required int readers}) {
+    main = MixinDatabase(_open(mainFile, readers));
+    fts = FtsDatabase(_open(ftsFile, readers));
+  }
+
+  final Directory dir;
+  late final MixinDatabase main;
+  late final FtsDatabase fts;
+
+  File get mainFile => File(p.join(dir.path, 'mixin.db'));
+
+  File get ftsFile => File(p.join(dir.path, 'fts.db'));
+
+  Directory get temp => Directory(p.join(dir.path, 'temp'));
+
+  static QueryExecutor _open(File file, int readers) {
+    QueryExecutor connect() => NativeDatabase(
+      file,
+      setup: (raw) => raw.execute('PRAGMA journal_mode = WAL'),
     );
+    return readers == 0
+        ? connect()
+        : MultiExecutor.withReadPool(
+            reads: List.generate(readers, (_) => connect()),
+            write: connect(),
+          );
+  }
 
-void main() {
-  test('conversion disk check includes WAL and headroom', () async {
-    final tempDir = await Directory.systemTemp.createTemp('reclaim_disk_');
-    addTearDown(() => tempDir.delete(recursive: true));
-    final mainFile = File(p.join(tempDir.path, 'mixin.db'));
-    final walFile = File('${mainFile.path}-wal');
-    final mainDb = MixinDatabase(NativeDatabase(mainFile));
-    final ftsDb = FtsDatabase(NativeDatabase.memory());
-    addTearDown(mainDb.close);
-    addTearDown(ftsDb.close);
+  var _next = 0;
 
-    await mainDb.customStatement('PRAGMA auto_vacuum = NONE');
-    await mainDb.customStatement('PRAGMA journal_mode = WAL');
-    await mainDb.into(mainDb.messages).insert(_makeMessage('m1'));
-    // Ensure a non-zero WAL file exists.
-    final dbSize = await mainFile.length();
-    final walSize = walFile.existsSync() ? await walFile.length() : 0;
-    final exactRequired = (2.5 * (dbSize + walSize)).ceil();
-
-    final db = Database(mainDb, ftsDb);
-    final skipped = await db.reclaimSpace(
-      dbFile: mainFile,
-      tempDir: tempDir,
-      freeBytesProvider: (_) async => exactRequired,
+  /// Adds messages of about 2 KB.
+  Future<void> fill(int count) async {
+    final from = _next;
+    _next += count;
+    await main.customStatement(
+      'WITH RECURSIVE c(x) AS '
+      '(SELECT ? + 1 UNION ALL SELECT x + 1 FROM c WHERE x < ?) '
+      'INSERT INTO messages (message_id, conversation_id, user_id, category, '
+      "content, status, created_at) SELECT 'm' || x, 'conv-1', 'user-1', "
+      "'PLAIN_TEXT', hex(randomblob(1000)), 'READ', x FROM c",
+      [from, _next],
     );
-    expect(skipped, ReclaimSpaceResult.skippedInsufficientSpace);
+  }
 
-    final ok = await db.reclaimSpace(
-      dbFile: mainFile,
-      tempDir: tempDir,
-      freeBytesProvider: (_) async => exactRequired + 1024 * 1024,
-    );
-    expect(ok, ReclaimSpaceResult.completed);
-    final mode = await mainDb.customSelect('PRAGMA auto_vacuum').getSingle();
-    expect(mode.data.values.first, 2); // INCREMENTAL
-  });
-
-  test('busy checkpoint retries without VACUUM', () async {
-    final tempDir = await Directory.systemTemp.createTemp('reclaim_busy_');
-    addTearDown(() => tempDir.delete(recursive: true));
-    final mainFile = File(p.join(tempDir.path, 'mixin.db'));
-    final walFile = File('${mainFile.path}-wal');
-    final mainDb = MixinDatabase(NativeDatabase(mainFile));
-    final ftsDb = FtsDatabase(NativeDatabase.memory());
-    addTearDown(mainDb.close);
-    addTearDown(ftsDb.close);
-
-    await mainDb.customStatement('PRAGMA journal_mode = WAL');
-    await mainDb.customStatement('PRAGMA auto_vacuum = INCREMENTAL');
-    await mainDb.customStatement('VACUUM');
-    await mainDb.into(mainDb.messages).insert(_makeMessage('m1'));
-    // Hold a read transaction on a separate sqlite3 connection to make checkpoint busy.
-    final reader = sqlite3.sqlite3.open(mainFile.path);
-    addTearDown(reader.close);
-    reader
-      ..execute('PRAGMA busy_timeout = 0')
-      ..execute('BEGIN')
-      ..select('SELECT * FROM messages');
-
-    await mainDb
-        .into(mainDb.messages)
-        .insert(_makeMessage('m2', content: 'x' * 4000, offset: 1));
-    expect(walFile.existsSync() && walFile.lengthSync() > 0, isTrue);
-
-    var attempts = 0;
-    var vacuumCalls = 0;
-    final db = Database(mainDb, ftsDb);
-    final result = await db.reclaimSpace(
-      dbFile: mainFile,
-      tempDir: tempDir,
-      freeBytesProvider: (_) async => 1 << 40,
-      maxCheckpointRetries: 3,
-      retryDelay: Duration.zero,
-      onCheckpointAttempt: (attempt, busy) {
-        attempts = attempt;
-        if (attempt == 1) {
-          expect(busy, isNot(0));
-          // Release reader before next retry.
-          reader.execute('COMMIT');
-        }
-      },
-      onVacuum: () => vacuumCalls++,
-    );
-
-    expect(result, ReclaimSpaceResult.completed);
-    expect(attempts, greaterThanOrEqualTo(2));
-    expect(vacuumCalls, 0);
-    expect(walFile.existsSync() ? walFile.lengthSync() : 0, 0);
-  });
-
-  test('VACUUM preserves message rowids', () async {
-    final tempDir = await Directory.systemTemp.createTemp('reclaim_rowids_');
-    addTearDown(() => tempDir.delete(recursive: true));
-    final mainFile = File(p.join(tempDir.path, 'mixin.db'));
-    final mainDb = MixinDatabase(NativeDatabase(mainFile));
-    final ftsDb = FtsDatabase(NativeDatabase.memory());
-    addTearDown(mainDb.close);
-    addTearDown(ftsDb.close);
-
-    for (var i = 1; i <= 5; i++) {
-      await mainDb.into(mainDb.messages).insert(_makeMessage('r$i', offset: i));
+  Future<void> fillIndex(int count) => fts.transaction(() async {
+    for (var i = 0; i < count; i++) {
+      await fts.insertFts(
+        Message(
+          messageId: 'f$i',
+          conversationId: 'conv-1',
+          userId: 'user-1',
+          category: MessageCategory.plainText,
+          content: List.generate(100, (j) => 'w${i}x$j').join(' '),
+          status: MessageStatus.read,
+          createdAt: DateTime.utc(2026),
+        ),
+      );
     }
-    await mainDb.customStatement(
-      "DELETE FROM messages WHERE message_id = 'r2'",
-    );
-    await mainDb.customStatement(
-      "DELETE FROM messages WHERE message_id = 'r4'",
-    );
-
-    Future<Map<String, int>> readRowids() async {
-      final rows = await mainDb
-          .customSelect('SELECT rowid, message_id FROM messages ORDER BY rowid')
-          .get();
-      return {
-        for (final r in rows)
-          r.read<String>('message_id'): r.read<int>('rowid'),
-      };
-    }
-
-    final before = await readRowids();
-    final db = Database(mainDb, ftsDb);
-    final result = await db.reclaimSpace(
-      dbFile: mainFile,
-      tempDir: tempDir,
-      freeBytesProvider: (_) async => 1 << 40,
-    );
-    expect(result, ReclaimSpaceResult.completed);
-    final after = await readRowids();
-    expect(after, before);
   });
 
-  test('reclamation lock excludes clear and migration', () async {
-    final order = <String>[];
-    final first = DestructiveOperationLock.runLocked(() async {
-      order.add('reclaim-start');
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      order.add('reclaim-end');
-    });
-    final second = DestructiveOperationLock.runLocked(() async {
-      order
-        ..add('other-start')
-        ..add('other-end');
-    });
-    await Future.wait([first, second]);
-    expect(order, ['reclaim-start', 'reclaim-end', 'other-start', 'other-end']);
-  });
+  Future<void> checkpoint() async {
+    await main.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
+    await fts.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
+  }
 
-  test('reclaim skips when cross-isolate clear operation is active', () async {
-    final tempDir = await Directory.systemTemp.createTemp(
-      'reclaim_active_clear_',
-    );
-    addTearDown(() => tempDir.delete(recursive: true));
-    final mainFile = File(p.join(tempDir.path, 'mixin.db'));
-    final mainDb = MixinDatabase(NativeDatabase(mainFile));
-    final ftsDb = FtsDatabase(NativeDatabase.memory());
-    addTearDown(mainDb.close);
-    addTearDown(ftsDb.close);
+  Future<int> liveBytes() async {
+    final row = await main
+        .customSelect(
+          'SELECT (page_count - freelist_count) * page_size AS bytes '
+          'FROM pragma_page_count, pragma_freelist_count, pragma_page_size',
+        )
+        .getSingle();
+    return row.read<int>('bytes');
+  }
 
-    await mainDb.customStatement(
-      'INSERT INTO clear_chat_operations '
-      '(conversation_id, cutoff_rowid, delete_conversation) '
-      "VALUES ('conv-active', 1, 0)",
-    );
+  Future<ReclaimSpaceResult> reclaim({
+    int Function(Directory directory)? freeBytes,
+    void Function()? onVacuum,
+    void Function(int attempt, int busy)? onCheckpointAttempt,
+  }) => Database(main, fts).reclaimSpace(
+    dbFile: mainFile,
+    ftsDbFile: ftsFile,
+    tempDir: temp,
+    freeBytesProvider: (d) async => freeBytes?.call(d) ?? 1 << 40,
+    retryDelay: Duration.zero,
+    onVacuum: onVacuum,
+    onCheckpointAttempt: onCheckpointAttempt,
+  );
+}
 
-    final db = Database(mainDb, ftsDb);
-    final result = await db.reclaimSpace(
-      dbFile: mainFile,
-      tempDir: tempDir,
-      freeBytesProvider: (_) async => 1 << 40,
-    );
-    expect(result, ReclaimSpaceResult.skippedOperationInProgress);
-  });
-
-  test('M2: reclaim skips FTS VACUUM when free space is insufficient or legacy exists', () async {
-    final tempDir = await Directory.systemTemp.createTemp('reclaim_m2_');
-    addTearDown(() => tempDir.delete(recursive: true));
-    final mainFile = File(p.join(tempDir.path, 'mixin.db'));
-    final ftsFile = File(p.join(tempDir.path, 'fts.db'));
-    final mainDb = MixinDatabase(NativeDatabase(mainFile));
-    final ftsDb = FtsDatabase(NativeDatabase(ftsFile));
-    addTearDown(mainDb.close);
-    addTearDown(ftsDb.close);
-
-    await mainDb.customStatement('PRAGMA auto_vacuum = INCREMENTAL');
-    await mainDb.customStatement('VACUUM');
-    await ftsDb.customSelect('SELECT 1').get();
-
-    final db = Database(mainDb, ftsDb);
-    var freeBytesCalls = 0;
-    final result = await db.reclaimSpace(
-      dbFile: mainFile,
-      ftsDbFile: ftsFile,
-      tempDir: tempDir,
-      freeBytesProvider: (_) async {
-        freeBytesCalls++;
-        return 0;
-      },
-    );
-    expect(result, ReclaimSpaceResult.skippedFtsInsufficientSpace);
-    expect(freeBytesCalls, greaterThanOrEqualTo(1));
-  });
-
-  test('L2: reclaim returns completed when mixin.db succeeds and FTS is still rebuilding', () async {
-    final tempDir = await Directory.systemTemp.createTemp('reclaim_l2_');
-    addTearDown(() => tempDir.delete(recursive: true));
-    final mainFile = File(p.join(tempDir.path, 'mixin.db'));
-    final ftsFile = File(p.join(tempDir.path, 'fts.db'));
-
-    sqlite3.sqlite3.open(ftsFile.path)
+Future<_Account> _account({int readers = 0, int legacyIndexRows = 0}) async {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  final dir = Directory.systemTemp.createTempSync('reclaim_');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  if (legacyIndexRows > 0) {
+    sqlite3.sqlite3.open(p.join(dir.path, 'fts.db'))
       ..execute(
         'CREATE VIRTUAL TABLE messages_fts USING FTS5( '
-        'content, tokenize="unicode61 remove_diacritics 2 categories \'Co L* N* S*\'")',
+        'content, tokenize="unicode61 remove_diacritics 2 '
+        "categories 'Co L* N* S*'\")",
       )
       ..execute(
         'CREATE TABLE messages_metas ( '
@@ -245,23 +125,224 @@ void main() {
         'conversation_id TEXT NOT NULL, category TEXT NOT NULL, '
         'user_id TEXT NOT NULL, created_at INTEGER NOT NULL)',
       )
+      ..execute(
+        'WITH RECURSIVE c(x) AS '
+        '(SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < $legacyIndexRows) '
+        'INSERT INTO messages_metas '
+        "SELECT x, 'm' || x, 'conv-1', 'PLAIN_TEXT', 'user-1', x FROM c",
+      )
+      ..execute(
+        'INSERT INTO messages_fts (rowid, content) '
+        "SELECT doc_id, 'word' FROM messages_metas",
+      )
       ..execute('PRAGMA user_version = 1')
       ..close();
+  }
+  final account = _Account(dir, readers: readers);
+  addTearDown(() async {
+    await account.main.close();
+    await account.fts.close();
+  });
+  account.temp.createSync();
+  await account.main.customSelect('SELECT 1').get();
+  await account.fts.customSelect('SELECT 1').get();
+  return account;
+}
 
-    final mainDb = MixinDatabase(NativeDatabase(mainFile));
-    final ftsDb = FtsDatabase(NativeDatabase(ftsFile));
-    addTearDown(mainDb.close);
-    addTearDown(ftsDb.close);
-    await ftsDb.customSelect('SELECT 1').get();
-    expect(await ftsDb.hasLegacyTables(), isTrue);
+void main() {
+  test('the disk check counts live pages, the WAL and a margin', () async {
+    final account = await _account();
+    await account.fill(400);
+    await account.main.customStatement('DELETE FROM messages');
+    await account.checkpoint();
+    await account.fill(20);
 
-    final db = Database(mainDb, ftsDb);
-    final result = await db.reclaimSpace(
-      dbFile: mainFile,
-      ftsDbFile: ftsFile,
-      tempDir: tempDir,
-      freeBytesProvider: (_) async => 1 << 40,
+    final live = await account.liveBytes();
+    final wal = File('${account.mainFile.path}-wal').lengthSync();
+    final required = (live * 2.2).ceil() + wal;
+    expect(wal, greaterThan(0));
+    expect(required, lessThan(account.mainFile.lengthSync()));
+
+    for (final fullVolume in [account.dir.path, account.temp.path]) {
+      final short = await account.reclaim(
+        freeBytes: (d) => d.path == fullVolume ? required - 1 : 1 << 40,
+      );
+      expect(
+        short.main,
+        isA<ReclaimNeedsSpace>().having((o) => o.missingBytes, 'missing', 1),
+      );
+    }
+
+    final enough = await account.reclaim(freeBytes: (_) => required);
+    expect(
+      enough.main,
+      isA<Reclaimed>().having((o) => o.freedBytes, 'freed', greaterThan(0)),
     );
-    expect(result, ReclaimSpaceResult.completed);
+  });
+
+  test('a file without enough space does not stop the other', () async {
+    final account = await _account();
+    await account.fill(400);
+    await account.fillIndex(400);
+    await account.main.customStatement('DELETE FROM messages');
+    await account.fts.deleteByConversationId('conv-1');
+    await account.checkpoint();
+    final ftsBefore = account.ftsFile.lengthSync();
+
+    // Enough for the emptied index, too little for a main file with rows.
+    await account.fill(400);
+    final result = await account.reclaim(freeBytes: (_) => 300 * 1024);
+
+    expect(result.main, isA<ReclaimNeedsSpace>());
+    expect(result.fts, isA<Reclaimed>());
+    expect(account.ftsFile.lengthSync(), lessThan(ftsBefore));
+  });
+
+  test('a file that fails does not stop the other', () async {
+    final account = await _account();
+    await account.fillIndex(400);
+    await account.fts.deleteByConversationId('conv-1');
+    await account.checkpoint();
+    var calls = 0;
+    final result = await account.reclaim(
+      freeBytes: (_) => calls++ == 0 ? throw StateError('df') : 1 << 40,
+    );
+    expect(result.main, isA<ReclaimFailed>());
+    expect(
+      result.fts,
+      isA<Reclaimed>().having((o) => o.freedBytes, 'freed', greaterThan(0)),
+    );
+  });
+
+  test('a second run does not VACUUM mixin.db again', () async {
+    final account = await _account(readers: 4);
+    // Every reader opens the file before the conversion, as in the app.
+    for (var i = 0; i < 16; i++) {
+      await account.main.customSelect('PRAGMA auto_vacuum').get();
+    }
+    var vacuums = 0;
+    await account.fill(400);
+    await account.reclaim(onVacuum: () => vacuums++);
+    expect(vacuums, 2, reason: 'mixin.db and fts.db');
+
+    await account.main.customStatement('DELETE FROM messages');
+    await account.checkpoint();
+    final before = account.mainFile.lengthSync();
+    final second = await account.reclaim(onVacuum: () => vacuums++);
+
+    expect(vacuums, 3, reason: 'only fts.db');
+    expect(account.mainFile.lengthSync(), lessThan(before ~/ 2));
+    expect((second.main as Reclaimed).freedBytes, greaterThan(before ~/ 2));
+  });
+
+  test('an unfinished index rebuild is reported', () async {
+    final account = await _account(legacyIndexRows: 1000);
+    expect((await account.reclaim()).fts, isA<ReclaimIndexRebuilding>());
+    // The rebuild needs 900 bytes for each of the 1000 rows.
+    final short = await account.reclaim(freeBytes: (_) => 800 * 1000);
+    expect(short.fts, isA<ReclaimNeedsSpace>());
+    expect(await account.fts.hasLegacyTables(), isTrue);
+  });
+
+  test('a half-done rebuild needs space only for the other rows', () async {
+    final account = await _account(legacyIndexRows: 1000);
+    await account.fts.rebuildBatch(batchSize: 900);
+    final wal = File('${account.ftsFile.path}-wal').lengthSync();
+    // 100 rows * 900 bytes.
+    for (final (free, rebuilt) in [(90000 - 1, false), (90000, true)]) {
+      expect(
+        await account.fts.rebuildAll(
+          dbDir: account.dir,
+          freeBytesProvider: (_) async => wal + free,
+        ),
+        rebuilt,
+      );
+    }
+  });
+
+  test('reclamation waits for the destructive operation lock', () async {
+    final account = await _account();
+    final gate = Completer<void>();
+    final holder = DestructiveOperationLock.runLocked(() => gate.future);
+    var vacuums = 0;
+    final reclaim = account.reclaim(onVacuum: () => vacuums++);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(vacuums, 0);
+    gate.complete();
+    await holder;
+    await reclaim;
+    expect(vacuums, 2);
+  });
+
+  test('a busy checkpoint is retried without another VACUUM', () async {
+    final account = await _account();
+    await account.fill(1);
+    await account.reclaim();
+    final reader = sqlite3.sqlite3.open(account.mainFile.path);
+    addTearDown(reader.close);
+    reader
+      ..execute('BEGIN')
+      ..select('SELECT * FROM messages');
+    await account.fill(10);
+
+    // The two files share the callbacks; mixin.db is first.
+    var vacuums = 0;
+    final attempts = <int>[];
+    final result = await account.reclaim(
+      onVacuum: () => vacuums++,
+      onCheckpointAttempt: (attempt, busy) {
+        attempts.add(attempt);
+        if (attempts.length == 1) {
+          expect(busy, isNot(0));
+          reader.execute('COMMIT');
+        }
+      },
+    );
+
+    expect(result.main, isA<Reclaimed>());
+    expect(attempts, [1, 2, 1]);
+    expect(vacuums, 1, reason: 'only fts.db');
+    expect(File('${account.mainFile.path}-wal').lengthSync(), 0);
+  });
+
+  test('a checkpoint that stays busy is not a success', () async {
+    final account = await _account();
+    await account.fill(1);
+    final reader = sqlite3.sqlite3.open(account.mainFile.path);
+    addTearDown(reader.close);
+    reader
+      ..execute('BEGIN')
+      ..select('SELECT * FROM messages');
+    final result = await account.reclaim();
+    expect(result.main, isA<ReclaimBusy>());
+    expect(result.fts, isA<Reclaimed>());
+  });
+
+  test('VACUUM preserves message rowids', () async {
+    final account = await _account();
+    await account.fill(5);
+    await account.main.customStatement(
+      'DELETE FROM messages WHERE rowid IN (2, 4)',
+    );
+    Future<Map<String, int>> rowids() async => {
+      for (final row
+          in await account.main
+              .customSelect('SELECT rowid AS r, message_id AS m FROM messages')
+              .get())
+        row.read<String>('m'): row.read<int>('r'),
+    };
+    final before = await rowids();
+    expect((await account.reclaim()).main, isA<Reclaimed>());
+    expect(await rowids(), before);
+  });
+
+  test('an active clear blocks both files', () async {
+    final account = await _account();
+    await account.main.customStatement(
+      "INSERT INTO clear_chat_operations VALUES ('conv-active', 1, 0)",
+    );
+    final result = await account.reclaim();
+    expect(result.main, isA<ReclaimBusy>());
+    expect(result.fts, isA<ReclaimBusy>());
   });
 }

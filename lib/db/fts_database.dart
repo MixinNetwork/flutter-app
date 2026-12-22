@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
@@ -87,24 +88,24 @@ class FtsDatabase extends _$FtsDatabase {
     return row.read<bool>('ok');
   }
 
-  /// Disk preflight on the DB volume only (same-file copy uses no temp dir):
-  /// `free > COUNT(messages_metas_old) * 0.6 KB * 1.5 + current WAL`.
-  Future<bool> hasEnoughSpaceForRebuild({
+  /// How much disk space the rest of the rebuild lacks, 0 when it fits. Only
+  /// the DB volume counts, because a same-file copy uses no temp dir. Needs
+  /// `rows still to copy * 0.6 KB * 1.5 + current WAL`.
+  Future<int> missingBytesForRebuild({
     required Directory dbDir,
     FreeBytesProvider freeBytesProvider =
         DatabaseSpaceReclaimer.defaultFreeBytes,
   }) async {
-    if (!await hasLegacyTables()) return false;
     final countRow = await customSelect(
-      'SELECT COUNT(*) AS cnt FROM messages_metas_old',
+      'SELECT COUNT(*) AS cnt FROM messages_metas_old '
+      'WHERE doc_id > (SELECT cursor FROM fts_rebuild WHERE id = 1)',
     ).getSingle();
     final indexableRows = countRow.read<int>('cnt');
     final walFile = File(p.join(dbDir.path, 'fts.db-wal'));
     final walSize = walFile.existsSync() ? walFile.lengthSync() : 0;
     final required = (indexableRows * 600 * 1.5).ceil() + walSize;
 
-    final dbFree = await freeBytesProvider(dbDir);
-    return dbFree > required;
+    return max(0, required - await freeBytesProvider(dbDir));
   }
 
   /// Copies one pure-SQL batch from `messages_metas_old` +
@@ -184,12 +185,12 @@ class FtsDatabase extends _$FtsDatabase {
         DatabaseSpaceReclaimer.defaultFreeBytes,
   }) async {
     if (!await hasLegacyTables()) return false;
-    final hasSpace = await hasEnoughSpaceForRebuild(
+    final missing = await missingBytesForRebuild(
       dbDir: dbDir,
       freeBytesProvider: freeBytesProvider,
     );
-    if (!hasSpace) {
-      w('skip FTS v2 rebuild: insufficient disk space');
+    if (missing > 0) {
+      w('skip FTS v2 rebuild: missing $missing bytes of disk space');
       return false;
     }
     var batches = 0;

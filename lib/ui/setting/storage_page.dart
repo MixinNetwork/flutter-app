@@ -1,6 +1,8 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:filesize/filesize.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -149,24 +151,7 @@ class StoragePage extends HookConsumerWidget {
                               ftsDbFile: ftsDbFile,
                             );
                             if (!context.mounted) return;
-                            switch (result) {
-                              case ReclaimSpaceResult.completed:
-                                showToastSuccessful(context: context);
-                              case ReclaimSpaceResult.skippedInsufficientSpace:
-                              case ReclaimSpaceResult
-                                  .skippedFtsInsufficientSpace:
-                                showToastFailed(
-                                  context.l10n.reclaimDatabaseSpaceInsufficient,
-                                  context: context,
-                                );
-                              case ReclaimSpaceResult
-                                  .skippedOperationInProgress:
-                              case ReclaimSpaceResult.checkpointBusy:
-                                showToastFailed(
-                                  context.l10n.reclaimDatabaseSpaceBusy,
-                                  context: context,
-                                );
-                            }
+                            _showReclaimResult(context, result);
                           } catch (error) {
                             if (context.mounted) {
                               showToastFailed(error, context: context);
@@ -184,5 +169,32 @@ class StoragePage extends HookConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+/// Success only when a file shrank and nothing is left to do.
+void _showReclaimResult(BuildContext context, ReclaimSpaceResult result) {
+  final l10n = context.l10n;
+  final outcomes = [result.main, result.fts];
+  final missingBytes = outcomes.whereType<ReclaimNeedsSpace>().fold(
+    0,
+    (missing, outcome) => max(missing, outcome.missingBytes),
+  );
+  final failed = outcomes.whereType<ReclaimFailed>().firstOrNull;
+  if (failed != null) {
+    showToastFailed(failed.error, context: context);
+  } else if (missingBytes > 0) {
+    showToastFailed(
+      l10n.reclaimDatabaseSpaceInsufficient(filesize(missingBytes)),
+      context: context,
+    );
+  } else if (outcomes.any((outcome) => outcome is ReclaimBusy)) {
+    showToastFailed(l10n.reclaimDatabaseSpaceBusy, context: context);
+  } else if (outcomes.any((outcome) => outcome is ReclaimIndexRebuilding)) {
+    showToast(l10n.reclaimDatabaseSpaceIndexRebuilding, context: context);
+  } else if (outcomes.whereType<Reclaimed>().every((o) => o.freedBytes == 0)) {
+    showToast(l10n.reclaimDatabaseSpaceNothing, context: context);
+  } else {
+    showToastSuccessful(context: context);
   }
 }

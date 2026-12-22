@@ -102,38 +102,38 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m39(count, arg0) =>
       "${Intl.plural(count, one: '${arg0}個のピン留めされたメッセージ', other: '${arg0}個のピン留めされたメッセージ')}";
 
-  static String m40(arg0) => "${arg0}秒後にコードを再送";
+  static String m41(arg0) => "${arg0}秒後にコードを再送";
 
-  static String m41(count, arg0) =>
+  static String m42(count, arg0) =>
       "${Intl.plural(count, one: '${arg0}個の関連するメッセージ', other: '${arg0}個の関連するメッセージ')}";
 
-  static String m42(arg0, arg1) => "1\$sは、消えるメッセージの有効時間を${arg0}に設定しました。";
+  static String m43(arg0, arg1) => "1\$sは、消えるメッセージの有効時間を${arg0}に設定しました。";
 
-  static String m43(arg0) =>
+  static String m44(arg0) =>
       "${arg0}と紐付けられたプロフィールとアカウント情報が削除されます。詳細はこちらをご覧ください。";
 
-  static String m44(arg0, arg1) => "${arg0}から${arg1}を送信しますか？";
+  static String m45(arg0, arg1) => "${arg0}から${arg1}を送信しますか？";
 
-  static String m45(arg0) => "${arg0}を送信しますか？";
+  static String m46(arg0) => "${arg0}を送信しますか？";
 
-  static String m46(arg0) => "ファイルを開くことができません: ${arg0}";
+  static String m47(arg0) => "ファイルを開くことができません: ${arg0}";
 
-  static String m47(count) => "${Intl.plural(count, one: '日', other: '日間')}";
+  static String m48(count) => "${Intl.plural(count, one: '日', other: '日間')}";
 
-  static String m48(count) => "${Intl.plural(count, one: '時', other: '時間')}";
+  static String m49(count) => "${Intl.plural(count, one: '時', other: '時間')}";
 
-  static String m49(count) => "${Intl.plural(count, one: '分', other: '分間')}";
+  static String m50(count) => "${Intl.plural(count, one: '分', other: '分間')}";
 
-  static String m50(count) => "${Intl.plural(count, one: '秒', other: '秒間')}";
+  static String m51(count) => "${Intl.plural(count, one: '秒', other: '秒間')}";
 
-  static String m51(count) => "${Intl.plural(count, one: '週', other: '週間')}";
+  static String m52(count) => "${Intl.plural(count, one: '週', other: '週間')}";
 
-  static String m52(arg0) =>
+  static String m53(arg0) =>
       "現在のバージョン(${arg0})は使用できなくなりました。\n「アップデート」をクリックして、Google Playから最新バージョンにアップデートしてください。";
 
-  static String m53(arg0) => "現在価格 ${arg0}";
+  static String m54(arg0) => "現在価格 ${arg0}";
 
-  static String m54(arg0) => "当時の価格 ${arg0}";
+  static String m55(arg0) => "当時の価格 ${arg0}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -577,7 +577,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Mixinの開発者へ会話記録を送信しますか?",
     ),
     "resendCode": MessageLookupByLibrary.simpleMessage("コードを再送する"),
-    "resendCodeIn": m40,
+    "resendCodeIn": m41,
     "reset": MessageLookupByLibrary.simpleMessage("リセット"),
     "resetLink": MessageLookupByLibrary.simpleMessage("リンクを取り消す"),
     "restoreChat": MessageLookupByLibrary.simpleMessage("チャットを復元"),
@@ -608,7 +608,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchPlaceholderNumber": MessageLookupByLibrary.simpleMessage(
       "Mixin ID または電話番号を検索",
     ),
-    "searchRelatedMessage": m41,
+    "searchRelatedMessage": m42,
     "secretUrl": MessageLookupByLibrary.simpleMessage(
       "https://mixin.one/pages/1000007",
     ),
@@ -621,14 +621,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "sendWithoutCompression": MessageLookupByLibrary.simpleMessage("圧縮せずに送信"),
     "sendWithoutSound": MessageLookupByLibrary.simpleMessage("通知音を鳴らさずに送信する"),
     "set": MessageLookupByLibrary.simpleMessage("設定"),
-    "setDisappearingMessageTimeTo": m42,
+    "setDisappearingMessageTimeTo": m43,
     "settingAuthSearchHint": MessageLookupByLibrary.simpleMessage(
       "Mixin ID, 名前",
     ),
     "settingBackupTips": MessageLookupByLibrary.simpleMessage(
       "iCloudにチャット履歴をバックアップします。 iPhoneを紛失または機種変更した場合にMixinを再インストールしてチャット履歴を復元できます。バックアップしたメッセージはMixinのE2E暗号によって保護されていません。",
     ),
-    "settingDeleteAccountPinContent": m43,
+    "settingDeleteAccountPinContent": m44,
     "settingDeleteAccountUrl": MessageLookupByLibrary.simpleMessage(
       "https://support.mixin.one/en/article/how-to-delete-my-account-19fkagl",
     ),
@@ -636,8 +636,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "shareApps": MessageLookupByLibrary.simpleMessage("共有ずみのアプリ"),
     "shareError": MessageLookupByLibrary.simpleMessage("エラーを共有"),
     "shareLink": MessageLookupByLibrary.simpleMessage("リンクをシェアする"),
-    "shareMessageDescription": m44,
-    "shareMessageDescriptionEmpty": m45,
+    "shareMessageDescription": m45,
+    "shareMessageDescriptionEmpty": m46,
     "sharedMedia": MessageLookupByLibrary.simpleMessage("共有されたメディア"),
     "show": MessageLookupByLibrary.simpleMessage("表示"),
     "showAvatar": MessageLookupByLibrary.simpleMessage("アバターの表示"),
@@ -683,13 +683,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "transcript": MessageLookupByLibrary.simpleMessage("メッセージ履歴"),
     "transfer": MessageLookupByLibrary.simpleMessage("送金"),
     "typeMessage": MessageLookupByLibrary.simpleMessage("メッセージを入力"),
-    "unableToOpenFile": m46,
+    "unableToOpenFile": m47,
     "unblock": MessageLookupByLibrary.simpleMessage("ブロックを解除"),
-    "unitDay": m47,
-    "unitHour": m48,
-    "unitMinute": m49,
-    "unitSecond": m50,
-    "unitWeek": m51,
+    "unitDay": m48,
+    "unitHour": m49,
+    "unitMinute": m50,
+    "unitSecond": m51,
+    "unitWeek": m52,
     "unmute": MessageLookupByLibrary.simpleMessage("ミュート解除"),
     "unpin": MessageLookupByLibrary.simpleMessage("ピン留めを止める"),
     "unpinAllMessages": MessageLookupByLibrary.simpleMessage(
@@ -700,11 +700,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unreadMessages": MessageLookupByLibrary.simpleMessage("新しいメッセージ"),
     "updateMixin": MessageLookupByLibrary.simpleMessage("Mixinのアップデート"),
-    "updateMixinDescription": m52,
+    "updateMixinDescription": m53,
     "upgrading": MessageLookupByLibrary.simpleMessage("アップデート中"),
     "userNotFound": MessageLookupByLibrary.simpleMessage("ユーザーが見つかりませんでした"),
-    "valueNow": m53,
-    "valueThen": m54,
+    "valueNow": m54,
+    "valueThen": m55,
     "verifyPin": MessageLookupByLibrary.simpleMessage("PINコードを認証"),
     "video": MessageLookupByLibrary.simpleMessage("動画"),
     "videos": MessageLookupByLibrary.simpleMessage("動画"),

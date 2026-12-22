@@ -4183,11 +4183,31 @@ class Localization {
     );
   }
 
-  /// `Insufficient disk space to optimize database`
-  String get reclaimDatabaseSpaceInsufficient {
+  /// `Not enough disk space. Free up {size} more and try again`
+  String reclaimDatabaseSpaceInsufficient(Object size) {
     return Intl.message(
-      'Insufficient disk space to optimize database',
+      'Not enough disk space. Free up $size more and try again',
       name: 'reclaimDatabaseSpaceInsufficient',
+      desc: '',
+      args: [size],
+    );
+  }
+
+  /// `The search index is still being rebuilt, please try again later`
+  String get reclaimDatabaseSpaceIndexRebuilding {
+    return Intl.message(
+      'The search index is still being rebuilt, please try again later',
+      name: 'reclaimDatabaseSpaceIndexRebuilding',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `There is no space to reclaim`
+  String get reclaimDatabaseSpaceNothing {
+    return Intl.message(
+      'There is no space to reclaim',
+      name: 'reclaimDatabaseSpaceNothing',
       desc: '',
       args: [],
     );

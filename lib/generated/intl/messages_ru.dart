@@ -106,45 +106,45 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m39(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} закрепленное сообщение', other: '${arg0} закрепленных сообщений')}";
 
-  static String m40(arg0) => "Повторно отправить код через ${arg0} с.";
+  static String m41(arg0) => "Повторно отправить код через ${arg0} с.";
 
-  static String m41(count, arg0) =>
+  static String m42(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} связанное сообщение', other: '${arg0} похожие сообщения')}";
 
-  static String m42(arg0, arg1) =>
+  static String m43(arg0, arg1) =>
       "${arg0} установил время исчезновения сообщения на ${arg1}.";
 
-  static String m43(arg0) =>
+  static String m44(arg0) =>
       "Если вы продолжите, ваш профиль и данные аккаунта будут удалены ${arg0}. прочтите наш документ, чтобы **Узнать больше**.";
 
-  static String m44(arg0, arg1) =>
+  static String m45(arg0, arg1) =>
       "Вы уверены, что хотите отправить ${arg0} от ${arg1}?";
 
-  static String m45(arg0) => "Вы уверены, что хотите отправить ${arg0}?";
+  static String m46(arg0) => "Вы уверены, что хотите отправить ${arg0}?";
 
-  static String m46(arg0) => "Не удалось открыть файл: ${arg0}";
-
-  static String m47(count) =>
-      "${Intl.plural(count, one: 'день', other: 'дни')}";
+  static String m47(arg0) => "Не удалось открыть файл: ${arg0}";
 
   static String m48(count) =>
-      "${Intl.plural(count, one: 'час', other: 'часы')}";
+      "${Intl.plural(count, one: 'день', other: 'дни')}";
 
   static String m49(count) =>
-      "${Intl.plural(count, one: 'минута', other: 'минуты')}";
+      "${Intl.plural(count, one: 'час', other: 'часы')}";
 
   static String m50(count) =>
-      "${Intl.plural(count, one: 'секунда', other: 'секунды')}";
+      "${Intl.plural(count, one: 'минута', other: 'минуты')}";
 
   static String m51(count) =>
+      "${Intl.plural(count, one: 'секунда', other: 'секунды')}";
+
+  static String m52(count) =>
       "${Intl.plural(count, one: 'неделя', other: 'недели')}";
 
-  static String m52(arg0) =>
+  static String m53(arg0) =>
       "Текущая версия (${arg0}) больше не доступна!\nНажмите «Обновить» ниже, чтобы выполнить обновление до последней версии из Google Play.";
 
-  static String m53(arg0) => "значение сейчас ${arg0}";
+  static String m54(arg0) => "значение сейчас ${arg0}";
 
-  static String m54(arg0) => "значение затем ${arg0}";
+  static String m55(arg0) => "значение затем ${arg0}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -685,7 +685,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Отправить журнал бесед разработчикам?",
     ),
     "resendCode": MessageLookupByLibrary.simpleMessage("Отправить код еще раз"),
-    "resendCodeIn": m40,
+    "resendCodeIn": m41,
     "reset": MessageLookupByLibrary.simpleMessage("Перезагрузить"),
     "resetLink": MessageLookupByLibrary.simpleMessage("Сбросить ссылку"),
     "restoreChat": MessageLookupByLibrary.simpleMessage("Восстановить чаты"),
@@ -720,7 +720,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchPlaceholderNumber": MessageLookupByLibrary.simpleMessage(
       "Найдите Mixin ID или номер телефона:",
     ),
-    "searchRelatedMessage": m41,
+    "searchRelatedMessage": m42,
     "secretUrl": MessageLookupByLibrary.simpleMessage(
       "https://mixin.one/pages/1000007",
     ),
@@ -741,14 +741,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Отправить без звука",
     ),
     "set": MessageLookupByLibrary.simpleMessage("Установлен"),
-    "setDisappearingMessageTimeTo": m42,
+    "setDisappearingMessageTimeTo": m43,
     "settingAuthSearchHint": MessageLookupByLibrary.simpleMessage(
       "Mixin ID, имя",
     ),
     "settingBackupTips": MessageLookupByLibrary.simpleMessage(
       "Создайте резервную копию истории чата в iCloud. Если вы потеряете свой iPhone или переключитесь на новый, вы сможете восстановить историю чата при переустановке Mixin Messenger. Сообщения, которые вы резервируете, не защищены сквозным шифрованием Mixin Messenger в iCloud.",
     ),
-    "settingDeleteAccountPinContent": m43,
+    "settingDeleteAccountPinContent": m44,
     "settingDeleteAccountUrl": MessageLookupByLibrary.simpleMessage(
       "https://support.mixin.one/en/article/how-to-delete-my-account-19fkagl",
     ),
@@ -759,8 +759,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "shareError": MessageLookupByLibrary.simpleMessage("Поделитесь ошибкой."),
     "shareLink": MessageLookupByLibrary.simpleMessage("Поделиться ссылкой"),
-    "shareMessageDescription": m44,
-    "shareMessageDescriptionEmpty": m45,
+    "shareMessageDescription": m45,
+    "shareMessageDescriptionEmpty": m46,
     "sharedMedia": MessageLookupByLibrary.simpleMessage("Общие медиа"),
     "show": MessageLookupByLibrary.simpleMessage("Показать"),
     "showAvatar": MessageLookupByLibrary.simpleMessage("Показать аватар"),
@@ -822,13 +822,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "transcript": MessageLookupByLibrary.simpleMessage("Стенограмма"),
     "transfer": MessageLookupByLibrary.simpleMessage("Передача"),
     "typeMessage": MessageLookupByLibrary.simpleMessage("Введите сообщение"),
-    "unableToOpenFile": m46,
+    "unableToOpenFile": m47,
     "unblock": MessageLookupByLibrary.simpleMessage("Разблокировать"),
-    "unitDay": m47,
-    "unitHour": m48,
-    "unitMinute": m49,
-    "unitSecond": m50,
-    "unitWeek": m51,
+    "unitDay": m48,
+    "unitHour": m49,
+    "unitMinute": m50,
+    "unitSecond": m51,
+    "unitWeek": m52,
     "unmute": MessageLookupByLibrary.simpleMessage("Включить звук"),
     "unpin": MessageLookupByLibrary.simpleMessage("Открепить"),
     "unpinAllMessages": MessageLookupByLibrary.simpleMessage(
@@ -841,13 +841,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Непрочитанные сообщения",
     ),
     "updateMixin": MessageLookupByLibrary.simpleMessage("Обновить Mixin"),
-    "updateMixinDescription": m52,
+    "updateMixinDescription": m53,
     "upgrading": MessageLookupByLibrary.simpleMessage("Обновление"),
     "userNotFound": MessageLookupByLibrary.simpleMessage(
       "Пользователь не найден",
     ),
-    "valueNow": m53,
-    "valueThen": m54,
+    "valueNow": m54,
+    "valueThen": m55,
     "verifyPin": MessageLookupByLibrary.simpleMessage("Подтвердить PIN-код"),
     "video": MessageLookupByLibrary.simpleMessage("Видео"),
     "videos": MessageLookupByLibrary.simpleMessage("Видео"),

@@ -71,16 +71,16 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m38(count, arg0, arg1) =>
       "${Intl.plural(count, one: '${arg0}/${arg1} konfirmasi', other: '${arg0}/${arg1} konfirmasi')}";
 
-  static String m40(arg0) => "Kirim ulang kode dalam ${arg0} dtk";
+  static String m41(arg0) => "Kirim ulang kode dalam ${arg0} dtk";
 
-  static String m41(count, arg0) =>
+  static String m42(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} pesan terkait', other: '${arg0} pesan terkait')}";
 
-  static String m44(arg0, arg1) => "Yakin ingin mengirim ${arg0} dari ${arg1}?";
+  static String m45(arg0, arg1) => "Yakin ingin mengirim ${arg0} dari ${arg1}?";
 
-  static String m45(arg0) => "Yakin ingin mengirim ${arg0}?";
+  static String m46(arg0) => "Yakin ingin mengirim ${arg0}?";
 
-  static String m52(arg0) =>
+  static String m53(arg0) =>
       "Versi saat ini (${arg0}) tidak lagi tersedia!\nHarap klik Perbarui berikut untuk memperbarui ke versi terbaru dari App Store.";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -392,7 +392,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "removeContact": MessageLookupByLibrary.simpleMessage("Hapus kontak"),
     "report": MessageLookupByLibrary.simpleMessage("Laporkan"),
     "resendCode": MessageLookupByLibrary.simpleMessage("Kirim ulang kode"),
-    "resendCodeIn": m40,
+    "resendCodeIn": m41,
     "restoreChat": MessageLookupByLibrary.simpleMessage("Pulihkan Chat"),
     "restoreChatTip": MessageLookupByLibrary.simpleMessage(
       "Pulihkan riwayat chat Anda dari perangkat lain. Pastikan kedua perangkat terhubung ke Wi-Fi atau hotspot yang sama.",
@@ -416,7 +416,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchConversation": MessageLookupByLibrary.simpleMessage(
       "Cari Percakapan",
     ),
-    "searchRelatedMessage": m41,
+    "searchRelatedMessage": m42,
     "secretUrl": MessageLookupByLibrary.simpleMessage(
       "https://mixin.one/pages/1000007",
     ),
@@ -429,8 +429,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "share": MessageLookupByLibrary.simpleMessage("Bagikan"),
     "shareError": MessageLookupByLibrary.simpleMessage("Bagikan kesalahan."),
     "shareLink": MessageLookupByLibrary.simpleMessage("Bagikan Tautan"),
-    "shareMessageDescription": m44,
-    "shareMessageDescriptionEmpty": m45,
+    "shareMessageDescription": m45,
+    "shareMessageDescriptionEmpty": m46,
     "sharedMedia": MessageLookupByLibrary.simpleMessage("Media Bersama"),
     "show": MessageLookupByLibrary.simpleMessage("Tampilkan"),
     "signIn": MessageLookupByLibrary.simpleMessage("Masuk"),
@@ -467,7 +467,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unblock": MessageLookupByLibrary.simpleMessage("Batal Blokir"),
     "unmute": MessageLookupByLibrary.simpleMessage("Suarakan"),
     "updateMixin": MessageLookupByLibrary.simpleMessage("Perbarui Mixin"),
-    "updateMixinDescription": m52,
+    "updateMixinDescription": m53,
     "upgrading": MessageLookupByLibrary.simpleMessage("Meningkatkan"),
     "userNotFound": MessageLookupByLibrary.simpleMessage(
       "Pengguna tidak ditemukan",

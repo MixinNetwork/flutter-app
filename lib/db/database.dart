@@ -137,7 +137,7 @@ class Database {
 
   Future<ReclaimSpaceResult> reclaimSpace({
     required File dbFile,
-    File? ftsDbFile,
+    required File ftsDbFile,
     Directory? tempDir,
     FreeBytesProvider freeBytesProvider =
         DatabaseSpaceReclaimer.defaultFreeBytes,

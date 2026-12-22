@@ -110,45 +110,45 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m39(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} Mensaje fijado', other: '${arg0} Mensajes fijados')}";
 
-  static String m40(arg0) => "Reenviar código en ${arg0} s";
+  static String m41(arg0) => "Reenviar código en ${arg0} s";
 
-  static String m41(count, arg0) =>
+  static String m42(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} mensaje relacionado', other: '${arg0} mensajes relacionados')}";
 
-  static String m42(arg0, arg1) =>
+  static String m43(arg0, arg1) =>
       "${arg0} ha establecido el tiempo de desaparición del mensaje a ${arg1}";
 
-  static String m43(arg0) =>
+  static String m44(arg0) =>
       "Si continúas, tu perfil y los detalles de tu cuenta se eliminarán el ${arg0}. le nuestro documento para **aprender más**.";
 
-  static String m44(arg0, arg1) =>
+  static String m45(arg0, arg1) =>
       "¿Estás seguro de que quieres enviar un ${arg0} desde ${arg1}?";
 
-  static String m45(arg0) => "¿Estás seguro de que quieres enviar el ${arg0}?";
+  static String m46(arg0) => "¿Estás seguro de que quieres enviar el ${arg0}?";
 
-  static String m46(arg0) => "No se puede abrir el archivo: ${arg0}";
-
-  static String m47(count) =>
-      "${Intl.plural(count, one: 'día', other: 'días')}";
+  static String m47(arg0) => "No se puede abrir el archivo: ${arg0}";
 
   static String m48(count) =>
-      "${Intl.plural(count, one: 'hora', other: 'horas')}";
+      "${Intl.plural(count, one: 'día', other: 'días')}";
 
   static String m49(count) =>
-      "${Intl.plural(count, one: 'minuto', other: 'minutos')}";
+      "${Intl.plural(count, one: 'hora', other: 'horas')}";
 
   static String m50(count) =>
-      "${Intl.plural(count, one: 'segundo', other: 'segundos')}";
+      "${Intl.plural(count, one: 'minuto', other: 'minutos')}";
 
   static String m51(count) =>
+      "${Intl.plural(count, one: 'segundo', other: 'segundos')}";
+
+  static String m52(count) =>
       "${Intl.plural(count, one: 'semana', other: 'semanas')}";
 
-  static String m52(arg0) =>
+  static String m53(arg0) =>
       "¡La versión actual (${arg0}) ya no está disponible!\nHaz clic en Actualizar a continuación para actualizar a la última versión de Google Play.";
 
-  static String m53(arg0) => "valor ahora ${arg0}";
+  static String m54(arg0) => "valor ahora ${arg0}";
 
-  static String m54(arg0) => "valor entonces ${arg0}";
+  static String m55(arg0) => "valor entonces ${arg0}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -728,7 +728,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "¿Enviar el registro de conversación a los desarrolladores?",
     ),
     "resendCode": MessageLookupByLibrary.simpleMessage("Reenviar codigo"),
-    "resendCodeIn": m40,
+    "resendCodeIn": m41,
     "reset": MessageLookupByLibrary.simpleMessage("Reiniciar"),
     "resetLink": MessageLookupByLibrary.simpleMessage("Restablecer enlace"),
     "restoreChat": MessageLookupByLibrary.simpleMessage("Restaurar chat"),
@@ -765,7 +765,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchPlaceholderNumber": MessageLookupByLibrary.simpleMessage(
       "Buscar Mixin ID o número de teléfono:",
     ),
-    "searchRelatedMessage": m41,
+    "searchRelatedMessage": m42,
     "searchUnread": MessageLookupByLibrary.simpleMessage("Buscar no leído"),
     "secretUrl": MessageLookupByLibrary.simpleMessage(
       "https://mixin.one/pages/1000007",
@@ -787,14 +787,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Enviar sin sonido",
     ),
     "set": MessageLookupByLibrary.simpleMessage("Establecer"),
-    "setDisappearingMessageTimeTo": m42,
+    "setDisappearingMessageTimeTo": m43,
     "settingAuthSearchHint": MessageLookupByLibrary.simpleMessage(
       "ID de Mixin, nombre",
     ),
     "settingBackupTips": MessageLookupByLibrary.simpleMessage(
       "Haz una copia de seguridad de tu historial de chat en iCloud. si pierdes tu iPhone o cambias a uno nuevo, puedes restaurar tu historial de chat cuando reinstales Mixin Messenger. Los mensajes de los que realizas una copia de seguridad no están protegidos por el cifrado de extremo a extremo de Mixin Messenger mientras estás en iCloud.",
     ),
-    "settingDeleteAccountPinContent": m43,
+    "settingDeleteAccountPinContent": m44,
     "settingDeleteAccountUrl": MessageLookupByLibrary.simpleMessage(
       "https://support.mixin.one/en/article/how-to-delete-my-account-19fkagl",
     ),
@@ -805,8 +805,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "shareContact": MessageLookupByLibrary.simpleMessage("Compartir contacto"),
     "shareError": MessageLookupByLibrary.simpleMessage("Compartir error."),
     "shareLink": MessageLookupByLibrary.simpleMessage("Compartir enlace"),
-    "shareMessageDescription": m44,
-    "shareMessageDescriptionEmpty": m45,
+    "shareMessageDescription": m45,
+    "shareMessageDescriptionEmpty": m46,
     "sharedMedia": MessageLookupByLibrary.simpleMessage("Medios compartidos"),
     "show": MessageLookupByLibrary.simpleMessage("Espectáculo"),
     "showAvatar": MessageLookupByLibrary.simpleMessage("Mostrar avatar"),
@@ -879,13 +879,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "transfer": MessageLookupByLibrary.simpleMessage("Transferir"),
     "travelAndPlaces": MessageLookupByLibrary.simpleMessage("Viajes y lugares"),
     "typeMessage": MessageLookupByLibrary.simpleMessage("Escribe el mensaje"),
-    "unableToOpenFile": m46,
+    "unableToOpenFile": m47,
     "unblock": MessageLookupByLibrary.simpleMessage("Desbloquear"),
-    "unitDay": m47,
-    "unitHour": m48,
-    "unitMinute": m49,
-    "unitSecond": m50,
-    "unitWeek": m51,
+    "unitDay": m48,
+    "unitHour": m49,
+    "unitMinute": m50,
+    "unitSecond": m51,
+    "unitWeek": m52,
     "unmute": MessageLookupByLibrary.simpleMessage("Desactivar silencio"),
     "unpin": MessageLookupByLibrary.simpleMessage("Desanclar"),
     "unpinAllMessages": MessageLookupByLibrary.simpleMessage(
@@ -898,14 +898,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Mensajes no leídos",
     ),
     "updateMixin": MessageLookupByLibrary.simpleMessage("Actualizar Mixin"),
-    "updateMixinDescription": m52,
+    "updateMixinDescription": m53,
     "upgrade": MessageLookupByLibrary.simpleMessage("Mejora"),
     "upgrading": MessageLookupByLibrary.simpleMessage("Actualizando"),
     "userNotFound": MessageLookupByLibrary.simpleMessage(
       "Usuario no encontrado",
     ),
-    "valueNow": m53,
-    "valueThen": m54,
+    "valueNow": m54,
+    "valueThen": m55,
     "verifyPin": MessageLookupByLibrary.simpleMessage("Verificar PIN"),
     "video": MessageLookupByLibrary.simpleMessage("Video"),
     "videos": MessageLookupByLibrary.simpleMessage("Vídeos"),
