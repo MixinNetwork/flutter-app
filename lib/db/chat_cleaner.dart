@@ -99,26 +99,21 @@ class ChatCleaner {
             ),
           )
           .get();
-      if (batch.isEmpty) return;
+      if (batch.isEmpty) break;
       final messageIds = [for (final message in batch) message.messageId];
       // Files go first: a crash then leaves a message without its file, which
       // the next clear deletes, and not a file that nothing names.
       await _media.deleteMediaOfMessages(conversationId, batch);
       await _database.transaction(() => _deleteBatch(messageIds));
-      await _database.ftsMutationOwner.deleteMessageIds(messageIds);
       onDeleted(deleted += messageIds.length);
     }
+    await _database.ftsMutationOwner.applyQueuedDeletes();
   }
 
   Future<void> _deleteBatch(List<String> messageIds) async {
     final db = _database.mixinDatabase;
     final placeholders = List.filled(messageIds.length, '?').join(',');
-    await db.customStatement(
-      'INSERT OR REPLACE INTO fts_pending_mutations (message_id, operation) '
-      "SELECT message_id, 'delete' FROM messages "
-      'WHERE message_id IN ($placeholders)',
-      messageIds,
-    );
+    await _database.ftsMutationOwner.queueDeletes(messageIds);
     for (final table in ['message_mentions', 'messages']) {
       await db.customStatement(
         'DELETE FROM $table WHERE message_id IN ($placeholders)',

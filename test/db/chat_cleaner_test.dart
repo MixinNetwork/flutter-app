@@ -9,7 +9,6 @@ import 'package:drift/native.dart';
 import 'package:flutter_app/db/chat_cleaner.dart';
 import 'package:flutter_app/db/database.dart';
 import 'package:flutter_app/db/fts_database.dart';
-import 'package:flutter_app/db/fts_mutation_owner.dart';
 import 'package:flutter_app/db/mixin_database.dart';
 import 'package:flutter_app/enum/message_category.dart';
 import 'package:flutter_app/utils/attachment/attachment_util.dart';
@@ -83,6 +82,32 @@ class _Media extends AttachmentUtilBase {
   }
 }
 
+class _PausingFts extends FtsDatabase {
+  new(super.e, this.beforeDelete);
+
+  final Future<void> Function() beforeDelete;
+
+  @override
+  Future<void> deleteBatch(
+    List<String> messageIds, {
+    required bool keepMetas,
+    required Future<Set<String>> Function(List<String> messageIds) existing,
+  }) async {
+    await beforeDelete();
+    await super.deleteBatch(
+      messageIds,
+      keepMetas: keepMetas,
+      existing: existing,
+    );
+  }
+
+  @override
+  Future<void> finishLargeDelete() async {
+    await beforeDelete();
+    await super.finishLargeDelete();
+  }
+}
+
 late Directory _temp;
 
 /// One account folder: `mixin.db`, `fts.db` and `Media`.
@@ -94,20 +119,12 @@ class _Account {
     int batchSize = 2,
   }) {
     final main = _open('mixin.db', interceptor);
-    final fts = FtsDatabase(_open('fts.db', interceptor));
-    final mixinDatabase = MixinDatabase(main);
-    db = Database(
-      mixinDatabase,
-      fts,
-      ftsMutationOwner: FtsMutationOwner(
-        mixinDatabase: mixinDatabase,
-        ftsDatabase: fts,
-        deleteExecutor: (ids) async {
-          await pause?.call();
-          await fts.deleteByMessageIds(ids);
-        },
-      ),
+    final fts = _PausingFts(
+      _open('fts.db', interceptor),
+      () => pause?.call() ?? Future.value(),
     );
+    final mixinDatabase = MixinDatabase(main);
+    db = Database(mixinDatabase, fts);
     cleaner = ChatCleaner(
       db,
       _Media(p.join(dir.path, 'Media'), () => pause?.call() ?? Future.value()),
@@ -135,17 +152,33 @@ class _Account {
   File media(String id, String conversationId) =>
       File(p.join(dir.path, 'Media', 'Images', conversationId, '$id.jpg'));
 
-  Future<void> addConversation(String id) => main
-      .into(main.conversations)
-      .insert(
-        Conversation(
-          conversationId: id,
-          category: ConversationCategory.group,
-          createdAt: DateTime.utc(2026),
-          status: ConversationStatus.success,
-        ),
-        mode: InsertMode.insertOrIgnore,
-      );
+  Future<void> addConversation(String id) async {
+    // Search shows only messages of a known sender.
+    await main.customStatement(
+      'INSERT OR IGNORE INTO users (user_id, identity_number) '
+      "VALUES ('user-1', '1')",
+    );
+    await main
+        .into(main.conversations)
+        .insert(
+          Conversation(
+            conversationId: id,
+            ownerId: 'user-1',
+            category: ConversationCategory.group,
+            createdAt: DateTime.utc(2026),
+            status: ConversationStatus.success,
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
+
+  Future<Set<String>> search() async => {
+    for (final item in (await db.fuzzySearchMessage(
+      query: 'caption',
+      limit: 100,
+    )).items)
+      item.messageId,
+  };
 
   /// A photo with a caption, a mention and a file.
   Future<void> addMessage(String id, {String conversationId = 'c1'}) async {
@@ -208,6 +241,12 @@ class _Account {
         )
         .getSingle();
     expect(unmatched.read<int>('c'), 0, reason: 'index rows without a meta');
+    final deleteMerge = await fts
+        .customSelect(
+          "SELECT v FROM messages_fts_config WHERE k = 'deletemerge'",
+        )
+        .getSingleOrNull();
+    expect(deleteMerge?.read<int>('v') ?? 10, 10);
     return {
       'messages': await column('messages'),
       'mentions': await column('message_mentions'),
@@ -319,6 +358,19 @@ Future<int?> _interruptEverywhere({
   expect(conversations, {'c1', 'c2'});
 
   for (final (i, snapshot) in snapshots.indexed) {
+    // Before the queue is applied. In a copy, because a search also cleans up.
+    final copy = Directory('${snapshot.dir.path}_search');
+    _copy(snapshot.dir, copy);
+    final early = _Account(copy);
+    final present = await early.column('messages');
+    final unindexed = await early.column(
+      "fts_pending_mutations WHERE operation = 'insert'",
+    );
+    final found = await early.search();
+    expect(present, containsAll(found));
+    expect(found, containsAll(present.difference(unindexed)));
+    await early.db.dispose();
+
     final restarted = _Account(snapshot.dir);
     await restarted.db.ftsMutationOwner.reconcilePendingMutations();
     final reason = 'event at pause $at, interrupted at boundary $i';
@@ -328,6 +380,7 @@ Future<int?> _interruptEverywhere({
       expect(ids, containsAll(survivors), reason: reason);
     }
     expect(content['index'], content['messages'], reason: reason);
+    expect(await restarted.search(), content['messages'], reason: reason);
     expect(await restarted.column('fts_pending_mutations'), isEmpty);
     expect(
       await restarted.column('pin_messages'),
@@ -476,6 +529,53 @@ void main() {
     expect(account.media('keep', 'c2').existsSync(), isTrue);
   });
 
+  for (final copied in [0, 2]) {
+    test('clear before the index rebuild ends, $copied rows copied', () async {
+      final account = await _account();
+      final fts = account.db.ftsDatabase;
+      for (final sql in [
+        'CREATE VIRTUAL TABLE messages_fts_old USING FTS5(content)',
+        '''
+CREATE TABLE messages_metas_old (doc_id INTEGER NOT NULL,
+message_id TEXT NOT NULL PRIMARY KEY, conversation_id TEXT NOT NULL,
+category TEXT NOT NULL, user_id TEXT NOT NULL, created_at INTEGER NOT NULL)''',
+      ]) {
+        await fts.customStatement(sql);
+      }
+      await account.addMessage('old1');
+      await account.addMessage('keep', conversationId: 'c2');
+      await account.addMessage('old2');
+      if (copied == 0) {
+        await fts.customStatement('DELETE FROM messages_fts');
+        await fts.customStatement('DELETE FROM messages_metas');
+      } else {
+        await fts.rebuildBatch(batchSize: copied);
+      }
+
+      Future<List<String>> found() async => [
+        for (final row in (await account.db.fuzzySearchMessage(
+          query: 'caption',
+          limit: 10,
+        )).items)
+          row.messageId,
+      ];
+      expect(await found(), hasLength(3));
+
+      await account.cleaner.run('c1');
+      // A search would remove what the clear left.
+      expect(await account.column('messages_metas_old', database: fts), {
+        'keep',
+      });
+      await account.addMessage('new');
+
+      expect(await found(), unorderedEquals(['keep', 'new']));
+      while (await fts.rebuildBatch()) {}
+      expect(await fts.hasLegacyTables(), isFalse);
+      expect(await found(), unorderedEquals(['keep', 'new']));
+      expect(await account.content(), _everywhere({'keep', 'new'}));
+    });
+  }
+
   test('a message deleted before its index write is not indexed', () async {
     final account = await _account();
     await account.addMessage('old1');
@@ -506,28 +606,109 @@ void main() {
     expect(await account.column('messages'), {'new'});
   });
 
-  test('progress waits for the index', () async {
+  test('the clear waits for the index', () async {
     final gate = Completer<void>();
     var pauses = 0;
-    // Pauses: before the files of a batch, then before its index delete.
+    // Pauses: before the files of a batch, then before the index delete.
     final account = await _account(
-      batchSize: 1,
       pause: () async {
         if (++pauses == 2) await gate.future;
       },
     );
     await account.addMessage('old1');
     await account.addMessage('old2');
-    var reported = false;
-    final clear = account.cleaner.run(
-      'c1',
-      onProgress: (_, _) => reported = true,
-    );
+    var done = false;
+    final clear = account.cleaner.run('c1').then((_) => done = true);
     await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(pauses, 2);
-    expect(reported, isFalse);
+    expect(await account.column('messages'), isEmpty);
+    expect(done, isFalse);
+    // The index still has them, but a search shows no deleted message.
+    final fts = account.db.ftsDatabase;
+    expect(await account.column('messages_metas', database: fts), hasLength(2));
+    final page = await account.db.fuzzySearchMessage(
+      query: 'caption',
+      limit: 10,
+    );
+    expect(page.items, isEmpty);
     gate.complete();
     await clear;
+    expect((await account.content())['index'], isEmpty);
+  });
+
+  for (final at in [2, 3]) {
+    test(
+      'a deleted message that arrives again at pause $at keeps its index',
+      () async {
+        final started = Completer<void>();
+        final gate = Completer<void>();
+        var pauses = 0;
+        final account = await _account(
+          pause: () async {
+            if (++pauses != at) return;
+            started.complete();
+            await gate.future;
+          },
+        );
+        await account.addMessage('old1');
+        await account.addMessage('old2');
+        final clear = account.cleaner.run('c1');
+        await started.future;
+        await account.addMessage('old1');
+        gate.complete();
+        await clear;
+        expect(await account.content(), _everywhere({'old1'}));
+      },
+    );
+  }
+
+  test('a quit in a large delete does not leave deletemerge off', () async {
+    final account = await _account();
+    final fts = account.db.ftsDatabase;
+    await account.addMessage('old1');
+    await account.addMessage('old2');
+    // The first batch of a large delete ran, and then the app quit.
+    await account.db.ftsMutationOwner.queueDeletes(['old1']);
+    await account.main.customStatement(
+      "DELETE FROM messages WHERE message_id = 'old1'",
+    );
+    await fts.deleteBatch(['old1'], keepMetas: true, existing: (_) async => {});
+    Future<int> deleteMerge() async =>
+        (await fts
+                .customSelect(
+                  "SELECT v FROM messages_fts_config WHERE k = 'deletemerge'",
+                )
+                .getSingle())
+            .read<int>('v');
+    expect(await deleteMerge(), 0);
+    // So many new messages that the rest is not most of the index any more.
+    for (var i = 1; i <= 3000; i++) {
+      await fts.customStatement(
+        "INSERT INTO messages_metas VALUES (${i + 10}, 'm$i', 'c2', 'TEXT', "
+        "'user-1', 0)",
+      );
+      await fts.customStatement(
+        "INSERT INTO messages_fts (rowid, content) VALUES (${i + 10}, 'text')",
+      );
+    }
+    await account.db.ftsMutationOwner.reconcilePendingMutations();
+    expect(await deleteMerge(), 10);
+    expect((await account.content())['index'], hasLength(3001));
+  });
+
+  test('a small clear deletes only its own index', () async {
+    final account = await _account();
+    for (var i = 1; i <= 3001; i++) {
+      await account.db.ftsDatabase.customStatement(
+        "INSERT INTO messages_metas VALUES ($i, 'm$i', 'c2', 'TEXT', 'user-1', 0)",
+      );
+      await account.db.ftsDatabase.customStatement(
+        "INSERT INTO messages_fts (rowid, content) VALUES ($i, 'text')",
+      );
+    }
+    await account.addMessage('old1');
+    await account.cleaner.run('c1');
+    expect((await account.content())['index'], hasLength(3001));
   });
 
   test('no statement scans the table or sorts the chat', () async {

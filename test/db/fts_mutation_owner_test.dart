@@ -354,21 +354,27 @@ void main() {
     expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
   });
 
-  test('a queued insert of a deleted message leaves the queue', () async {
-    final mainDb = MixinDatabase(NativeDatabase.memory());
-    final ftsDb = FtsDatabase(NativeDatabase.memory());
-    addTearDown(mainDb.close);
-    addTearDown(ftsDb.close);
-    await mainDb.customStatement(
-      "INSERT INTO fts_pending_mutations VALUES ('gone', 'insert', 'text')",
-    );
-    await FtsMutationOwner(
-      mixinDatabase: mainDb,
-      ftsDatabase: ftsDb,
-    ).reconcilePendingMutations();
-    expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
-    expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
-  });
+  test(
+    'a queued insert of a deleted message leaves the queue and the index',
+    () async {
+      final mainDb = MixinDatabase(NativeDatabase.memory());
+      final ftsDb = FtsDatabase(NativeDatabase.memory());
+      addTearDown(mainDb.close);
+      addTearDown(ftsDb.close);
+      // The app quit after the index write.
+      await ftsDb.insertFts(_makeMessage('gone'));
+      await mainDb.customStatement(
+        "INSERT INTO fts_pending_mutations VALUES ('gone', 'insert', 'text')",
+      );
+      await FtsMutationOwner(
+        mixinDatabase: mainDb,
+        ftsDatabase: ftsDb,
+      ).reconcilePendingMutations();
+      expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
+      expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
+      expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
+    },
+  );
 
   test('recalling a message removes its index row', () async {
     final mainDb = MixinDatabase(NativeDatabase.memory());

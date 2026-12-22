@@ -291,6 +291,12 @@ class FtsDatabase extends _$FtsDatabase {
         return;
       }
 
+      // A clear deletes the text first and the meta later.
+      await customStatement(
+        'DELETE FROM messages_metas WHERE message_id = ? '
+        'AND doc_id NOT IN (SELECT id FROM messages_fts_docsize)',
+        [message.messageId],
+      );
       await customStatement(
         'INSERT OR IGNORE INTO messages_metas '
         '(message_id, conversation_id, category, user_id, created_at) '
@@ -351,6 +357,102 @@ class FtsDatabase extends _$FtsDatabase {
       }
     });
   }
+
+  /// Deletes the index of many messages in one transaction. [existing] tells
+  /// which of them are in `mixin.db` again; it runs inside the write lock, so
+  /// a message that arrives after it is indexed after this delete.
+  ///
+  /// [keepMetas] is for most of the index; [finishLargeDelete] must follow.
+  /// Until then FTS5 does not merge because of deletes: it would write the
+  /// whole index again after each 10%.
+  ///
+  /// The text in `messages_fts_old` stays until the rebuild drops the table:
+  /// search and rebuild reach it only through the metas.
+  Future<void> deleteBatch(
+    List<String> messageIds, {
+    required bool keepMetas,
+    required Future<Set<String>> Function(List<String> messageIds) existing,
+  }) => super.transaction(() async {
+    final kept = await existing(messageIds);
+    final ids = jsonEncode([
+      for (final id in messageIds)
+        if (!kept.contains(id)) id,
+    ]);
+    // The setting stays in the file. Each batch sets it, so the rest of the
+    // queue also repairs it after a quit.
+    await _setDeleteMerge(keepMetas ? 0 : _defaultDeleteMerge);
+    const deleted = 'message_id IN (SELECT value FROM json_each(?))';
+    await customStatement(
+      'DELETE FROM messages_fts WHERE rowid IN '
+      '(SELECT doc_id FROM messages_metas WHERE $deleted)',
+      [ids],
+    );
+    if (!keepMetas) {
+      await customStatement('DELETE FROM messages_metas WHERE $deleted', [ids]);
+    }
+    if (await hasLegacyTables()) {
+      await customStatement('DELETE FROM messages_metas_old WHERE $deleted', [
+        ids,
+      ]);
+    }
+  });
+
+  /// Whether [count] is so much of the index that [finishLargeDelete] is
+  /// faster than a delete of each meta.
+  Future<bool> isMostOfIndex(int count) async {
+    final row = await customSelect('SELECT COUNT(*) AS cnt FROM messages_metas')
+        .getSingle();
+    return count > row.read<int>('cnt') / 2;
+  }
+
+  static const _defaultDeleteMerge = 10;
+
+  Future<void> _setDeleteMerge(int percent) => customStatement(
+    'INSERT INTO messages_fts (messages_fts, rank) '
+    "VALUES ('deletemerge', $percent)",
+  );
+
+  /// Deletes the metas without text, and merges the text in short
+  /// transactions, so that new messages reach the index in between.
+  Future<void> finishLargeDelete() async {
+    await _deleteMetasWithoutText();
+    // A negative number starts a merge of the whole index, the others go on.
+    var pages = -_mergePages;
+    while (await _merge(pages)) {
+      pages = _mergePages;
+    }
+    await _setDeleteMerge(_defaultDeleteMerge);
+  }
+
+  static const _mergePages = 1000;
+
+  /// Returns whether there is more to merge: FTS5 then changes two rows or more.
+  Future<bool> _merge(int pages) => super.transaction(() async {
+    Future<int> changes() async => (await customSelect(
+      'SELECT total_changes() AS c',
+    ).getSingle()).read<int>('c');
+    final before = await changes();
+    await customStatement(
+      'INSERT INTO messages_fts (messages_fts, rank) '
+      "VALUES ('merge', $pages)",
+    );
+    return await changes() - before >= 2;
+  });
+
+  /// Copies the other metas and empties the table. A `DELETE` without `WHERE`
+  /// frees whole pages, and not each row in the table and its four indexes.
+  Future<void> _deleteMetasWithoutText() => super.transaction(() async {
+    for (final sql in [
+      '''
+CREATE TEMP TABLE kept_metas AS SELECT * FROM messages_metas
+WHERE doc_id IN (SELECT id FROM messages_fts_docsize)''',
+      'DELETE FROM messages_metas',
+      'INSERT INTO messages_metas SELECT * FROM kept_metas',
+      'DROP TABLE kept_metas',
+    ]) {
+      await customStatement(sql);
+    }
+  });
 
   Future<void> deleteByConversationId(String conversationId) async {
     final variables = [Variable<String>(conversationId)];

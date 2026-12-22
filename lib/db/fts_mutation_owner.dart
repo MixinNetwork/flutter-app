@@ -1,3 +1,8 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
 import '../constants/constants.dart';
 import '../enum/message_category.dart';
 import '../utils/extension/extension.dart';
@@ -87,14 +92,86 @@ class FtsMutationOwner {
     }
   }
 
+  /// Queues the index of [messageIds] for [applyQueuedDeletes]. Call it in the
+  /// transaction that deletes the messages. One row holds the whole batch: a
+  /// row per message makes a clear a third slower.
+  Future<void> queueDeletes(List<String> messageIds) =>
+      mixinDatabase.customStatement(
+        'INSERT INTO fts_pending_mutations '
+        '(message_id, operation, generated_content) '
+        "VALUES (?, 'delete_batch', ?)",
+        [const Uuid().v4(), jsonEncode(messageIds)],
+      );
+
+  /// Deletes what [queueDeletes] queued, in a few large transactions: each
+  /// commit costs about the same, however many rows it deletes. A batch leaves
+  /// the queue only when all of its index is gone.
+  Future<void> applyQueuedDeletes() async {
+    try {
+      final keys = await mixinDatabase
+          .customSelect(
+            'SELECT message_id FROM fts_pending_mutations '
+            "WHERE operation = 'delete_batch'",
+          )
+          .map((row) => row.read<String>('message_id'))
+          .get();
+      if (keys.isEmpty) return;
+      final keepMetas = await ftsDatabase.isMostOfIndex(
+        keys.length * kDbDeleteLimit,
+      );
+      for (final part in keys.slices(_batchesPerCommit)) {
+        await ftsDatabase.deleteBatch(
+          await _queuedIds(part),
+          keepMetas: keepMetas,
+          existing: _existing,
+        );
+        if (!keepMetas) await _removePending(part);
+      }
+      if (keepMetas) {
+        await ftsDatabase.finishLargeDelete();
+        for (final part in keys.slices(kDbDeleteLimit)) {
+          await _removePending(part);
+        }
+      }
+    } catch (error, stackTrace) {
+      // The queue keeps the rest for the next start.
+      e('FtsMutationOwner.applyQueuedDeletes failed: $error\n$stackTrace');
+    }
+  }
+
+  static const _batchesPerCommit = 250;
+
+  Future<List<String>> _queuedIds(List<String> keys) async => [
+    for (final row
+        in await mixinDatabase
+            .customSelect(
+              'SELECT generated_content FROM fts_pending_mutations '
+              'WHERE message_id IN (${List.filled(keys.length, '?').join(',')})',
+              variables: keys.map(Variable<String>.new).toList(),
+            )
+            .get())
+      ...(jsonDecode(row.read<String>('generated_content')) as List)
+          .cast<String>(),
+  ];
+
+  Future<Set<String>> _existing(List<String> messageIds) async =>
+      (await mixinDatabase
+              .customSelect(
+                'SELECT message_id FROM messages '
+                'WHERE message_id IN (SELECT value FROM json_each(?))',
+                variables: [Variable<String>(jsonEncode(messageIds))],
+              )
+              .map((row) => row.read<String>('message_id'))
+              .get())
+          .toSet();
+
   Future<void> reconcilePendingMutations() async {
     final rows = await mixinDatabase
         .customSelect(
           'SELECT message_id, operation, generated_content '
-          'FROM fts_pending_mutations',
+          "FROM fts_pending_mutations WHERE operation != 'delete_batch'",
         )
         .get();
-    if (rows.isEmpty) return;
 
     final pendingDeletes = <String>[];
     final pendingInserts = <({String messageId, String? generatedContent})>[];
@@ -120,11 +197,14 @@ class FtsMutationOwner {
         item.messageId,
       );
       if (message == null) {
-        await _removePending([item.messageId]);
+        // Its index write may have run before the quit.
+        await deleteMessageId(item.messageId);
         continue;
       }
       await insertMessage(message, item.generatedContent);
     }
+
+    await applyQueuedDeletes();
   }
 
   Future<void> _enqueueDeletes(List<String> messageIds) async {
