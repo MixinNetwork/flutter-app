@@ -20,31 +20,31 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'en';
 
-  static String m0(arg0) =>
-      "Deposit will arrive after at least ${arg0} block confirmations.";
+  static String m0(arg0) => "${arg0} changed disappearing message settings.";
 
-  static String m1(arg0) => "${arg0} changed disappearing message settings.";
-
-  static String m2(arg0) =>
+  static String m1(arg0) =>
       "Waiting for ${arg0} to get online and establish an encrypted session.";
 
-  static String m3(count, arg0) =>
+  static String m2(count, arg0) =>
       "${Intl.plural(count, one: 'Delete ${arg0} message?', other: 'Delete ${arg0} messages?')}";
 
-  static String m4(arg0, arg1) => "${arg0} added ${arg1}";
+  static String m3(arg0, arg1) => "${arg0} added ${arg1}";
 
-  static String m5(arg0) => "${arg0} left";
+  static String m4(arg0) => "${arg0} left";
 
-  static String m6(arg0) => "${arg0} joined the group via invite link";
+  static String m5(arg0) => "${arg0} joined the group via invite link";
 
-  static String m7(arg0, arg1) => "${arg0} removed ${arg1}";
+  static String m6(arg0, arg1) => "${arg0} removed ${arg1}";
 
-  static String m8(arg0, arg1) => "${arg0} pinned ${arg1}";
+  static String m7(arg0, arg1) => "${arg0} pinned ${arg1}";
 
-  static String m9(count, arg0) =>
+  static String m8(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} Conversation', other: '${arg0} Conversations')}";
 
-  static String m10(arg0) => "${arg0}\'s Circles";
+  static String m9(arg0) => "${arg0}\'s Circles";
+
+  static String m10(arg0) =>
+      "Not enough disk space. Free up ${arg0} more and try again.";
 
   static String m11(arg0) => "Mixin ID: ${arg0}";
 
@@ -242,7 +242,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "blockConfirmations": MessageLookupByLibrary.simpleMessage(
       "Block Confirmations",
     ),
-    "blockConfirmationsContent": m0,
     "botNotFound": MessageLookupByLibrary.simpleMessage("Bot not found"),
     "bots": MessageLookupByLibrary.simpleMessage("BOTS"),
     "botsTitle": MessageLookupByLibrary.simpleMessage("Bots"),
@@ -262,7 +261,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "changeNumberInstead": MessageLookupByLibrary.simpleMessage(
       "Change Number Instead",
     ),
-    "changedDisappearingMessageSettings": m1,
+    "changedDisappearingMessageSettings": m0,
     "chatBackup": MessageLookupByLibrary.simpleMessage("Chat Backup"),
     "chatBackupAndRestore": MessageLookupByLibrary.simpleMessage(
       "Chat Backup and Restore",
@@ -270,12 +269,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "chatBotReceptionTitle": MessageLookupByLibrary.simpleMessage(
       "Tap the button to interact with the bot",
     ),
-    "chatDecryptionFailedHint": m2,
-    "chatDeleteMessage": m3,
-    "chatGroupAdd": m4,
-    "chatGroupExit": m5,
-    "chatGroupJoin": m6,
-    "chatGroupRemove": m7,
+    "chatDecryptionFailedHint": m1,
+    "chatDeleteMessage": m2,
+    "chatGroupAdd": m3,
+    "chatGroupExit": m4,
+    "chatGroupJoin": m5,
+    "chatGroupRemove": m6,
     "chatHintE2e": MessageLookupByLibrary.simpleMessage("End-to-end encrypted"),
     "chatNotSupportUriOnPhone": MessageLookupByLibrary.simpleMessage(
       "This type of URL is not supported. Please check it on your phone.",
@@ -286,15 +285,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "chatNotSupportViewOnPhone": MessageLookupByLibrary.simpleMessage(
       "This type of message is not supported. Please check it on your phone.",
     ),
-    "chatPinMessage": m8,
+    "chatPinMessage": m7,
     "chatTextSize": MessageLookupByLibrary.simpleMessage("Chat Text Size"),
     "chats": MessageLookupByLibrary.simpleMessage("Chats"),
     "checkNewVersion": MessageLookupByLibrary.simpleMessage(
       "Check for updates",
     ),
-    "circleSubtitle": m9,
-    "circleTitle": m10,
+    "circleSubtitle": m8,
+    "circleTitle": m9,
     "circles": MessageLookupByLibrary.simpleMessage("Circles"),
+    "cleanupRunning": MessageLookupByLibrary.simpleMessage(
+      "Another cleanup is running. Please try again later.",
+    ),
     "clear": MessageLookupByLibrary.simpleMessage("Clear"),
     "clearChat": MessageLookupByLibrary.simpleMessage("Clear Chat"),
     "clearFilter": MessageLookupByLibrary.simpleMessage("Clear filter"),
@@ -310,6 +312,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "collection": MessageLookupByLibrary.simpleMessage("Collection"),
     "combineAndForward": MessageLookupByLibrary.simpleMessage(
       "Combine and forward",
+    ),
+    "compressDatabase": MessageLookupByLibrary.simpleMessage(
+      "Compress Database",
+    ),
+    "compressDatabaseBusy": MessageLookupByLibrary.simpleMessage(
+      "The database is busy. Please try again later.",
+    ),
+    "compressDatabaseIndexRebuilding": MessageLookupByLibrary.simpleMessage(
+      "The search index is still being rebuilt. Please try again later.",
+    ),
+    "compressDatabaseInsufficientSpace": m10,
+    "compressDatabaseNoSpace": MessageLookupByLibrary.simpleMessage(
+      "There is no space to free.",
     ),
     "confirm": MessageLookupByLibrary.simpleMessage("Confirm"),
     "confirmPasscodeDesc": MessageLookupByLibrary.simpleMessage(
@@ -396,6 +411,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteTheCircle": m15,
     "deletedThisMessage": m16,
     "deposit": MessageLookupByLibrary.simpleMessage("Deposit"),
+    "depositAttention": MessageLookupByLibrary.simpleMessage(
+      "Please try a small amount for the first deposit.",
+    ),
     "depositConfirmation": m17,
     "depositDust": m18,
     "depositHash": MessageLookupByLibrary.simpleMessage("Deposit Hash"),
@@ -430,7 +448,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Disappearing Messages",
     ),
     "disappearingMessageHint": MessageLookupByLibrary.simpleMessage(
-      "When enabled, new messages sent and received in this chat will disappear after they have been seen. Read the document to **learn more**.",
+      "When enabled, new messages sent and received in this chat will disappear after a certain period of time, read the document to **learn more**.",
     ),
     "discard": MessageLookupByLibrary.simpleMessage("Discard"),
     "discardRecordingWarning": MessageLookupByLibrary.simpleMessage(
@@ -474,7 +492,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Return/Enter ⏎ to Send",
     ),
     "enterYourPhoneNumber": MessageLookupByLibrary.simpleMessage(
-      "Enter your phone number",
+      "Enter your mobile number",
     ),
     "enterYourPinToContinue": MessageLookupByLibrary.simpleMessage(
       "Enter your PIN to continue",
@@ -555,16 +573,16 @@ class MessageLookup extends MessageLookupByLibrary {
       "Please open the necessary permissions",
     ),
     "errorPhoneInvalidFormat": MessageLookupByLibrary.simpleMessage(
-      "ERROR 20110: Invalid phone number",
+      "ERROR 20110: Invalid mobile number",
     ),
     "errorPhoneSmsDelivery": MessageLookupByLibrary.simpleMessage(
       "ERROR 10003: Failed to deliver SMS",
     ),
     "errorPhoneVerificationCodeExpired": MessageLookupByLibrary.simpleMessage(
-      "ERROR 20114: Expired phone verification code",
+      "ERROR 20114: Expired verification code",
     ),
     "errorPhoneVerificationCodeInvalid": MessageLookupByLibrary.simpleMessage(
-      "ERROR 20113: Invalid phone verification code",
+      "ERROR 20113: Invalid verification code",
     ),
     "errorPinCheckTooManyRequest": MessageLookupByLibrary.simpleMessage(
       "You have tried more than 5 times, please wait at least 24 hours to try again.",
@@ -604,7 +622,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Failed to upload message attachment",
     ),
     "errorUsedPhone": MessageLookupByLibrary.simpleMessage(
-      "ERROR 20122: This phone number is already associated with another account.",
+      "ERROR 20122: This mobile number is already associated with another account.",
     ),
     "errorUserInvalidFormat": MessageLookupByLibrary.simpleMessage(
       "Invalid user id",
@@ -738,7 +756,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "minimumDeposit": MessageLookupByLibrary.simpleMessage("Minimum Deposit"),
     "minute": m40,
     "mixinMessengerDesktop": MessageLookupByLibrary.simpleMessage(
-      "Mixin Messenger Desktop",
+      "Mixin Desktop",
     ),
     "more": MessageLookupByLibrary.simpleMessage("More"),
     "multisigTransaction": MessageLookupByLibrary.simpleMessage(
@@ -795,7 +813,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "oneYear": MessageLookupByLibrary.simpleMessage("1 Year"),
     "open": MessageLookupByLibrary.simpleMessage("Open"),
     "openHomePage": MessageLookupByLibrary.simpleMessage("Open Homepage"),
-    "openInBrowser": MessageLookupByLibrary.simpleMessage("Open in Browser"),
+    "openInBrowser": MessageLookupByLibrary.simpleMessage("Open in browser"),
     "openLink": m44,
     "openLogDirectory": MessageLookupByLibrary.simpleMessage(
       "Open Log Directory",
@@ -809,7 +827,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "password": MessageLookupByLibrary.simpleMessage("Password"),
     "pendingConfirmation": m46,
-    "phoneNumber": MessageLookupByLibrary.simpleMessage("Phone Number"),
+    "phoneNumber": MessageLookupByLibrary.simpleMessage("Mobile Number"),
     "photos": MessageLookupByLibrary.simpleMessage("Photos"),
     "pickAConversation": MessageLookupByLibrary.simpleMessage(
       "Select a conversation and start sending a message",
@@ -928,7 +946,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Mixin ID, Name",
     ),
     "settingBackupTips": MessageLookupByLibrary.simpleMessage(
-      "Back up your chat history to iCloud. If you lose your iPhone or switch to a new one, you can restore your chat history when you reinstall Mixin Messenger. Messages you back up are not protected by Mixin Messenger end-to-end encryption while in iCloud.",
+      "Back up your chat history to iCloud. If you lose your iPhone or switch to a new one, you can restore your chat history when you reinstall Mixin. Messages you back up are not protected by Mixin end-to-end encryption while in iCloud.",
     ),
     "settingDeleteAccountPinContent": m51,
     "settingDeleteAccountUrl": MessageLookupByLibrary.simpleMessage(
@@ -1050,7 +1068,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upgrading": MessageLookupByLibrary.simpleMessage("Upgrading"),
     "useBiometric": MessageLookupByLibrary.simpleMessage("Use Biometric"),
     "userDeleteHint": MessageLookupByLibrary.simpleMessage(
-      "This user has deleted their account.",
+      "This user has deleted his own account.",
     ),
     "userNotFound": MessageLookupByLibrary.simpleMessage("User not found"),
     "username": MessageLookupByLibrary.simpleMessage("Username"),
@@ -1077,7 +1095,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "withdrawalHash": MessageLookupByLibrary.simpleMessage("Withdrawal Hash"),
     "you": MessageLookupByLibrary.simpleMessage("You"),
     "youDeletedThisMessage": MessageLookupByLibrary.simpleMessage(
-      "You deleted this message",
+      "You deleted this message.",
     ),
     "zoom": MessageLookupByLibrary.simpleMessage("Zoom"),
   };

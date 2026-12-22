@@ -20,27 +20,29 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'zh_HK';
 
-  static String m1(arg0) => "${arg0}修改了限時消息設置";
+  static String m0(arg0) => "${arg0}修改了限時消息設置";
 
-  static String m2(arg0) => "等待${arg0}上線後建立加密會話。";
+  static String m1(arg0) => "等待${arg0}上線後建立加密會話。";
 
-  static String m3(count, arg0) =>
+  static String m2(count, arg0) =>
       "${Intl.plural(count, one: '刪除 ${arg0} 條消息嗎？', other: '刪除 ${arg0} 條消息嗎？')}";
 
-  static String m4(arg0, arg1) => "${arg0}添加了${arg1}";
+  static String m3(arg0, arg1) => "${arg0}添加了${arg1}";
 
-  static String m5(arg0) => "${arg0}離開了羣組";
+  static String m4(arg0) => "${arg0}離開了羣組";
 
-  static String m6(arg0) => "${arg0}通過邀請鏈接加入羣組";
+  static String m5(arg0) => "${arg0}通過邀請鏈接加入羣組";
 
-  static String m7(arg0, arg1) => "${arg0}移除了${arg1}";
+  static String m6(arg0, arg1) => "${arg0}移除了${arg1}";
 
-  static String m8(arg0, arg1) => "${arg0}置頂了${arg1}";
+  static String m7(arg0, arg1) => "${arg0}置頂了${arg1}";
 
-  static String m9(count, arg0) =>
+  static String m8(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} 會話', other: '${arg0} 會話')}";
 
-  static String m10(arg0) => "${arg0}的圈子";
+  static String m9(arg0) => "${arg0}的圈子";
+
+  static String m10(arg0) => "磁盤空間不足，請再釋放 ${arg0} 後重試。";
 
   static String m11(arg0) => "Mixin ID：${arg0}";
 
@@ -58,6 +60,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "${Intl.plural(count, one: '充值到賬需要 ${arg0} 個區塊確認。', other: '充值到賬需要 ${arg0} 個區塊確認。')}";
 
   static String m18(arg0, arg1) => "最小充值數：${arg0} ${arg1}";
+
+  static String m19(arg0) => "地址和 Memo（備註）同時使用才能充值 ${arg0} 到你的賬號。";
+
+  static String m20(arg0) => "該充值地址僅支持 ${arg0}。";
+
+  static String m21(arg0) => "支持所有基於 ${arg0} 發行的代幣。";
+
+  static String m22(arg0) => "地址和 Tag（標籤）同時使用才能充值 ${arg0} 到你的賬號。";
 
   static String m23(arg0) => "充值 ${arg0}";
 
@@ -91,7 +101,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m36(arg0) => "加入於 ${arg0}";
 
   static String m37(arg0, arg1) =>
-      "您在 ${arg0} 申請了刪除賬號，賬號將於 ${arg1} 被刪除，如果您繼續登錄，刪除您賬户的請求將被取消。";
+      "您在 ${arg0} 申請了刪除賬號，賬號將於 ${arg1} 被刪除，如果您繼續登錄，刪除您賬號的請求將被取消。";
 
   static String m38(arg0) => "我們將發送4位驗證碼到手機 ${arg0}, 請在下一個頁面輸入";
 
@@ -124,7 +134,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m50(arg0, arg1) => "${arg0}將限時消息設置為 ${arg1}";
 
-  static String m51(arg0) => "如果您繼續，您的個人資料和賬户信息將在${arg0}被刪除。閲讀我們的文檔以**瞭解更多**。";
+  static String m51(arg0) => "如果您繼續，您的個人資料和賬號信息將在${arg0}被刪除。閲讀我們的文檔以**瞭解更多**。";
 
   static String m52(arg0, arg1) => "你確定要發送來自${arg0}的${arg1}？";
 
@@ -183,6 +193,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "appCardShareDisallow": MessageLookupByLibrary.simpleMessage("此鏈接無法分享"),
     "appearance": MessageLookupByLibrary.simpleMessage("外觀"),
     "archivedFolder": MessageLookupByLibrary.simpleMessage("存檔檔案夾"),
+    "asset": MessageLookupByLibrary.simpleMessage("資產"),
     "assetType": MessageLookupByLibrary.simpleMessage("資產類型"),
     "audio": MessageLookupByLibrary.simpleMessage("語音"),
     "audios": MessageLookupByLibrary.simpleMessage("音頻"),
@@ -201,6 +212,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "biography": MessageLookupByLibrary.simpleMessage("簡介"),
     "biometric": MessageLookupByLibrary.simpleMessage("生物識別"),
     "block": MessageLookupByLibrary.simpleMessage("屏蔽用户"),
+    "blockConfirmations": MessageLookupByLibrary.simpleMessage("到賬確認區塊數"),
     "botNotFound": MessageLookupByLibrary.simpleMessage("找不到這個機器人"),
     "bots": MessageLookupByLibrary.simpleMessage("機器人"),
     "botsTitle": MessageLookupByLibrary.simpleMessage("機器人"),
@@ -212,16 +224,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "changeGroupPhoto": MessageLookupByLibrary.simpleMessage("更換羣頭像"),
     "changeNumber": MessageLookupByLibrary.simpleMessage("修改手機號"),
     "changeNumberInstead": MessageLookupByLibrary.simpleMessage("僅修改手機號碼"),
-    "changedDisappearingMessageSettings": m1,
+    "changedDisappearingMessageSettings": m0,
     "chatBackup": MessageLookupByLibrary.simpleMessage("聊天記錄備份"),
     "chatBackupAndRestore": MessageLookupByLibrary.simpleMessage("聊天記錄備份與恢復"),
     "chatBotReceptionTitle": MessageLookupByLibrary.simpleMessage("點擊按鈕使用機器人"),
-    "chatDecryptionFailedHint": m2,
-    "chatDeleteMessage": m3,
-    "chatGroupAdd": m4,
-    "chatGroupExit": m5,
-    "chatGroupJoin": m6,
-    "chatGroupRemove": m7,
+    "chatDecryptionFailedHint": m1,
+    "chatDeleteMessage": m2,
+    "chatGroupAdd": m3,
+    "chatGroupExit": m4,
+    "chatGroupJoin": m5,
+    "chatGroupRemove": m6,
     "chatHintE2e": MessageLookupByLibrary.simpleMessage("端對端加密"),
     "chatNotSupportUriOnPhone": MessageLookupByLibrary.simpleMessage(
       "不支持此鏈接，請在手機上查看。",
@@ -232,13 +244,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "chatNotSupportViewOnPhone": MessageLookupByLibrary.simpleMessage(
       "不支持此類型消息，請在手機上查看。",
     ),
-    "chatPinMessage": m8,
+    "chatPinMessage": m7,
     "chatTextSize": MessageLookupByLibrary.simpleMessage("聊天字體大小"),
     "chats": MessageLookupByLibrary.simpleMessage("聊天"),
     "checkNewVersion": MessageLookupByLibrary.simpleMessage("檢查新版本"),
-    "circleSubtitle": m9,
-    "circleTitle": m10,
+    "circleSubtitle": m8,
+    "circleTitle": m9,
     "circles": MessageLookupByLibrary.simpleMessage("圈子"),
+    "cleanupRunning": MessageLookupByLibrary.simpleMessage("另一項清理正在進行中，請稍後再試。"),
     "clear": MessageLookupByLibrary.simpleMessage("清除"),
     "clearChat": MessageLookupByLibrary.simpleMessage("清除聊天記錄"),
     "clearFilter": MessageLookupByLibrary.simpleMessage("清除篩選條件"),
@@ -251,6 +264,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "collectibles": MessageLookupByLibrary.simpleMessage("藏品"),
     "collection": MessageLookupByLibrary.simpleMessage("合集"),
     "combineAndForward": MessageLookupByLibrary.simpleMessage("合併轉發"),
+    "compressDatabase": MessageLookupByLibrary.simpleMessage("壓縮數據庫"),
+    "compressDatabaseBusy": MessageLookupByLibrary.simpleMessage(
+      "數據庫正忙，請稍後再試。",
+    ),
+    "compressDatabaseIndexRebuilding": MessageLookupByLibrary.simpleMessage(
+      "搜索索引正在重建中，請稍後再試。",
+    ),
+    "compressDatabaseInsufficientSpace": m10,
+    "compressDatabaseNoSpace": MessageLookupByLibrary.simpleMessage(
+      "沒有可釋放的空間。",
+    ),
     "confirm": MessageLookupByLibrary.simpleMessage("確認"),
     "confirmPasscodeDesc": MessageLookupByLibrary.simpleMessage("再次確認密碼"),
     "confirmSyncChatsFromPhone": MessageLookupByLibrary.simpleMessage(
@@ -305,7 +329,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteAccountDetailHint": MessageLookupByLibrary.simpleMessage(
       "本地消息和 iCloud 備份不會被自動刪除",
     ),
-    "deleteAccountHint": MessageLookupByLibrary.simpleMessage("刪除你的賬户和個人照片"),
+    "deleteAccountHint": MessageLookupByLibrary.simpleMessage("刪除你的賬號和個人照片"),
     "deleteChat": MessageLookupByLibrary.simpleMessage("刪除聊天"),
     "deleteChatDescription": MessageLookupByLibrary.simpleMessage(
       "刪除會話只會刪除此設備的聊天記錄，不會影響其他設備。",
@@ -318,11 +342,28 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteTheCircle": m15,
     "deletedThisMessage": m16,
     "deposit": MessageLookupByLibrary.simpleMessage("充值"),
+    "depositAttention": MessageLookupByLibrary.simpleMessage("首次充值建議小額嘗試！"),
     "depositConfirmation": m17,
     "depositDust": m18,
     "depositHash": MessageLookupByLibrary.simpleMessage("充值哈希"),
+    "depositMemoAddressNotice": m19,
     "depositMemoNotice": MessageLookupByLibrary.simpleMessage(
       "充值時務必填寫 Memo（備註），否則可能導致資產丟失。",
+    ),
+    "depositSupportingSingleToken": m20,
+    "depositSupportingTokenOfNetwork": m21,
+    "depositTagAddressNotice": m22,
+    "depositTagNotice": MessageLookupByLibrary.simpleMessage(
+      "充值時務必填寫 Tag（標籤），否則可能導致資產丟失。",
+    ),
+    "depositTipEth": MessageLookupByLibrary.simpleMessage(
+      "支持所有符合 ERC-20 標準的代幣，例如 ETH、XIN 等。",
+    ),
+    "depositTipLightning": MessageLookupByLibrary.simpleMessage(
+      "此票據支持閃電網絡上的 BTC，以及 USDT 和其他 Taproot 資產。",
+    ),
+    "depositTipTrx": MessageLookupByLibrary.simpleMessage(
+      "支持 TRX 和所有符合 TRC-10、TRC-20 標準的代幣。",
     ),
     "depositToken": m23,
     "developer": MessageLookupByLibrary.simpleMessage("開發者"),
@@ -332,7 +373,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "disappearingCustomTimeMaxWarning": m25,
     "disappearingMessage": MessageLookupByLibrary.simpleMessage("限時消息"),
     "disappearingMessageHint": MessageLookupByLibrary.simpleMessage(
-      "啓用後，在此聊天中發送和接收的新信息在被看到後會消失，閲讀文檔以**瞭解更多**。",
+      "啓用後，在此聊天中發送和接收的新消息將在一段時間後消失，閲讀文檔以**瞭解更多**。",
     ),
     "discard": MessageLookupByLibrary.simpleMessage("廢棄"),
     "discardRecordingWarning": MessageLookupByLibrary.simpleMessage(
@@ -360,7 +401,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "使用密碼來加密 zip 檔案",
     ),
     "enterPinToDeleteAccount": MessageLookupByLibrary.simpleMessage(
-      "輸入你的 PIN 以註銷你的賬户",
+      "輸入你的 PIN 以註銷你的賬號",
     ),
     "enterToSend": MessageLookupByLibrary.simpleMessage("按下回車 ⏎ 發送"),
     "enterYourPhoneNumber": MessageLookupByLibrary.simpleMessage("輸入你的手機號碼"),
@@ -544,6 +585,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "learnMore": MessageLookupByLibrary.simpleMessage("瞭解更多"),
     "less": MessageLookupByLibrary.simpleMessage("更少"),
     "light": MessageLookupByLibrary.simpleMessage("淺色"),
+    "lightningAddress": MessageLookupByLibrary.simpleMessage("閃電網絡地址"),
     "linkedDevice": MessageLookupByLibrary.simpleMessage("連接的設備"),
     "live": MessageLookupByLibrary.simpleMessage("直播"),
     "loading": MessageLookupByLibrary.simpleMessage("正在加載..."),
@@ -553,7 +595,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "lock": MessageLookupByLibrary.simpleMessage("鎖定"),
     "logIn": MessageLookupByLibrary.simpleMessage("登錄"),
     "loginAndAbortAccountDeletion": MessageLookupByLibrary.simpleMessage(
-      "繼續登錄並放棄刪除賬户",
+      "繼續登錄並放棄刪除賬號",
     ),
     "loginByQrcode": MessageLookupByLibrary.simpleMessage(
       "通過二維碼登錄 Mixin Messenger",
@@ -580,10 +622,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "messages": MessageLookupByLibrary.simpleMessage("消息"),
     "minimize": MessageLookupByLibrary.simpleMessage("最小化"),
+    "minimumDeposit": MessageLookupByLibrary.simpleMessage("最小充值金額"),
     "minute": m40,
-    "mixinMessengerDesktop": MessageLookupByLibrary.simpleMessage(
-      "Mixin Messenger 桌面",
-    ),
+    "mixinMessengerDesktop": MessageLookupByLibrary.simpleMessage("Mixin 桌面端"),
     "more": MessageLookupByLibrary.simpleMessage("更多"),
     "multisigTransaction": MessageLookupByLibrary.simpleMessage("多重簽名交易"),
     "mute": MessageLookupByLibrary.simpleMessage("靜音"),
@@ -591,6 +632,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "myStickers": MessageLookupByLibrary.simpleMessage("我的表情"),
     "na": MessageLookupByLibrary.simpleMessage("暫無價格"),
     "name": MessageLookupByLibrary.simpleMessage("名稱"),
+    "network": MessageLookupByLibrary.simpleMessage("網絡"),
     "networkConnectionFailed": MessageLookupByLibrary.simpleMessage("網絡連接失敗"),
     "networkError": MessageLookupByLibrary.simpleMessage("網絡錯誤"),
     "newVersionAvailable": MessageLookupByLibrary.simpleMessage("發現新版本"),
@@ -624,6 +666,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "oneYear": MessageLookupByLibrary.simpleMessage("1 年"),
     "open": MessageLookupByLibrary.simpleMessage("打開"),
     "openHomePage": MessageLookupByLibrary.simpleMessage("打開主頁"),
+    "openInBrowser": MessageLookupByLibrary.simpleMessage("在瀏覽器中打開"),
     "openLink": m44,
     "openLogDirectory": MessageLookupByLibrary.simpleMessage("打開日誌檔案夾"),
     "openingBalance": MessageLookupByLibrary.simpleMessage("期初餘額"),
@@ -698,6 +741,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "searchRelatedMessage": m49,
     "searchUnread": MessageLookupByLibrary.simpleMessage("搜索未讀會話"),
+    "secretUrl": MessageLookupByLibrary.simpleMessage(
+      "https://mixin.one/pages/1000007",
+    ),
     "security": MessageLookupByLibrary.simpleMessage("安全"),
     "select": MessageLookupByLibrary.simpleMessage("選擇"),
     "send": MessageLookupByLibrary.simpleMessage("發送"),
@@ -713,7 +759,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Mixin ID, 暱稱",
     ),
     "settingBackupTips": MessageLookupByLibrary.simpleMessage(
-      "備份你的聊天記錄到 iCloud。如果你丟失或者更換手機，你可以在重新安裝 Mixin Messenger 時恢復你的聊天記錄。注意備份到 iCloud 中的聊天記錄不受端對端加密保護！",
+      "備份你的聊天記錄到 iCloud。如果你丟失或者更換手機，你可以在重新安裝 Mixin 時恢復你的聊天記錄。注意備份到 iCloud 中的聊天記錄不受端對端加密保護！",
     ),
     "settingDeleteAccountPinContent": m51,
     "settingDeleteAccountUrl": MessageLookupByLibrary.simpleMessage(
@@ -747,13 +793,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "storageAutoDownloadDescription": MessageLookupByLibrary.simpleMessage(
       "更改媒體的自動下載設置。",
     ),
-    "storageUsage": MessageLookupByLibrary.simpleMessage("儲存空間"),
+    "storageUsage": MessageLookupByLibrary.simpleMessage("存儲空間"),
     "strangerHint": MessageLookupByLibrary.simpleMessage("對方不是你的聯繫人"),
     "strangers": MessageLookupByLibrary.simpleMessage("陌生人"),
     "successful": MessageLookupByLibrary.simpleMessage("成功"),
     "symbols": MessageLookupByLibrary.simpleMessage("符號"),
     "syncFromOtherDevice": MessageLookupByLibrary.simpleMessage("從其他設備同步"),
     "syncToOtherDevice": MessageLookupByLibrary.simpleMessage("同步到其他設備"),
+    "tag": MessageLookupByLibrary.simpleMessage("Tag（標籤）"),
     "termsOfService": MessageLookupByLibrary.simpleMessage("服務條款"),
     "text": MessageLookupByLibrary.simpleMessage("文字"),
     "theme": MessageLookupByLibrary.simpleMessage("主題"),
@@ -763,6 +810,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "today": MessageLookupByLibrary.simpleMessage("今天"),
     "toggleChatInfo": MessageLookupByLibrary.simpleMessage("展開/關閉會話信息"),
     "totalBalance": MessageLookupByLibrary.simpleMessage("資產合計"),
+    "trace": MessageLookupByLibrary.simpleMessage("跟蹤"),
     "transactionHash": MessageLookupByLibrary.simpleMessage("交易哈希"),
     "transactionId": MessageLookupByLibrary.simpleMessage("交易編號"),
     "transactionType": MessageLookupByLibrary.simpleMessage("交易類型"),

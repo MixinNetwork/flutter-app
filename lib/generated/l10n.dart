@@ -370,16 +370,6 @@ class Localization {
     );
   }
 
-  /// `Deposit will arrive after at least {arg0} block confirmations.`
-  String blockConfirmationsContent(Object arg0) {
-    return Intl.message(
-      'Deposit will arrive after at least $arg0 block confirmations.',
-      name: 'blockConfirmationsContent',
-      desc: '',
-      args: [arg0],
-    );
-  }
-
   /// `Bot not found`
   String get botNotFound {
     return Intl.message(
@@ -664,6 +654,16 @@ class Localization {
     return Intl.message('Circles', name: 'circles', desc: '', args: []);
   }
 
+  /// `Another cleanup is running. Please try again later.`
+  String get cleanupRunning {
+    return Intl.message(
+      'Another cleanup is running. Please try again later.',
+      name: 'cleanupRunning',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Clear`
   String get clear {
     return Intl.message('Clear', name: 'clear', desc: '', args: []);
@@ -749,6 +749,56 @@ class Localization {
     return Intl.message(
       'Combine and forward',
       name: 'combineAndForward',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Compress Database`
+  String get compressDatabase {
+    return Intl.message(
+      'Compress Database',
+      name: 'compressDatabase',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The database is busy. Please try again later.`
+  String get compressDatabaseBusy {
+    return Intl.message(
+      'The database is busy. Please try again later.',
+      name: 'compressDatabaseBusy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The search index is still being rebuilt. Please try again later.`
+  String get compressDatabaseIndexRebuilding {
+    return Intl.message(
+      'The search index is still being rebuilt. Please try again later.',
+      name: 'compressDatabaseIndexRebuilding',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not enough disk space. Free up {arg0} more and try again.`
+  String compressDatabaseInsufficientSpace(Object arg0) {
+    return Intl.message(
+      'Not enough disk space. Free up $arg0 more and try again.',
+      name: 'compressDatabaseInsufficientSpace',
+      desc: '',
+      args: [arg0],
+    );
+  }
+
+  /// `There is no space to free.`
+  String get compressDatabaseNoSpace {
+    return Intl.message(
+      'There is no space to free.',
+      name: 'compressDatabaseNoSpace',
       desc: '',
       args: [],
     );
@@ -1159,6 +1209,16 @@ class Localization {
     return Intl.message('Deposit', name: 'deposit', desc: '', args: []);
   }
 
+  /// `Please try a small amount for the first deposit.`
+  String get depositAttention {
+    return Intl.message(
+      'Please try a small amount for the first deposit.',
+      name: 'depositAttention',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `{count, plural, one{Deposit will arrive {arg0} block confirmation} other{Deposit will arrive {arg0} block confirmations}}`
   String depositConfirmation(num count, Object arg0) {
     return Intl.plural(
@@ -1341,10 +1401,10 @@ class Localization {
     );
   }
 
-  /// `When enabled, new messages sent and received in this chat will disappear after they have been seen. Read the document to **learn more**.`
+  /// `When enabled, new messages sent and received in this chat will disappear after a certain period of time, read the document to **learn more**.`
   String get disappearingMessageHint {
     return Intl.message(
-      'When enabled, new messages sent and received in this chat will disappear after they have been seen. Read the document to **learn more**.',
+      'When enabled, new messages sent and received in this chat will disappear after a certain period of time, read the document to **learn more**.',
       name: 'disappearingMessageHint',
       desc: '',
       args: [],
@@ -1531,10 +1591,10 @@ class Localization {
     );
   }
 
-  /// `Enter your phone number`
+  /// `Enter your mobile number`
   String get enterYourPhoneNumber {
     return Intl.message(
-      'Enter your phone number',
+      'Enter your mobile number',
       name: 'enterYourPhoneNumber',
       desc: '',
       args: [],
@@ -1821,10 +1881,10 @@ class Localization {
     );
   }
 
-  /// `ERROR 20110: Invalid phone number`
+  /// `ERROR 20110: Invalid mobile number`
   String get errorPhoneInvalidFormat {
     return Intl.message(
-      'ERROR 20110: Invalid phone number',
+      'ERROR 20110: Invalid mobile number',
       name: 'errorPhoneInvalidFormat',
       desc: '',
       args: [],
@@ -1841,20 +1901,20 @@ class Localization {
     );
   }
 
-  /// `ERROR 20114: Expired phone verification code`
+  /// `ERROR 20114: Expired verification code`
   String get errorPhoneVerificationCodeExpired {
     return Intl.message(
-      'ERROR 20114: Expired phone verification code',
+      'ERROR 20114: Expired verification code',
       name: 'errorPhoneVerificationCodeExpired',
       desc: '',
       args: [],
     );
   }
 
-  /// `ERROR 20113: Invalid phone verification code`
+  /// `ERROR 20113: Invalid verification code`
   String get errorPhoneVerificationCodeInvalid {
     return Intl.message(
-      'ERROR 20113: Invalid phone verification code',
+      'ERROR 20113: Invalid verification code',
       name: 'errorPhoneVerificationCodeInvalid',
       desc: '',
       args: [],
@@ -2015,10 +2075,10 @@ class Localization {
     );
   }
 
-  /// `ERROR 20122: This phone number is already associated with another account.`
+  /// `ERROR 20122: This mobile number is already associated with another account.`
   String get errorUsedPhone {
     return Intl.message(
-      'ERROR 20122: This phone number is already associated with another account.',
+      'ERROR 20122: This mobile number is already associated with another account.',
       name: 'errorUsedPhone',
       desc: '',
       args: [],
@@ -2482,21 +2542,21 @@ class Localization {
     return Intl.message('Light', name: 'light', desc: '', args: []);
   }
 
-  /// `linked device`
-  String get linkedDevice {
-    return Intl.message(
-      'linked device',
-      name: 'linkedDevice',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Lightning Address`
   String get lightningAddress {
     return Intl.message(
       'Lightning Address',
       name: 'lightningAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `linked device`
+  String get linkedDevice {
+    return Intl.message(
+      'linked device',
+      name: 'linkedDevice',
       desc: '',
       args: [],
     );
@@ -2689,10 +2749,10 @@ class Localization {
     );
   }
 
-  /// `Mixin Messenger Desktop`
+  /// `Mixin Desktop`
   String get mixinMessengerDesktop {
     return Intl.message(
-      'Mixin Messenger Desktop',
+      'Mixin Desktop',
       name: 'mixinMessengerDesktop',
       desc: '',
       args: [],
@@ -2969,10 +3029,10 @@ class Localization {
     );
   }
 
-  /// `Open in Browser`
+  /// `Open in browser`
   String get openInBrowser {
     return Intl.message(
-      'Open in Browser',
+      'Open in browser',
       name: 'openInBrowser',
       desc: '',
       args: [],
@@ -3056,10 +3116,10 @@ class Localization {
     );
   }
 
-  /// `Phone Number`
+  /// `Mobile Number`
   String get phoneNumber {
     return Intl.message(
-      'Phone Number',
+      'Mobile Number',
       name: 'phoneNumber',
       desc: '',
       args: [],
@@ -3615,10 +3675,10 @@ class Localization {
     );
   }
 
-  /// `Back up your chat history to iCloud. If you lose your iPhone or switch to a new one, you can restore your chat history when you reinstall Mixin Messenger. Messages you back up are not protected by Mixin Messenger end-to-end encryption while in iCloud.`
+  /// `Back up your chat history to iCloud. If you lose your iPhone or switch to a new one, you can restore your chat history when you reinstall Mixin. Messages you back up are not protected by Mixin end-to-end encryption while in iCloud.`
   String get settingBackupTips {
     return Intl.message(
-      'Back up your chat history to iCloud. If you lose your iPhone or switch to a new one, you can restore your chat history when you reinstall Mixin Messenger. Messages you back up are not protected by Mixin Messenger end-to-end encryption while in iCloud.',
+      'Back up your chat history to iCloud. If you lose your iPhone or switch to a new one, you can restore your chat history when you reinstall Mixin. Messages you back up are not protected by Mixin end-to-end encryption while in iCloud.',
       name: 'settingBackupTips',
       desc: '',
       args: [],
@@ -4265,10 +4325,10 @@ class Localization {
     );
   }
 
-  /// `This user has deleted their account.`
+  /// `This user has deleted his own account.`
   String get userDeleteHint {
     return Intl.message(
-      'This user has deleted their account.',
+      'This user has deleted his own account.',
       name: 'userDeleteHint',
       desc: '',
       args: [],
@@ -4395,10 +4455,10 @@ class Localization {
     return Intl.message('You', name: 'you', desc: '', args: []);
   }
 
-  /// `You deleted this message`
+  /// `You deleted this message.`
   String get youDeletedThisMessage {
     return Intl.message(
-      'You deleted this message',
+      'You deleted this message.',
       name: 'youDeletedThisMessage',
       desc: '',
       args: [],
