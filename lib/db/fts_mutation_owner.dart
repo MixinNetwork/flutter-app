@@ -59,7 +59,7 @@ class FtsMutationOwner {
       }
     } catch (error, stackTrace) {
       e('FtsMutationOwner.insertMessage failed: $error\n$stackTrace');
-      await _enqueueInsert(message.messageId, content);
+      await _enqueueInsert(message.messageId);
     }
   }
 
@@ -195,28 +195,22 @@ class FtsMutationOwner {
   /// The messages decide what to do, and not the queued operation: a message
   /// can arrive again after its delete was queued.
   Future<void> reconcilePendingMutations() async {
-    final rows = await mixinDatabase
+    final ids = await mixinDatabase
         .customSelect(
-          'SELECT message_id, generated_content '
-          "FROM fts_pending_mutations WHERE operation != 'delete_batch'",
+          'SELECT message_id FROM fts_pending_mutations '
+          "WHERE operation != 'delete_batch'",
         )
-        .map(
-          (row) => (
-            messageId: row.read<String>('message_id'),
-            generatedContent: row.readNullable<String>('generated_content'),
-          ),
-        )
+        .map((row) => row.read<String>('message_id'))
         .get();
-    final ids = [for (final row in rows) row.messageId];
-    final live = await _live(ids);
-    for (final row in rows) {
-      if (!live.contains(row.messageId)) continue;
-      final message = await mixinDatabase.messageDao.findMessageByMessageId(
-        row.messageId,
-      );
+    for (final id in await _live(ids)) {
+      final message = await mixinDatabase.messageDao.findMessageByMessageId(id);
       if (message == null) continue;
-      // A queued delete has no caption.
-      await insertMessage(message, row.generatedContent ?? message.caption);
+      // The queue holds the caption of every message, but only a photo is
+      // found by it: a file is found by its name.
+      await insertMessage(
+        message,
+        message.category.isImage ? message.caption : null,
+      );
     }
 
     await deleteStale(ids);
@@ -236,15 +230,12 @@ class FtsMutationOwner {
     });
   }
 
-  Future<void> _enqueueInsert(
-    String messageId,
-    String? generatedContent,
-  ) async {
+  Future<void> _enqueueInsert(String messageId) async {
     await mixinDatabase.customStatement(
       'INSERT OR REPLACE INTO fts_pending_mutations '
       '(message_id, operation, generated_content) '
-      "VALUES (?, 'insert', ?)",
-      [messageId, generatedContent],
+      "VALUES (?, 'insert', NULL)",
+      [messageId],
     );
   }
 

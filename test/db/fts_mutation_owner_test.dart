@@ -260,12 +260,9 @@ void main() {
       mixinDatabase: mainDb,
       ftsDatabase: ftsDb,
       insertExecutor: (_, _) async => throw StateError('fts locked'),
-    ).insertMessage(message, 'generated');
+    ).insertMessage(message);
     final queued = await mainDb.select(mainDb.ftsPendingMutations).getSingle();
-    expect(
-      (queued.messageId, queued.operation, queued.generatedContent),
-      ('late', 'insert', 'generated'),
-    );
+    expect((queued.messageId, queued.operation), ('late', 'insert'));
 
     await FtsMutationOwner(
       mixinDatabase: mainDb,
@@ -273,7 +270,7 @@ void main() {
     ).reconcilePendingMutations();
     expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
     final page = await ftsDb.fuzzySearchPage(
-      query: 'generated',
+      query: 'hello',
       limit: 1,
       conversationIds: const [],
     );
@@ -294,6 +291,17 @@ void main() {
             caption: const Value('hello photo'),
           ),
         );
+    for (final caption in ['', 'note']) {
+      await mainDb
+          .into(mainDb.messages)
+          .insert(
+            _makeMessage('file with caption "$caption"', content: '').copyWith(
+              category: MessageCategory.plainData,
+              name: const Value('hello file'),
+              caption: Value(caption),
+            ),
+          );
+    }
     await mainDb
         .into(mainDb.messages)
         .insert(
@@ -325,6 +333,8 @@ void main() {
     expect(page.rows.map((row) => row.messageId).toSet(), {
       'text',
       'photo',
+      'file with caption ""',
+      'file with caption "note"',
       'transcript',
     });
     expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
