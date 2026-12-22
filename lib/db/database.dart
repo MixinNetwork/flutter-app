@@ -261,7 +261,7 @@ class Database {
       });
       if (staleIds.isEmpty) continue;
       e('fuzzySearchMessage: ${staleIds.length} messages not found');
-      await ftsMutationOwner.deleteMessageIds(staleIds);
+      await ftsMutationOwner.deleteStale(staleIds);
     }
 
     final hasMore = !exhausted;

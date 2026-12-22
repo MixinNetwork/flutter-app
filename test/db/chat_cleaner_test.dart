@@ -689,28 +689,60 @@ category TEXT NOT NULL, user_id TEXT NOT NULL, created_at INTEGER NOT NULL)''',
     );
   }
 
-  test('a message that arrives after the check for it is indexed', () async {
-    final account = await _account();
-    await account.addMessage('old1');
-    await account.main.customStatement('DELETE FROM messages');
-    await account.main.customStatement('DELETE FROM message_mentions');
-    // An index write in the transaction of the delete would not wait for it.
-    final outside = Zone.current;
-    late final Future<void> arrival;
-    await account.db.ftsDatabase.deleteBatch(
-      ['old1'],
-      keepMetas: false,
-      existing: (_) async {
+  for (final large in [true, false]) {
+    test('a message that arrives after the check for it is indexed, '
+        '${large ? 'deleteBatch' : 'deleteByMessageIds'}', () async {
+      final account = await _account();
+      final fts = account.db.ftsDatabase;
+      await account.addMessage('old1');
+      await account.main.customStatement('DELETE FROM messages');
+      await account.main.customStatement('DELETE FROM message_mentions');
+      // An index write in the transaction of the delete would not wait for it.
+      final outside = Zone.current;
+      late final Future<void> arrival;
+      Future<Set<String>> existing(List<String> _) async {
         arrival = outside.run(() => account.addMessage('old1'));
         // Time for the index write, if no lock holds it back.
         await Future<void>.delayed(const Duration(milliseconds: 300));
         return {};
-      },
-    );
-    await arrival;
-    expect(await account.content(), _everywhere({'old1'}));
-    expect(await account.search(), {'old1'});
-  });
+      }
+
+      if (large) {
+        await fts.deleteBatch(['old1'], keepMetas: false, existing: existing);
+      } else {
+        await fts.deleteByMessageIds(['old1'], existing: existing);
+      }
+      await arrival;
+      expect(await account.content(), _everywhere({'old1'}));
+      expect(await account.search(), {'old1'});
+    });
+  }
+
+  for (final at in [2, 3]) {
+    test('a deleted message that arrives again and is recalled at pause $at '
+        'has no index', () async {
+      var pauses = 0;
+      late final _Account account;
+      account = await _account(
+        pause: () async {
+          if (++pauses != at) return;
+          await account.addMessage('old1');
+          await account.db.recallMessage(
+            'c1',
+            'old1',
+            actorUserId: 'user-1',
+            currentUserId: 'user-1',
+          );
+        },
+      );
+      await account.addMessage('old1');
+      await account.addMessage('old2');
+      await account.cleaner.run('c1');
+      expect(await account.column('messages'), {'old1'});
+      expect((await account.content())['index'], isEmpty);
+      expect(await account.column('fts_pending_mutations'), isEmpty);
+    });
+  }
 
   test('a quit in a large delete does not leave deletemerge off', () async {
     final account = await _account();

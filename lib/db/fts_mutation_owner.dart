@@ -54,13 +54,8 @@ class FtsMutationOwner {
       await _removePending([message.messageId]);
       // A clear or a recall may have removed the index row before the insert
       // above.
-      final current = await mixinDatabase.messageDao.findMessageByMessageId(
-        message.messageId,
-      );
-      if (current == null) {
-        await _deleteIndexOfGone(message.messageId);
-      } else if (current.category == MessageCategory.messageRecall) {
-        await deleteMessageId(message.messageId);
+      if ((await _live([message.messageId])).isEmpty) {
+        await _deleteUnlessLive([message.messageId]);
       }
     } catch (error, stackTrace) {
       e('FtsMutationOwner.insertMessage failed: $error\n$stackTrace');
@@ -93,18 +88,29 @@ class FtsMutationOwner {
     }
   }
 
-  /// Deletes the index of a message that is not in `mixin.db`. If the message
-  /// arrives again meanwhile, its index and its queued insert stay.
-  Future<void> _deleteIndexOfGone(String messageId) async {
-    await ftsDatabase.deleteBatch(
-      [messageId],
-      keepMetas: false,
-      existing: _existing,
-    );
+  /// Deletes the index of those [messageIds] that `mixin.db` does not have. A
+  /// message can arrive again after the caller looked, so this looks again.
+  Future<void> deleteStale(Iterable<String> messageIds) async {
+    try {
+      for (final ids in messageIds.slices(kDbDeleteLimit)) {
+        await _deleteUnlessLive(ids);
+      }
+    } catch (error, stackTrace) {
+      // The next start or the next search finds the rest again.
+      e('FtsMutationOwner.deleteStale failed: $error\n$stackTrace');
+    }
+  }
+
+  /// Deletes the index and the queue rows of the messages that are not [_live].
+  /// The others keep both: their index write may still have to run.
+  Future<void> _deleteUnlessLive(List<String> messageIds) async {
+    await ftsDatabase.deleteByMessageIds(messageIds, existing: _live);
+    final ids = jsonEncode(messageIds);
     await mixinDatabase.customStatement(
-      'DELETE FROM fts_pending_mutations WHERE message_id = ? '
-      'AND message_id NOT IN (SELECT message_id FROM messages)',
-      [messageId],
+      'DELETE FROM fts_pending_mutations '
+      'WHERE message_id IN (SELECT value FROM json_each(?)) '
+      'AND message_id NOT IN ($_selectLive)',
+      [ids, ids],
     );
   }
 
@@ -139,7 +145,7 @@ class FtsMutationOwner {
         await ftsDatabase.deleteBatch(
           await _queuedIds(part),
           keepMetas: keepMetas,
-          existing: _existing,
+          existing: _live,
         );
         if (!keepMetas) await _removePending(part);
       }
@@ -170,61 +176,50 @@ class FtsMutationOwner {
           .cast<String>(),
   ];
 
-  Future<Set<String>> _existing(List<String> messageIds) async =>
+  static const _selectLive =
+      'SELECT message_id FROM messages '
+      'WHERE message_id IN (SELECT value FROM json_each(?)) '
+      "AND category != '${MessageCategory.messageRecall}'";
+
+  /// Which of [messageIds] may have an index: they exist and are not recalled.
+  Future<Set<String>> _live(List<String> messageIds) async =>
       (await mixinDatabase
               .customSelect(
-                'SELECT message_id FROM messages '
-                'WHERE message_id IN (SELECT value FROM json_each(?))',
+                _selectLive,
                 variables: [Variable<String>(jsonEncode(messageIds))],
               )
               .map((row) => row.read<String>('message_id'))
               .get())
           .toSet();
 
+  /// The messages decide what to do, and not the queued operation: a message
+  /// can arrive again after its delete was queued.
   Future<void> reconcilePendingMutations() async {
     final rows = await mixinDatabase
         .customSelect(
-          'SELECT message_id, operation, generated_content '
+          'SELECT message_id, generated_content '
           "FROM fts_pending_mutations WHERE operation != 'delete_batch'",
         )
+        .map(
+          (row) => (
+            messageId: row.read<String>('message_id'),
+            generatedContent: row.readNullable<String>('generated_content'),
+          ),
+        )
         .get();
-
-    final pendingDeletes = <String>[];
-    final pendingInserts = <({String messageId, String? generatedContent})>[];
+    final ids = [for (final row in rows) row.messageId];
+    final live = await _live(ids);
     for (final row in rows) {
-      final messageId = row.read<String>('message_id');
-      final operation = row.read<String>('operation');
-      if (operation == 'delete') {
-        pendingDeletes.add(messageId);
-      } else if (operation == 'insert') {
-        pendingInserts.add((
-          messageId: messageId,
-          generatedContent: row.readNullable<String>('generated_content'),
-        ));
-      }
-    }
-
-    if (pendingDeletes.isNotEmpty) {
-      await deleteMessageIds(pendingDeletes);
-    }
-
-    for (final item in pendingInserts) {
+      if (!live.contains(row.messageId)) continue;
       final message = await mixinDatabase.messageDao.findMessageByMessageId(
-        item.messageId,
+        row.messageId,
       );
-      if (message == null) {
-        // Its index write may have run before the quit.
-        try {
-          await _deleteIndexOfGone(item.messageId);
-        } catch (error, stackTrace) {
-          // The queue keeps it for the next start.
-          e('FtsMutationOwner.reconcile failed: $error\n$stackTrace');
-        }
-        continue;
-      }
-      await insertMessage(message, item.generatedContent);
+      if (message == null) continue;
+      // A queued delete has no caption.
+      await insertMessage(message, row.generatedContent ?? message.caption);
     }
 
+    await deleteStale(ids);
     await applyQueuedDeletes();
   }
 

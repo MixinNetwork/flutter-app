@@ -26,9 +26,12 @@ Message _makeMessage(String id, {String content = 'hello world'}) => Message(
   createdAt: DateTime.utc(2026),
 );
 
-/// Runs [onGone] once, after a query found no message with the id 'gone'.
-class _WhenGone extends QueryInterceptor {
-  Future<void> Function()? onGone;
+/// Runs [event] once, after a query that [when] accepts.
+class _After extends QueryInterceptor {
+  new(this.when);
+
+  final bool Function(String sql, List<Map<String, Object?>> rows) when;
+  Future<void> Function()? event;
 
   @override
   Future<List<Map<String, Object?>>> runSelect(
@@ -37,13 +40,10 @@ class _WhenGone extends QueryInterceptor {
     List<Object?> args,
   ) async {
     final rows = await super.runSelect(e, sql, args);
-    final event = onGone;
-    if (event != null &&
-        rows.isEmpty &&
-        sql.contains('messages') &&
-        args.contains('gone')) {
-      onGone = null;
-      await event();
+    final run = event;
+    if (run != null && when(sql, rows)) {
+      event = null;
+      await run();
     }
     return rows;
   }
@@ -399,13 +399,24 @@ void main() {
     },
   );
 
-  for (final path in ['reconcile', 'insertMessage']) {
+  bool foundNoMessage(String sql, List<Map<String, Object?>> rows) =>
+      sql.contains('messages') && rows.isEmpty;
+  bool readQueue(String sql, List<Map<String, Object?>> rows) =>
+      sql.contains('fts_pending_mutations') && rows.isNotEmpty;
+  for (final (path, moment) in [
+    ('a queued insert', foundNoMessage),
+    ('a queued insert', readQueue),
+    ('a queued delete', foundNoMessage),
+    ('a queued delete', readQueue),
+    ('insertMessage', foundNoMessage),
+  ]) {
     for (final indexed in [true, false]) {
-      test('$path keeps a gone message that arrives again, '
+      test('$path keeps a gone message that arrives after '
+          '${moment == readQueue ? 'the queue was read' : 'the check for it'}, '
           '${indexed ? 'indexed' : 'not yet indexed'}', () async {
-        final whenGone = _WhenGone();
+        final after = _After(moment);
         final mainDb = MixinDatabase(
-          NativeDatabase.memory().interceptWith(whenGone),
+          NativeDatabase.memory().interceptWith(after),
         );
         final ftsDb = FtsDatabase(NativeDatabase.memory());
         addTearDown(mainDb.close);
@@ -414,21 +425,25 @@ void main() {
           mixinDatabase: mainDb,
           ftsDatabase: ftsDb,
         );
-        final message = _makeMessage('gone');
-        await mainDb.customStatement(
-          "INSERT INTO fts_pending_mutations VALUES ('gone', 'insert', NULL)",
+        final message = _makeMessage('gone', content: '').copyWith(
+          category: MessageCategory.plainImage,
+          caption: const Value('hello photo'),
         );
-        whenGone.onGone = () async {
+        await mainDb.customStatement(
+          "INSERT INTO fts_pending_mutations VALUES ('gone', ?, NULL)",
+          [if (path == 'a queued delete') 'delete' else 'insert'],
+        );
+        after.event = () async {
           await mainDb.into(mainDb.messages).insert(message);
-          if (indexed) await owner.insertMessage(message);
+          if (indexed) await owner.insertMessage(message, message.caption);
         };
 
-        if (path == 'reconcile') {
-          await owner.reconcilePendingMutations();
+        if (path == 'insertMessage') {
+          await owner.insertMessage(message, message.caption);
         } else {
-          await owner.insertMessage(message);
+          await owner.reconcilePendingMutations();
         }
-        expect(whenGone.onGone, isNull);
+        expect(after.event, isNull);
         // The app quits before the index write, and starts again.
         if (!indexed) await owner.reconcilePendingMutations();
 
@@ -442,6 +457,82 @@ void main() {
       });
     }
   }
+
+  for (final indexed in [true, false]) {
+    test('a search keeps a gone message that arrives after the check for it, '
+        '${indexed ? 'indexed' : 'not yet indexed'}', () async {
+      final after = _After(
+        // `miniMessageByIds`, the last check before the delete.
+        (sql, rows) =>
+            sql.startsWith('SELECT conversation_id AS conversationId') &&
+            rows.isEmpty,
+      );
+      final mainDb = MixinDatabase(
+        NativeDatabase.memory().interceptWith(after),
+      );
+      final ftsDb = FtsDatabase(NativeDatabase.memory());
+      addTearDown(mainDb.close);
+      addTearDown(ftsDb.close);
+      final db = Database(mainDb, ftsDb);
+      final message = _makeMessage('gone');
+      await ftsDb.insertFts(message);
+      after.event = () async {
+        await mainDb.into(mainDb.messages).insert(message);
+        if (indexed) await db.ftsMutationOwner.insertMessage(message);
+      };
+
+      await db.fuzzySearchMessage(query: 'hello', limit: 10);
+      expect(after.event, isNull);
+      // The app quits before the index write, and starts again.
+      if (!indexed) await db.ftsMutationOwner.reconcilePendingMutations();
+
+      final page = await ftsDb.fuzzySearchPage(
+        query: 'hello',
+        limit: 10,
+        conversationIds: const [],
+      );
+      expect(page.rows.map((row) => row.messageId), ['gone']);
+      expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
+    });
+  }
+
+  test('a recall whose index delete failed is applied at the start', () async {
+    final mainDb = MixinDatabase(NativeDatabase.memory());
+    final ftsDb = FtsDatabase(NativeDatabase.memory());
+    addTearDown(mainDb.close);
+    addTearDown(ftsDb.close);
+    final message = _makeMessage('recalled');
+    await mainDb.into(mainDb.messages).insert(message);
+    await ftsDb.insertFts(message);
+    await Database(
+      mainDb,
+      ftsDb,
+      ftsMutationOwner: FtsMutationOwner(
+        mixinDatabase: mainDb,
+        ftsDatabase: ftsDb,
+        deleteExecutor: (_) async => throw StateError('fts locked'),
+      ),
+    ).recallMessage(
+      'conv-1',
+      'recalled',
+      actorUserId: 'user-1',
+      currentUserId: 'user-1',
+    );
+    final queued = await mainDb.select(mainDb.ftsPendingMutations).getSingle();
+    expect(queued.operation, 'delete');
+
+    await FtsMutationOwner(
+      mixinDatabase: mainDb,
+      ftsDatabase: ftsDb,
+    ).reconcilePendingMutations();
+
+    expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
+    expect(
+      await ftsDb.customSelect('SELECT rowid FROM messages_fts').get(),
+      isEmpty,
+    );
+    expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
+  });
 
   test('recalling a message removes its index row', () async {
     final mainDb = MixinDatabase(NativeDatabase.memory());

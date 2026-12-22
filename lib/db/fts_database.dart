@@ -324,11 +324,18 @@ class FtsDatabase extends _$FtsDatabase {
   Future<void> deleteByMessageId(String messageId) =>
       deleteByMessageIds([messageId]);
 
-  Future<void> deleteByMessageIds(List<String> messageIds) async {
+  /// [existing] is as in [deleteBatch]. Without it, all are deleted.
+  Future<void> deleteByMessageIds(
+    List<String> messageIds, {
+    Future<Set<String>> Function(List<String> messageIds)? existing,
+  }) async {
     if (messageIds.isEmpty) return;
-    final placeholders = List.filled(messageIds.length, '?').join(',');
-    final variables = messageIds.map(Variable<String>.new).toList();
     await super.transaction(() async {
+      final kept = await existing?.call(messageIds) ?? const <String>{};
+      final ids = messageIds.where((id) => !kept.contains(id)).toList();
+      if (ids.isEmpty) return;
+      final placeholders = List.filled(ids.length, '?').join(',');
+      final variables = ids.map(Variable<String>.new).toList();
       await customUpdate(
         'DELETE FROM messages_fts '
         'WHERE rowid IN ( '
@@ -348,19 +355,19 @@ class FtsDatabase extends _$FtsDatabase {
           'WHERE rowid IN ( '
           'SELECT doc_id FROM messages_metas_old WHERE message_id IN ($placeholders)'
           ' )',
-          messageIds,
+          ids,
         );
         await customStatement(
           'DELETE FROM messages_metas_old WHERE message_id IN ($placeholders)',
-          messageIds,
+          ids,
         );
       }
     });
   }
 
   /// Deletes the index of many messages in one transaction. [existing] tells
-  /// which of them are in `mixin.db` again; it runs inside the write lock, so
-  /// a message that arrives after it is indexed after this delete.
+  /// which of them keep their index; it runs inside the write lock, so a
+  /// message that arrives after it is indexed after this delete.
   ///
   /// [keepMetas] is for most of the index; [finishLargeDelete] must follow.
   /// Until then FTS5 does not merge because of deletes: it would write the
