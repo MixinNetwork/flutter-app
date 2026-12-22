@@ -147,7 +147,6 @@ CREATE TABLE fts_pending_mutations (
 CREATE TABLE clear_chat_operations (
     conversation_id TEXT NOT NULL,
     cutoff_rowid INTEGER NOT NULL,
-    delete_conversation BOOLEAN NOT NULL,
     PRIMARY KEY(conversation_id)
 );
 
@@ -158,6 +157,14 @@ BEGIN
     UPDATE clear_chat_operations
     SET cutoff_rowid = (SELECT IFNULL(MAX(rowid), 0) FROM messages WHERE rowid < OLD.rowid)
     WHERE cutoff_rowid = OLD.rowid;
+END;
+
+-- Queues the index write in the transaction that adds the message, so a quit before the
+-- write to fts.db does not lose it.
+CREATE TRIGGER IF NOT EXISTS trigger_messages_insert_fts_pending AFTER INSERT ON messages
+BEGIN
+    INSERT OR REPLACE INTO fts_pending_mutations (message_id, operation, generated_content)
+    VALUES (NEW.message_id, 'insert', NEW.caption);
 END;
 
 

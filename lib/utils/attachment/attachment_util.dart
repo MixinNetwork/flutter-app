@@ -185,21 +185,10 @@ class AttachmentUtilBase {
     }
   }
 
-  Future<void> deleteMediaOfConversation(String conversationId) async {
-    for (final path in [
-      getImagesPath(conversationId),
-      getVideosPath(conversationId),
-      getAudiosPath(conversationId),
-      getFilesPath(conversationId),
-    ]) {
-      await _tryDelete(Directory(path));
-    }
-  }
-
   // Windows refuses to delete a file that a viewer or player holds open.
-  Future<void> _tryDelete(FileSystemEntity entity) async {
+  Future<void> _tryDelete(File file) async {
     try {
-      if (entity.existsSync()) await entity.delete(recursive: true);
+      if (file.existsSync()) await file.delete();
     } on FileSystemException catch (error) {
       w('failed to delete media: $error');
     }

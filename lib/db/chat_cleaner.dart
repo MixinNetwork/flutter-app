@@ -8,11 +8,10 @@ import 'database.dart';
 import 'database_event_bus.dart';
 import 'destructive_operation_lock.dart';
 
-/// Owns "clear chat" and "delete chat" from the request to the last file.
+/// Deletes the messages that a chat has when the user asks for it.
 ///
-/// The row in `clear_chat_operations` makes a request durable: it exists until
-/// the transaction that deletes the last message, so [resume] can finish the
-/// whole operation after a crash.
+/// A message that arrives later is never touched. If the app quits or a batch
+/// fails, the rest of the old messages stays, and the user can clear again.
 class ChatCleaner {
   new(this._database, this._media, {this._batchSize = kDbDeleteLimit});
 
@@ -20,24 +19,14 @@ class ChatCleaner {
   final AttachmentUtilBase _media;
   final int _batchSize;
 
-  // Message ids are random, so each batch changes pages all over the indexes.
-  // At SQLite's default every commit would write those pages to the file again.
-  static const _defaultCheckpointPages = 1000;
-  static const _checkpointPages = 20000;
-
-  static const _doomedMessages =
-      'FROM clear_chat_operations o CROSS JOIN messages m '
-      'ON m.conversation_id = o.conversation_id '
-      'AND (o.delete_conversation OR m.rowid <= o.cutoff_rowid) '
-      'WHERE o.conversation_id = ?';
-
   Future<void> run(
     String conversationId, {
     bool deleteConversation = false,
     void Function(int deleted, int total)? onProgress,
   }) => DestructiveOperationLock.runLocked(() async {
+    final db = _database.mixinDatabase;
     final total =
-        (await _database.mixinDatabase
+        (await db
                 .customSelect(
                   'SELECT COUNT(*) AS cnt FROM messages '
                   'WHERE conversation_id = ?',
@@ -45,33 +34,32 @@ class ChatCleaner {
                 )
                 .getSingle())
             .read<int>('cnt');
-    await _begin(conversationId, deleteConversation: deleteConversation);
-    await _finish(
-      conversationId,
-      onDeleted: (deleted) => onProgress?.call(min(deleted, total), total),
-    );
-    onProgress?.call(total, total);
+    await _begin(conversationId);
+    try {
+      await _deleteOldMessages(
+        conversationId,
+        onDeleted: (deleted) => onProgress?.call(min(deleted, total), total),
+      );
+      if (deleteConversation) {
+        await db.conversationDao.deleteEmptyConversation(conversationId);
+      }
+    } finally {
+      DataBaseEventBus.instance
+        ..updateMessageMentionsForConversation(conversationId)
+        ..updateConversation(conversationId);
+      await (db.delete(
+        db.clearChatOperations,
+      )..where((t) => t.conversationId.equals(conversationId))).go();
+    }
   });
 
-  /// Finishes the operations that an earlier session left behind.
-  Future<void> resume() async {
-    final conversationIds = await _database.messageDao
-        .getActiveClearConversationIds();
-    for (final conversationId in conversationIds) {
-      await DestructiveOperationLock.runLocked(() => _finish(conversationId));
-    }
-  }
-
-  Future<void> _begin(
-    String conversationId, {
-    required bool deleteConversation,
-  }) => _database.transaction(() async {
+  Future<void> _begin(String conversationId) => _database.transaction(() async {
     final db = _database.mixinDatabase;
     await db.customStatement(
       'INSERT OR REPLACE INTO clear_chat_operations '
-      '(conversation_id, cutoff_rowid, delete_conversation) '
-      'VALUES (?, (SELECT IFNULL(MAX(rowid), 0) FROM messages), ?)',
-      [conversationId, if (deleteConversation) 1 else 0],
+      '(conversation_id, cutoff_rowid) '
+      'VALUES (?, (SELECT IFNULL(MAX(rowid), 0) FROM messages))',
+      [conversationId],
     );
     await db.pinMessageDao.deleteByConversationId(conversationId);
     // Expired messages leave their mention behind, so batches cannot find
@@ -84,48 +72,18 @@ class ChatCleaner {
     );
   });
 
-  Future<void> _finish(
+  Future<void> _deleteOldMessages(
     String conversationId, {
-    void Function(int deleted)? onDeleted,
+    required void Function(int deleted) onDeleted,
   }) async {
-    final db = _database.mixinDatabase;
-    final operation = await (db.select(
-      db.clearChatOperations,
-    )..where((t) => t.conversationId.equals(conversationId))).getSingleOrNull();
-    if (operation == null) return;
-
-    await _setCheckpointPages(_checkpointPages);
-    try {
-      await _deleteAll(
-        conversationId,
-        deleteConversation: operation.deleteConversation,
-        onDeleted: onDeleted,
-      );
-    } finally {
-      await _setCheckpointPages(_defaultCheckpointPages);
-    }
-    DataBaseEventBus.instance
-      ..updateMessageMentionsForConversation(conversationId)
-      ..updateConversation(conversationId);
-  }
-
-  Future<void> _setCheckpointPages(int pages) async {
-    for (final db in [_database.mixinDatabase, _database.ftsDatabase]) {
-      await db.customStatement('PRAGMA wal_autocheckpoint = $pages');
-    }
-  }
-
-  Future<void> _deleteAll(
-    String conversationId, {
-    required bool deleteConversation,
-    void Function(int deleted)? onDeleted,
-  }) async {
-    final db = _database.mixinDatabase;
     var deleted = 0;
     while (true) {
-      final batch = await db
+      final batch = await _database.mixinDatabase
           .customSelect(
-            'SELECT m.message_id, m.category, m.media_url $_doomedMessages '
+            'SELECT m.message_id, m.category, m.media_url '
+            'FROM clear_chat_operations o CROSS JOIN messages m '
+            'ON m.conversation_id = o.conversation_id '
+            'AND m.rowid <= o.cutoff_rowid WHERE o.conversation_id = ? '
             // Neighbours in time are neighbours on disk; the index gives this
             // order without a sort.
             'ORDER BY m.created_at LIMIT ?',
@@ -142,34 +100,18 @@ class ChatCleaner {
             ),
           )
           .get();
+      if (batch.isEmpty) return;
       final messageIds = [for (final message in batch) message.messageId];
-
-      // Files go first: the operation row still names their messages, so a
-      // crash here cannot leave a file that nothing refers to.
+      // Files go first: a crash then leaves a message without its file, which
+      // the next clear deletes, and not a file that nothing names.
       await _media.deleteMediaOfMessages(conversationId, batch);
-      if (deleteConversation) {
-        await _media.deleteMediaOfConversation(conversationId);
-      }
-
-      final done = await _database.transaction(
-        () => _deleteBatch(
-          conversationId,
-          messageIds,
-          deleteConversation: deleteConversation,
-        ),
-      );
+      await _database.transaction(() => _deleteBatch(messageIds));
       await _database.ftsMutationOwner.deleteMessageIds(messageIds);
-      if (done) break;
-      onDeleted?.call(deleted += messageIds.length);
+      onDeleted(deleted += messageIds.length);
     }
   }
 
-  /// Returns true when it also closed the operation.
-  Future<bool> _deleteBatch(
-    String conversationId,
-    List<String> messageIds, {
-    required bool deleteConversation,
-  }) async {
+  Future<void> _deleteBatch(List<String> messageIds) async {
     final db = _database.mixinDatabase;
     final placeholders = List.filled(messageIds.length, '?').join(',');
     await db.customStatement(
@@ -184,25 +126,5 @@ class ChatCleaner {
         messageIds,
       );
     }
-
-    final remaining = await db
-        .customSelect(
-          'SELECT 1 $_doomedMessages LIMIT 1',
-          variables: [Variable<String>(conversationId)],
-        )
-        .get();
-    if (remaining.isNotEmpty) return false;
-
-    await (db.delete(
-      db.clearChatOperations,
-    )..where((t) => t.conversationId.equals(conversationId))).go();
-    if (deleteConversation) {
-      await db.pinMessageDao.deleteByConversationId(conversationId);
-      await db.messageMentionDao.clearMessageMentionByConversationId(
-        conversationId,
-      );
-      await db.conversationDao.deleteConversation(conversationId);
-    }
-    return true;
   }
 }

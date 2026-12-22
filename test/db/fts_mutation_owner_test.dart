@@ -3,6 +3,7 @@ library;
 
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_app/db/database.dart';
 import 'package:flutter_app/db/fts_database.dart';
@@ -253,6 +254,56 @@ void main() {
       conversationIds: const [],
     );
     expect(page.rows.single.messageId, 'late');
+  });
+
+  test('a message whose index write never ran is indexed later', () async {
+    final mainDb = MixinDatabase(NativeDatabase.memory());
+    final ftsDb = FtsDatabase(NativeDatabase.memory());
+    addTearDown(mainDb.close);
+    addTearDown(ftsDb.close);
+    await mainDb.into(mainDb.messages).insert(_makeMessage('text'));
+    await mainDb
+        .into(mainDb.messages)
+        .insert(
+          _makeMessage('photo', content: '').copyWith(
+            category: MessageCategory.plainImage,
+            caption: const Value('hello photo'),
+          ),
+        );
+    await mainDb
+        .into(mainDb.messages)
+        .insert(
+          _makeMessage(
+            'transcript',
+            content: '[]',
+          ).copyWith(category: MessageCategory.plainTranscript),
+        );
+    await mainDb.transcriptMessageDao.insertAll([
+      TranscriptMessage(
+        transcriptId: 'transcript',
+        messageId: 'inner',
+        category: MessageCategory.plainText,
+        content: 'hello transcript',
+        createdAt: DateTime.utc(2026),
+      ),
+    ]);
+
+    await FtsMutationOwner(
+      mixinDatabase: mainDb,
+      ftsDatabase: ftsDb,
+    ).reconcilePendingMutations();
+
+    final page = await ftsDb.fuzzySearchPage(
+      query: 'hello',
+      limit: 10,
+      conversationIds: const [],
+    );
+    expect(page.rows.map((row) => row.messageId).toSet(), {
+      'text',
+      'photo',
+      'transcript',
+    });
+    expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
   });
 
   test('a queued insert of a deleted message leaves the queue', () async {

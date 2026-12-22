@@ -1435,6 +1435,7 @@ class DecryptMessage extends Injector {
           message.status,
           messageId,
         );
+        await database.ftsMutationOwner.insertMessage(message);
       }
     }
     if (await database.messageDao.countMessageByQuoteId(
@@ -1662,7 +1663,7 @@ class DecryptMessage extends Injector {
       }
     });
 
-    final message = Message(
+    return Message(
       messageId: messageId,
       conversationId: data.conversationId,
       userId: data.senderId,
@@ -1673,12 +1674,6 @@ class DecryptMessage extends Injector {
       createdAt: data.createdAt,
       mediaStatus: mediaStatus,
     );
-
-    final content = await database.transcriptMessageDao
-        .generateTranscriptMessageFts5Content(transcripts);
-    await database.ftsMutationOwner.insertMessage(message, content);
-
-    return message;
   }
 }
 

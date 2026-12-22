@@ -102,13 +102,6 @@ class DatabaseSpaceReclaimer {
     void Function(int attempt, int busy)? onCheckpointAttempt,
     void Function()? onVacuum,
   }) => DestructiveOperationLock.runLocked(() async {
-    final activeClears = await mixinDatabase.messageDao
-        .getActiveClearConversationIds();
-    if (activeClears.isNotEmpty) {
-      w('skip space reclamation: active clear operations $activeClears');
-      return (main: const ReclaimBusy(), fts: const ReclaimBusy());
-    }
-
     Future<int> missingBytes(int required, Directory directory) async =>
         max(0, required - await freeBytesProvider(directory));
 

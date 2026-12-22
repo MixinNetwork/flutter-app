@@ -335,14 +335,4 @@ void main() {
     expect((await account.reclaim()).main, isA<Reclaimed>());
     expect(await rowids(), before);
   });
-
-  test('an active clear blocks both files', () async {
-    final account = await _account();
-    await account.main.customStatement(
-      "INSERT INTO clear_chat_operations VALUES ('conv-active', 1, 0)",
-    );
-    final result = await account.reclaim();
-    expect(result.main, isA<ReclaimBusy>());
-    expect(result.fts, isA<ReclaimBusy>());
-  });
 }

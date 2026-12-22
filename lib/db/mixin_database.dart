@@ -296,6 +296,7 @@ class MixinDatabase extends _$MixinDatabase {
           );
           await m.createIndex(indexMessagesConversationIdQuoteMessageId);
           await m.createTrigger(triggerMessagesDeleteClearChatCutoff);
+          await m.createTrigger(triggerMessagesInsertFtsPending);
         }
       }
     },

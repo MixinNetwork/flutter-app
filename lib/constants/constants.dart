@@ -61,7 +61,7 @@ const int hours24 = hour1 * 24;
 const statusOffset = 'messages_status_offset';
 
 const kMarkLimit = 999;
-const kDbDeleteLimit = 2000;
+const kDbDeleteLimit = 1000;
 const kMaxGroupParticipants = 1024;
 
 const kMaxTextLength = 64 * 1024;

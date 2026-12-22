@@ -215,11 +215,6 @@ class _Account {
       'media': mediaIds(),
     };
   }
-
-  Future<void> restart() async {
-    await db.ftsMutationOwner.reconcilePendingMutations();
-    await cleaner.resume();
-  }
 }
 
 Map<String, Set<String>> _everywhere(Set<String> ids) => {
@@ -256,8 +251,8 @@ void _copy(Directory from, Directory to) {
 typedef _Snapshot = ({Directory dir, bool newMessage});
 
 /// Clears `c1`, interrupts it at every statement of both databases, restarts,
-/// and compares all stores with the expected content. The [event] runs at the
-/// pause with index [at]. Returns the number of interruptions, or null when the
+/// and compares all stores. The [event] runs at the pause with index [at], and
+/// then a message arrives. Returns the number of interruptions, or null when the
 /// clear has fewer pauses than that.
 Future<int?> _interruptEverywhere({
   required int at,
@@ -279,7 +274,6 @@ Future<int?> _interruptEverywhere({
 
   late final _Account account;
   var pauses = 0;
-  var closedBefore = false;
   account = _Account(
     live,
     interceptor: _Boundaries(snapshot),
@@ -287,11 +281,6 @@ Future<int?> _interruptEverywhere({
       snapshot();
       if (!recording || pauses++ != at) return;
       recording = false;
-      closedBefore = (await account.column(
-        'clear_chat_operations',
-        column: 'conversation_id',
-      )).isEmpty;
-      await account.addConversation('c1');
       await event(account);
       await account.addMessage('new');
       await account.pin('new');
@@ -310,48 +299,43 @@ Future<int?> _interruptEverywhere({
   await account.pin('old1');
 
   final keep = {for (var i = 1; i <= 3; i++) 'keep$i'};
-  final old = {for (var i = 1; i <= 3; i++) 'old$i'};
 
   recording = true;
   await account.cleaner.run('c1', deleteConversation: deleteConversation);
   snapshot();
   recording = false;
+  final after = await account.content();
+  final conversations = await account.column(
+    'conversations',
+    column: 'conversation_id',
+  );
   await account.db.dispose();
-  if (pauses <= at) return null;
+  if (pauses <= at) {
+    expect(after, _everywhere(keep));
+    expect(conversations, {'c2', if (!deleteConversation) 'c1'});
+    return null;
+  }
+  expect(after, _everywhere({...keep, 'new'}));
+  expect(conversations, {'c1', 'c2'});
 
   for (final (i, snapshot) in snapshots.indexed) {
     final restarted = _Account(snapshot.dir);
-    final started =
-        (await restarted.column(
-          'clear_chat_operations',
-          column: 'conversation_id',
-        )).isNotEmpty ||
-        !(await restarted.column('messages')).contains('old1');
-    await restarted.restart();
-    final survives =
-        snapshot.newMessage && (!deleteConversation || closedBefore);
-    expect(
-      await restarted.content(),
-      _everywhere({...keep, if (!started) ...old, if (survives) 'new'}),
-      reason: 'event at pause $at, interrupted at boundary $i',
-    );
-    expect(await restarted.column('pin_messages'), {
-      'keep1',
-      if (!started) 'old1',
-      if (survives) 'new',
-    });
-    expect(await restarted.column('conversations', column: 'conversation_id'), {
-      'c2',
-      if (!deleteConversation || !started || survives) 'c1',
-    });
-    expect(
-      await restarted.column(
-        'clear_chat_operations',
-        column: 'conversation_id',
-      ),
-      isEmpty,
-    );
+    await restarted.db.ftsMutationOwner.reconcilePendingMutations();
+    final reason = 'event at pause $at, interrupted at boundary $i';
+    final content = await restarted.content();
+    final survivors = {...keep, if (snapshot.newMessage) 'new'};
+    for (final ids in content.values) {
+      expect(ids, containsAll(survivors), reason: reason);
+    }
+    expect(content['index'], content['messages'], reason: reason);
     expect(await restarted.column('fts_pending_mutations'), isEmpty);
+    expect(
+      await restarted.column('pin_messages'),
+      containsAll(['keep1', if (snapshot.newMessage) 'new']),
+    );
+    // What is left of the old messages goes with the next clear.
+    await restarted.cleaner.run('c1');
+    expect(await restarted.content(), _everywhere(keep), reason: reason);
     await restarted.db.dispose();
   }
   // Only files: AttachmentUtilBase creates its folder without waiting.
@@ -404,37 +388,31 @@ void main() {
   for (final order in [
     ['old2', 'other'],
     ['other', 'old2'],
+    ['other', 'old2', 'old1'],
   ]) {
-    test('the cutoff follows the highest row: delete $order', () async {
+    test('the cutoff stays below a new message: delete $order', () async {
       final account = await _account();
       await account.addMessage('old1');
-      await account.addMessage('other', conversationId: 'c2');
       await account.addMessage('old2');
+      await account.addMessage('other', conversationId: 'c2');
       await account.main.customStatement(
-        "INSERT INTO clear_chat_operations VALUES ('c1', 3, 0)",
+        "INSERT INTO clear_chat_operations VALUES ('c1', 3)",
       );
       for (final id in order) {
         await account.main.messageDao.deleteMessage('c1', id);
       }
       await account.addMessage('new');
-      await account.cleaner.resume();
 
-      expect(await account.column('messages'), {'new'});
+      final old = await account.main
+          .customSelect(
+            'SELECT message_id FROM messages WHERE rowid <= '
+            '(SELECT cutoff_rowid FROM clear_chat_operations)',
+          )
+          .map((row) => row.read<String>('message_id'))
+          .get();
+      expect(old, ['old1', 'old2', 'other'].where((id) => !order.contains(id)));
     });
   }
-
-  test('deleting the last row lets a new message reuse rowid 1', () async {
-    final account = await _account();
-    await account.addMessage('old1');
-    await account.main.customStatement(
-      "INSERT INTO clear_chat_operations VALUES ('c1', 1, 0)",
-    );
-    await account.main.messageDao.deleteMessage('c1', 'old1');
-    await account.addMessage('new');
-    await account.cleaner.resume();
-
-    expect(await account.column('messages'), {'new'});
-  });
 
   test(
     'a new request after a failure covers the messages of that moment',
@@ -449,6 +427,13 @@ void main() {
       );
       await expectLater(account.cleaner.run('c1'), throwsA(anything));
       await account.main.customStatement('DROP TRIGGER full');
+      expect(
+        await account.column(
+          'clear_chat_operations',
+          column: 'conversation_id',
+        ),
+        isEmpty,
+      );
       await account.addMessage('after-failure');
 
       await account.cleaner.run('c1');
@@ -456,45 +441,6 @@ void main() {
       expect(await account.content(), _everywhere({}));
     },
   );
-
-  test('checkpoints are rare only while a clear runs', () async {
-    late final _Account account;
-    Future<List<int>> pages() async => [
-      for (final db in <DatabaseConnectionUser>[
-        account.main,
-        account.db.ftsDatabase,
-      ])
-        (await db.customSelect('PRAGMA wal_autocheckpoint').getSingle())
-            .read<int>('wal_autocheckpoint'),
-    ];
-    final during = <List<int>>[];
-    account = await _account(
-      pause: () async {
-        during.add(await pages());
-        if (during.length == 2) throw StateError('index delete failed');
-        if (during.length == 3) throw StateError('media failed');
-      },
-    );
-    final before = await pages();
-    await account.main
-        .into(account.main.messages)
-        .insert(
-          Message(
-            messageId: 'old1',
-            conversationId: 'c1',
-            userId: 'user-1',
-            category: MessageCategory.plainText,
-            status: MessageStatus.read,
-            createdAt: DateTime.utc(2026),
-          ),
-        );
-    await account.cleaner.run('c1');
-    expect(during.first.every((pages) => pages > before.first), isTrue);
-    expect(await pages(), before);
-
-    await expectLater(account.cleaner.run('c1'), throwsStateError);
-    expect(await pages(), before);
-  });
 
   test('an operation closes the pins and mentions it found', () async {
     final account = await _account();
@@ -516,37 +462,6 @@ void main() {
     );
     await account.cleaner.run('c1');
     expect(await account.column('message_mentions'), {'arriving'});
-  });
-
-  test('delete chat removes a mention without a message', () async {
-    final account = await _account();
-    await account.addMessage('old1');
-    await account.main.customStatement(
-      "INSERT INTO message_mentions VALUES ('expired', 'c1', 0)",
-    );
-    await account.cleaner.run('c1', deleteConversation: true);
-    expect(await account.column('message_mentions'), isEmpty);
-  });
-
-  test('resume keeps a pin that was added after the request', () async {
-    final account = await _account();
-    await account.addMessage('old1');
-    await account.main.customStatement(
-      "INSERT INTO clear_chat_operations VALUES ('c1', 1, 0)",
-    );
-    await account.addMessage('new');
-    await account.pin('new');
-    await account.cleaner.resume();
-    expect(await account.column('pin_messages'), {'new'});
-  });
-
-  test('delete chat removes files that no message names', () async {
-    final account = await _account();
-    await account.addMessage('old1');
-    await account.addMessage('old2');
-    account.media('leftover', 'c1').writeAsStringSync('x');
-    await account.cleaner.run('c1', deleteConversation: true);
-    expect(account.mediaIds(), isEmpty);
   });
 
   test('clear removes only files inside the folder of the chat', () async {

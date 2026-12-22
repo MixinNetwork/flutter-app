@@ -88,7 +88,7 @@ void main() {
           .length;
 
   Future<void> startClear() => database.mixinDatabase.customStatement(
-    "INSERT INTO clear_chat_operations VALUES ('chat', 2, 0)",
+    "INSERT INTO clear_chat_operations VALUES ('chat', 2)",
   );
 
   Future<void> migrate() async {

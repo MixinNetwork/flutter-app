@@ -7,8 +7,9 @@ import 'mixin_database.dart';
 /// Owns all FTS projection writes and deletions.
 ///
 /// The main `mixin.db` is authoritative. Callers commit main-database changes
-/// first, then call this owner. If an FTS file write fails, the mutation is
-/// persisted in `mixin.db.fts_pending_mutations` and retried on reconciliation.
+/// first, then call this owner. A mutation stays in
+/// `mixin.db.fts_pending_mutations` until it is in `fts.db`: a trigger queues
+/// each new message, and reconciliation applies what a failure or a quit left.
 class FtsMutationOwner {
   new({
     required this.mixinDatabase,
@@ -30,12 +31,19 @@ class FtsMutationOwner {
     Message message, [
     String? generatedContent,
   ]) async {
+    var content = generatedContent;
     try {
+      if (content == null && message.category.isTranscript) {
+        final dao = mixinDatabase.transcriptMessageDao;
+        content = await dao.generateTranscriptMessageFts5Content(
+          await dao.transcriptMessageByTranscriptId(message.messageId).get(),
+        );
+      }
       final executor = _customInsert;
       if (executor != null) {
-        await executor(message, generatedContent);
+        await executor(message, content);
       } else {
-        await ftsDatabase.insertFts(message, generatedContent);
+        await ftsDatabase.insertFts(message, content);
       }
       await _removePending([message.messageId]);
       // A clear may have deleted the message, and its index row, before the
@@ -48,7 +56,7 @@ class FtsMutationOwner {
       }
     } catch (error, stackTrace) {
       e('FtsMutationOwner.insertMessage failed: $error\n$stackTrace');
-      await _enqueueInsert(message.messageId, generatedContent);
+      await _enqueueInsert(message.messageId, content);
     }
   }
 

@@ -18,7 +18,7 @@ import 'package:path/path.dart' as p;
 void main() {
   setUpAll(EventBus.initialize);
 
-  test('opening the database finishes an interrupted delete chat', () async {
+  test('opening the database drops an interrupted delete chat', () async {
     final documents = Directory.systemTemp.createTempSync('database_opener_');
     mixinDocumentsDirectory = documents;
     final account = Directory(p.join(documents.path, '10000'))..createSync();
@@ -59,7 +59,7 @@ void main() {
       "INSERT INTO fts_pending_mutations VALUES ('deleted', 'delete', NULL)",
     );
     await main.customStatement(
-      "INSERT INTO clear_chat_operations VALUES ('chat', 1, 1)",
+      "INSERT INTO clear_chat_operations VALUES ('chat', 1)",
     );
     await main.close();
     await fts.close();
@@ -70,20 +70,24 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     final db = opener.state.value!;
+    final mixin = db.mixinDatabase;
     for (var i = 0; i < 500; i++) {
       final indexed = await db.ftsDatabase
           .select(db.ftsDatabase.messagesMetas)
           .get();
-      if (indexed.isEmpty) break;
+      final clears = await mixin.select(mixin.clearChatOperations).get();
+      if (indexed.length == 1 && clears.isEmpty) break;
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
 
-    final mixin = db.mixinDatabase;
     expect(await mixin.select(mixin.clearChatOperations).get(), isEmpty);
-    expect(await mixin.select(mixin.messages).get(), isEmpty);
-    expect(await mixin.select(mixin.conversations).get(), isEmpty);
-    expect(media.existsSync(), isFalse);
+    expect(await mixin.select(mixin.messages).get(), hasLength(1));
+    expect(await mixin.select(mixin.conversations).get(), hasLength(1));
+    expect(media.existsSync(), isTrue);
     final index = db.ftsDatabase;
-    expect(await index.select(index.messagesMetas).get(), isEmpty);
+    expect(
+      (await index.select(index.messagesMetas).get()).single.messageId,
+      'old',
+    );
   });
 }

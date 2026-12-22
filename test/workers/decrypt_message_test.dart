@@ -32,7 +32,8 @@ import 'package:flutter_app/workers/job/update_token_job.dart';
 import 'package:flutter_app/workers/sender.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart';
-import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart' hide Conversation;
+import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart'
+    hide Conversation, User;
 
 void main() {
   const accountId = 'self';
@@ -276,6 +277,65 @@ void main() {
       peerUserId,
     );
     expect(failedIds, [liveData.messageId, transcriptData.messageId]);
+  });
+
+  test('a received transcript can be found by its content', () async {
+    await database.mixinDatabase
+        .into(database.mixinDatabase.users)
+        .insert(
+          const User(userId: peerUserId, identityNumber: '1', fullName: 'Peer'),
+        );
+    final now = DateTime.utc(2026);
+    final data = BlazeMessageData(
+      conversationId,
+      peerUserId,
+      'transcript',
+      MessageCategory.plainTranscript,
+      base64Encode(
+        utf8.encode(
+          jsonEncode([
+            {
+              'transcript_id': 'transcript',
+              'message_id': 'inner',
+              'user_id': peerUserId,
+              'category': MessageCategory.plainText,
+              'content': 'needle',
+              'created_at': now.toIso8601String(),
+            },
+          ]),
+        ),
+      ),
+      MessageStatus.delivered,
+      now,
+      now,
+      '',
+      null,
+      null,
+      peerSessionId,
+      0,
+    );
+    await createWorker(
+      signalProtocol: SignalProtocol(accountId),
+      sender: _FakeSender(),
+    ).process(
+      FloodMessage(
+        messageId: data.messageId,
+        data: jsonEncode(data),
+        createdAt: now,
+      ),
+    );
+
+    expect(
+      (await database.messageDao.findMessageByMessageId('transcript'))
+          ?.category,
+      MessageCategory.plainTranscript,
+    );
+    final page = await database.ftsDatabase.fuzzySearchPage(
+      query: 'needle',
+      limit: 1,
+      conversationIds: const [],
+    );
+    expect(page.rows.map((row) => row.messageId), ['transcript']);
   });
 
   group('received data_base64 as unpadded base64url', () {

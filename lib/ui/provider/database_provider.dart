@@ -5,11 +5,9 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mixin_logger/mixin_logger.dart';
 import 'package:path/path.dart' as p;
 
-import '../../db/chat_cleaner.dart';
 import '../../db/database.dart';
 import '../../db/fts_database.dart';
 import '../../db/mixin_database.dart';
-import '../../utils/attachment/attachment_util.dart';
 import '../../utils/file.dart';
 import '../../utils/rivepod.dart';
 import '../../utils/synchronized.dart';
@@ -67,7 +65,7 @@ class DatabaseOpener extends DistinctStateNotifier<AsyncValue<Database>> {
       final dbDir = Directory(
         p.join(mixinDocumentsDirectory.path, identityNumber),
       );
-      unawaited(_resumeClearsAndRebuildFts(db, dbDir));
+      unawaited(_dropClearsAndRebuildFts(db, dbDir));
       state = AsyncValue.data(db);
     } catch (error, stacktrace) {
       e('failed to open database: $error, $stacktrace');
@@ -86,9 +84,10 @@ class DatabaseOpener extends DistinctStateNotifier<AsyncValue<Database>> {
     state = const AsyncValue.loading();
   }
 
-  Future<void> _resumeClearsAndRebuildFts(Database db, Directory dbDir) async {
+  Future<void> _dropClearsAndRebuildFts(Database db, Directory dbDir) async {
     try {
-      await ChatCleaner(db, AttachmentUtilBase.of(identityNumber)).resume();
+      // An interrupted clear does not go on: the user may have used the chat.
+      await db.mixinDatabase.delete(db.mixinDatabase.clearChatOperations).go();
       await db.ftsDatabase.rebuildAll(dbDir: dbDir);
     } catch (error, stacktrace) {
       e('failed to run FTS v2 rebuild: $error, $stacktrace');
