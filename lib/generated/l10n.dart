@@ -370,6 +370,16 @@ class Localization {
     );
   }
 
+  /// `Deposit will arrive after at least {arg0} block confirmations.`
+  String blockConfirmationsContent(Object arg0) {
+    return Intl.message(
+      'Deposit will arrive after at least $arg0 block confirmations.',
+      name: 'blockConfirmationsContent',
+      desc: '',
+      args: [arg0],
+    );
+  }
+
   /// `Bot not found`
   String get botNotFound {
     return Intl.message(
@@ -1421,6 +1431,16 @@ class Localization {
     return Intl.message(
       'Are you sure you want to stop recording and discard your voice message?',
       name: 'discardRecordingWarning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not enough disk space. Free up some space and try again.`
+  String get diskFull {
+    return Intl.message(
+      'Not enough disk space. Free up some space and try again.',
+      name: 'diskFull',
       desc: '',
       args: [],
     );
