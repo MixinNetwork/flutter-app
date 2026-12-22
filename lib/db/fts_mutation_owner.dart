@@ -57,8 +57,9 @@ class FtsMutationOwner {
       final current = await mixinDatabase.messageDao.findMessageByMessageId(
         message.messageId,
       );
-      if (current == null ||
-          current.category == MessageCategory.messageRecall) {
+      if (current == null) {
+        await _deleteIndexOfGone(message.messageId);
+      } else if (current.category == MessageCategory.messageRecall) {
         await deleteMessageId(message.messageId);
       }
     } catch (error, stackTrace) {
@@ -90,6 +91,21 @@ class FtsMutationOwner {
       e('FtsMutationOwner.deleteMessageIds failed: $error\n$stackTrace');
       await _enqueueDeletes(ids);
     }
+  }
+
+  /// Deletes the index of a message that is not in `mixin.db`. If the message
+  /// arrives again meanwhile, its index and its queued insert stay.
+  Future<void> _deleteIndexOfGone(String messageId) async {
+    await ftsDatabase.deleteBatch(
+      [messageId],
+      keepMetas: false,
+      existing: _existing,
+    );
+    await mixinDatabase.customStatement(
+      'DELETE FROM fts_pending_mutations WHERE message_id = ? '
+      'AND message_id NOT IN (SELECT message_id FROM messages)',
+      [messageId],
+    );
   }
 
   /// Queues the index of [messageIds] for [applyQueuedDeletes]. Call it in the
@@ -198,7 +214,12 @@ class FtsMutationOwner {
       );
       if (message == null) {
         // Its index write may have run before the quit.
-        await deleteMessageId(item.messageId);
+        try {
+          await _deleteIndexOfGone(item.messageId);
+        } catch (error, stackTrace) {
+          // The queue keeps it for the next start.
+          e('FtsMutationOwner.reconcile failed: $error\n$stackTrace');
+        }
         continue;
       }
       await insertMessage(message, item.generatedContent);

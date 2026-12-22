@@ -38,10 +38,14 @@ class ChatCleaner {
                   )
                   .getSingle())
               .read<int>('cnt');
-      await _deleteOldMessages(
-        conversationId,
-        onDeleted: (deleted) => onProgress?.call(deleted, total),
-      );
+      try {
+        await _deleteOldMessages(
+          conversationId,
+          onDeleted: (deleted) => onProgress?.call(deleted, total),
+        );
+      } finally {
+        await _database.ftsMutationOwner.applyQueuedDeletes();
+      }
       if (deleteConversation) {
         await db.conversationDao.deleteEmptyConversation(conversationId);
       }
@@ -107,7 +111,6 @@ class ChatCleaner {
       await _database.transaction(() => _deleteBatch(messageIds));
       onDeleted(deleted += messageIds.length);
     }
-    await _database.ftsMutationOwner.applyQueuedDeletes();
   }
 
   Future<void> _deleteBatch(List<String> messageIds) async {

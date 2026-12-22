@@ -495,6 +495,33 @@ void main() {
     },
   );
 
+  test('a failed clear deletes the index of the messages it deleted', () async {
+    var pauses = 0;
+    final account = await _account(
+      // Pause 2 is before the files of the second batch.
+      pause: () async {
+        if (++pauses == 2) throw const FileSystemException('disk full');
+      },
+    );
+    for (var i = 1; i <= 4; i++) {
+      await account.addMessage('old$i');
+    }
+
+    await expectLater(
+      account.cleaner.run('c1', deleteConversation: true),
+      throwsA(isA<FileSystemException>()),
+    );
+
+    final messages = await account.column('messages');
+    expect(messages, hasLength(2));
+    expect((await account.content())['index'], messages);
+    expect(await account.column('fts_pending_mutations'), isEmpty);
+    expect(await account.column('conversations', column: 'conversation_id'), {
+      'c1',
+      'c2',
+    });
+  });
+
   test('an operation closes the pins and mentions it found', () async {
     final account = await _account();
     await account.main.customStatement(
@@ -661,6 +688,29 @@ category TEXT NOT NULL, user_id TEXT NOT NULL, created_at INTEGER NOT NULL)''',
       },
     );
   }
+
+  test('a message that arrives after the check for it is indexed', () async {
+    final account = await _account();
+    await account.addMessage('old1');
+    await account.main.customStatement('DELETE FROM messages');
+    await account.main.customStatement('DELETE FROM message_mentions');
+    // An index write in the transaction of the delete would not wait for it.
+    final outside = Zone.current;
+    late final Future<void> arrival;
+    await account.db.ftsDatabase.deleteBatch(
+      ['old1'],
+      keepMetas: false,
+      existing: (_) async {
+        arrival = outside.run(() => account.addMessage('old1'));
+        // Time for the index write, if no lock holds it back.
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        return {};
+      },
+    );
+    await arrival;
+    expect(await account.content(), _everywhere({'old1'}));
+    expect(await account.search(), {'old1'});
+  });
 
   test('a quit in a large delete does not leave deletemerge off', () async {
     final account = await _account();

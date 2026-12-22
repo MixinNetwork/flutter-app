@@ -3,7 +3,8 @@ library;
 
 import 'dart:io';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_app/db/database.dart';
 import 'package:flutter_app/db/fts_database.dart';
@@ -24,6 +25,29 @@ Message _makeMessage(String id, {String content = 'hello world'}) => Message(
   status: MessageStatus.read,
   createdAt: DateTime.utc(2026),
 );
+
+/// Runs [onGone] once, after a query found no message with the id 'gone'.
+class _WhenGone extends QueryInterceptor {
+  Future<void> Function()? onGone;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor e,
+    String sql,
+    List<Object?> args,
+  ) async {
+    final rows = await super.runSelect(e, sql, args);
+    final event = onGone;
+    if (event != null &&
+        rows.isEmpty &&
+        sql.contains('messages') &&
+        args.contains('gone')) {
+      onGone = null;
+      await event();
+    }
+    return rows;
+  }
+}
 
 void main() {
   test('deletes every FTS row for a batch', () async {
@@ -372,9 +396,52 @@ void main() {
       ).reconcilePendingMutations();
       expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
       expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
-      expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
     },
   );
+
+  for (final path in ['reconcile', 'insertMessage']) {
+    for (final indexed in [true, false]) {
+      test('$path keeps a gone message that arrives again, '
+          '${indexed ? 'indexed' : 'not yet indexed'}', () async {
+        final whenGone = _WhenGone();
+        final mainDb = MixinDatabase(
+          NativeDatabase.memory().interceptWith(whenGone),
+        );
+        final ftsDb = FtsDatabase(NativeDatabase.memory());
+        addTearDown(mainDb.close);
+        addTearDown(ftsDb.close);
+        final owner = FtsMutationOwner(
+          mixinDatabase: mainDb,
+          ftsDatabase: ftsDb,
+        );
+        final message = _makeMessage('gone');
+        await mainDb.customStatement(
+          "INSERT INTO fts_pending_mutations VALUES ('gone', 'insert', NULL)",
+        );
+        whenGone.onGone = () async {
+          await mainDb.into(mainDb.messages).insert(message);
+          if (indexed) await owner.insertMessage(message);
+        };
+
+        if (path == 'reconcile') {
+          await owner.reconcilePendingMutations();
+        } else {
+          await owner.insertMessage(message);
+        }
+        expect(whenGone.onGone, isNull);
+        // The app quits before the index write, and starts again.
+        if (!indexed) await owner.reconcilePendingMutations();
+
+        final page = await ftsDb.fuzzySearchPage(
+          query: 'hello',
+          limit: 10,
+          conversationIds: const [],
+        );
+        expect(page.rows.map((row) => row.messageId), ['gone']);
+        expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
+      });
+    }
+  }
 
   test('recalling a message removes its index row', () async {
     final mainDb = MixinDatabase(NativeDatabase.memory());
