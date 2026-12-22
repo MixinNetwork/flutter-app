@@ -567,9 +567,6 @@ class ChatInfoPage extends HookConsumerWidget {
                             context,
                             conversationId,
                             deleteConversation: true,
-                            onDeleted: () => ref
-                                .read(conversationProvider.notifier)
-                                .unselected(),
                           );
                         },
                       ),

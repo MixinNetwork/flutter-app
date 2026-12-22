@@ -57,14 +57,6 @@ class _ConversationHandle extends ConversationMenuHandle {
       context,
       conversationId,
       deleteConversation: true,
-      onDeleted: () {
-        if (context.providerContainer.read(currentConversationIdProvider) ==
-            conversationId) {
-          context.providerContainer
-              .read(conversationProvider.notifier)
-              .unselected();
-        }
-      },
     );
   }
 

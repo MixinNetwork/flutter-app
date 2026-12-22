@@ -12,7 +12,6 @@ import '../../../widgets/conversation/mute_dialog.dart';
 import '../../../widgets/dialog.dart';
 import '../../../widgets/menu.dart';
 import '../../../widgets/toast.dart';
-import '../../provider/conversation_provider.dart';
 import '../../provider/slide_category_provider.dart';
 
 class ConversationMenuWrapper extends HookConsumerWidget {
@@ -156,12 +155,6 @@ class ConversationMenuWrapper extends HookConsumerWidget {
                     context,
                     conversationId,
                     deleteConversation: true,
-                    onDeleted: () {
-                      if (ref.read(conversationProvider)?.conversationId ==
-                          conversationId) {
-                        ref.read(conversationProvider.notifier).unselected();
-                      }
-                    },
                   );
                 },
               ),
