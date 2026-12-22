@@ -4,16 +4,12 @@ library;
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:drift/native.dart';
-import 'package:flutter_app/db/mixin_database.dart';
-import 'package:flutter_app/enum/message_category.dart';
 import 'package:flutter_app/generated/l10n.dart';
 import 'package:flutter_app/widgets/clear_chat_dialog.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart' show MessageStatus;
 import 'package:overlay_support/overlay_support.dart';
 
 void main() {
@@ -29,39 +25,6 @@ void main() {
       home: Scaffold(body: child),
     ),
   );
-
-  test('clear chat reports committed progress', () async {
-    final db = MixinDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
-
-    const conversationId = 'conv-1';
-    final now = DateTime.utc(2026);
-    await db.batch((batch) {
-      batch.insertAll(db.messages, [
-        for (var i = 1; i <= 3; i++)
-          Message(
-            messageId: 'msg-$i',
-            conversationId: conversationId,
-            userId: 'user-1',
-            category: MessageCategory.plainText,
-            content: 'hello $i',
-            status: MessageStatus.read,
-            createdAt: now.add(Duration(seconds: i)),
-          ),
-      ]);
-    });
-
-    final recorded = <(int, int)>[];
-    await db.messageDao.deleteMessagesByConversationId(
-      conversationId,
-      batchSize: 1,
-      onProgress: (deleted, total) => recorded.add((deleted, total)),
-    );
-
-    expect(recorded, [(1, 3), (2, 3), (3, 3)]);
-    final remaining = await db.select(db.messages).get();
-    expect(remaining, isEmpty);
-  });
 
   testWidgets('clear chat failure shows toast and unlocks conversation', (
     tester,
@@ -86,15 +49,16 @@ void main() {
     final firstOk = await clearChatWithProgress(
       capturedContext,
       'conv-fail',
-      deleteMessages: (conversationId, {onProgress}) async {
-        attempt++;
-        if (attempt == 1) {
-          deletedBatches.add(1);
-          onProgress?.call(1, 2);
-          throw StateError('batch 2 failed');
-        }
-        onProgress?.call(2, 2);
-      },
+      deleteMessages:
+          (conversationId, {deleteConversation = false, onProgress}) async {
+            attempt++;
+            if (attempt == 1) {
+              deletedBatches.add(1);
+              onProgress?.call(1, 2);
+              throw StateError('batch 2 failed');
+            }
+            onProgress?.call(2, 2);
+          },
       onError: (error) => toastedError = error,
     );
     await tester.pump();
@@ -106,10 +70,11 @@ void main() {
     final secondOk = await clearChatWithProgress(
       capturedContext,
       'conv-fail',
-      deleteMessages: (conversationId, {onProgress}) async {
-        attempt++;
-        onProgress?.call(2, 2);
-      },
+      deleteMessages:
+          (conversationId, {deleteConversation = false, onProgress}) async {
+            attempt++;
+            onProgress?.call(2, 2);
+          },
       onError: (error) => toastedError = error,
     );
     await tester.pump();
@@ -141,15 +106,15 @@ void main() {
 
     final completer = Completer<void>();
     var callbackCalled = false;
-    var dbCleanupCalled = false;
 
     final future = clearChatWithProgress(
       capturedContext,
       'conv-unmount',
-      deleteMessages: (conversationId, {onProgress}) => completer.future,
-      onDbDeleted: () async {
-        dbCleanupCalled = true;
-      },
+      deleteMessages: (
+        conversationId, {
+        deleteConversation = false,
+        onProgress,
+      }) => completer.future,
       onDeleted: () async {
         callbackCalled = true;
       },
@@ -164,7 +129,6 @@ void main() {
     await tester.pump();
 
     expect(result, isTrue);
-    expect(dbCleanupCalled, isTrue);
     expect(callbackCalled, isFalse);
   });
 
@@ -188,19 +152,21 @@ void main() {
     final first = clearChatWithProgress(
       capturedContext,
       'conv-reentry',
-      deleteMessages: (conversationId, {onProgress}) {
-        deleteCalls++;
-        return completer.future;
-      },
+      deleteMessages:
+          (conversationId, {deleteConversation = false, onProgress}) {
+            deleteCalls++;
+            return completer.future;
+          },
     );
     await tester.pump();
 
     final second = await clearChatWithProgress(
       capturedContext,
       'conv-reentry',
-      deleteMessages: (conversationId, {onProgress}) async {
-        deleteCalls++;
-      },
+      deleteMessages:
+          (conversationId, {deleteConversation = false, onProgress}) async {
+            deleteCalls++;
+          },
     );
 
     expect(second, isFalse);

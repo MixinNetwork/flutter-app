@@ -19096,25 +19096,13 @@ class ClearChatOperations extends Table
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
-  static const VerificationMeta _totalCountMeta = const VerificationMeta(
-    'totalCount',
-  );
-  late final GeneratedColumn<int> totalCount = GeneratedColumn<int>(
-    'total_count',
+  static const VerificationMeta _deleteConversationMeta =
+      const VerificationMeta('deleteConversation');
+  late final GeneratedColumn<bool> deleteConversation = GeneratedColumn<bool>(
+    'delete_conversation',
     aliasedName,
     false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _nextRowidMeta = const VerificationMeta(
-    'nextRowid',
-  );
-  late final GeneratedColumn<int> nextRowid = GeneratedColumn<int>(
-    'next_rowid',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
+    type: DriftSqlType.bool,
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL',
   );
@@ -19122,8 +19110,7 @@ class ClearChatOperations extends Table
   List<GeneratedColumn> get $columns => [
     conversationId,
     cutoffRowid,
-    totalCount,
-    nextRowid,
+    deleteConversation,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -19159,21 +19146,16 @@ class ClearChatOperations extends Table
     } else if (isInserting) {
       context.missing(_cutoffRowidMeta);
     }
-    if (data.containsKey('total_count')) {
+    if (data.containsKey('delete_conversation')) {
       context.handle(
-        _totalCountMeta,
-        totalCount.isAcceptableOrUnknown(data['total_count']!, _totalCountMeta),
+        _deleteConversationMeta,
+        deleteConversation.isAcceptableOrUnknown(
+          data['delete_conversation']!,
+          _deleteConversationMeta,
+        ),
       );
     } else if (isInserting) {
-      context.missing(_totalCountMeta);
-    }
-    if (data.containsKey('next_rowid')) {
-      context.handle(
-        _nextRowidMeta,
-        nextRowid.isAcceptableOrUnknown(data['next_rowid']!, _nextRowidMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_nextRowidMeta);
+      context.missing(_deleteConversationMeta);
     }
     return context;
   }
@@ -19192,13 +19174,9 @@ class ClearChatOperations extends Table
         DriftSqlType.int,
         data['${effectivePrefix}cutoff_rowid'],
       )!,
-      totalCount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}total_count'],
-      )!,
-      nextRowid: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}next_rowid'],
+      deleteConversation: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}delete_conversation'],
       )!,
     );
   }
@@ -19218,21 +19196,18 @@ class ClearChatOperation extends DataClass
     implements Insertable<ClearChatOperation> {
   final String conversationId;
   final int cutoffRowid;
-  final int totalCount;
-  final int nextRowid;
+  final bool deleteConversation;
   const ClearChatOperation({
     required this.conversationId,
     required this.cutoffRowid,
-    required this.totalCount,
-    required this.nextRowid,
+    required this.deleteConversation,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['conversation_id'] = Variable<String>(conversationId);
     map['cutoff_rowid'] = Variable<int>(cutoffRowid);
-    map['total_count'] = Variable<int>(totalCount);
-    map['next_rowid'] = Variable<int>(nextRowid);
+    map['delete_conversation'] = Variable<bool>(deleteConversation);
     return map;
   }
 
@@ -19240,8 +19215,7 @@ class ClearChatOperation extends DataClass
     return ClearChatOperationsCompanion(
       conversationId: Value(conversationId),
       cutoffRowid: Value(cutoffRowid),
-      totalCount: Value(totalCount),
-      nextRowid: Value(nextRowid),
+      deleteConversation: Value(deleteConversation),
     );
   }
 
@@ -19253,8 +19227,9 @@ class ClearChatOperation extends DataClass
     return ClearChatOperation(
       conversationId: serializer.fromJson<String>(json['conversation_id']),
       cutoffRowid: serializer.fromJson<int>(json['cutoff_rowid']),
-      totalCount: serializer.fromJson<int>(json['total_count']),
-      nextRowid: serializer.fromJson<int>(json['next_rowid']),
+      deleteConversation: serializer.fromJson<bool>(
+        json['delete_conversation'],
+      ),
     );
   }
   @override
@@ -19263,21 +19238,18 @@ class ClearChatOperation extends DataClass
     return <String, dynamic>{
       'conversation_id': serializer.toJson<String>(conversationId),
       'cutoff_rowid': serializer.toJson<int>(cutoffRowid),
-      'total_count': serializer.toJson<int>(totalCount),
-      'next_rowid': serializer.toJson<int>(nextRowid),
+      'delete_conversation': serializer.toJson<bool>(deleteConversation),
     };
   }
 
   ClearChatOperation copyWith({
     String? conversationId,
     int? cutoffRowid,
-    int? totalCount,
-    int? nextRowid,
+    bool? deleteConversation,
   }) => ClearChatOperation(
     conversationId: conversationId ?? this.conversationId,
     cutoffRowid: cutoffRowid ?? this.cutoffRowid,
-    totalCount: totalCount ?? this.totalCount,
-    nextRowid: nextRowid ?? this.nextRowid,
+    deleteConversation: deleteConversation ?? this.deleteConversation,
   );
   ClearChatOperation copyWithCompanion(ClearChatOperationsCompanion data) {
     return ClearChatOperation(
@@ -19287,10 +19259,9 @@ class ClearChatOperation extends DataClass
       cutoffRowid: data.cutoffRowid.present
           ? data.cutoffRowid.value
           : this.cutoffRowid,
-      totalCount: data.totalCount.present
-          ? data.totalCount.value
-          : this.totalCount,
-      nextRowid: data.nextRowid.present ? data.nextRowid.value : this.nextRowid,
+      deleteConversation: data.deleteConversation.present
+          ? data.deleteConversation.value
+          : this.deleteConversation,
     );
   }
 
@@ -19299,60 +19270,52 @@ class ClearChatOperation extends DataClass
     return (StringBuffer('ClearChatOperation(')
           ..write('conversationId: $conversationId, ')
           ..write('cutoffRowid: $cutoffRowid, ')
-          ..write('totalCount: $totalCount, ')
-          ..write('nextRowid: $nextRowid')
+          ..write('deleteConversation: $deleteConversation')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(conversationId, cutoffRowid, totalCount, nextRowid);
+      Object.hash(conversationId, cutoffRowid, deleteConversation);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ClearChatOperation &&
           other.conversationId == this.conversationId &&
           other.cutoffRowid == this.cutoffRowid &&
-          other.totalCount == this.totalCount &&
-          other.nextRowid == this.nextRowid);
+          other.deleteConversation == this.deleteConversation);
 }
 
 class ClearChatOperationsCompanion extends UpdateCompanion<ClearChatOperation> {
   final Value<String> conversationId;
   final Value<int> cutoffRowid;
-  final Value<int> totalCount;
-  final Value<int> nextRowid;
+  final Value<bool> deleteConversation;
   final Value<int> rowid;
   const ClearChatOperationsCompanion({
     this.conversationId = const Value.absent(),
     this.cutoffRowid = const Value.absent(),
-    this.totalCount = const Value.absent(),
-    this.nextRowid = const Value.absent(),
+    this.deleteConversation = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ClearChatOperationsCompanion.insert({
     required String conversationId,
     required int cutoffRowid,
-    required int totalCount,
-    required int nextRowid,
+    required bool deleteConversation,
     this.rowid = const Value.absent(),
   }) : conversationId = Value(conversationId),
        cutoffRowid = Value(cutoffRowid),
-       totalCount = Value(totalCount),
-       nextRowid = Value(nextRowid);
+       deleteConversation = Value(deleteConversation);
   static Insertable<ClearChatOperation> custom({
     Expression<String>? conversationId,
     Expression<int>? cutoffRowid,
-    Expression<int>? totalCount,
-    Expression<int>? nextRowid,
+    Expression<bool>? deleteConversation,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (conversationId != null) 'conversation_id': conversationId,
       if (cutoffRowid != null) 'cutoff_rowid': cutoffRowid,
-      if (totalCount != null) 'total_count': totalCount,
-      if (nextRowid != null) 'next_rowid': nextRowid,
+      if (deleteConversation != null) 'delete_conversation': deleteConversation,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -19360,15 +19323,13 @@ class ClearChatOperationsCompanion extends UpdateCompanion<ClearChatOperation> {
   ClearChatOperationsCompanion copyWith({
     Value<String>? conversationId,
     Value<int>? cutoffRowid,
-    Value<int>? totalCount,
-    Value<int>? nextRowid,
+    Value<bool>? deleteConversation,
     Value<int>? rowid,
   }) {
     return ClearChatOperationsCompanion(
       conversationId: conversationId ?? this.conversationId,
       cutoffRowid: cutoffRowid ?? this.cutoffRowid,
-      totalCount: totalCount ?? this.totalCount,
-      nextRowid: nextRowid ?? this.nextRowid,
+      deleteConversation: deleteConversation ?? this.deleteConversation,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -19382,11 +19343,8 @@ class ClearChatOperationsCompanion extends UpdateCompanion<ClearChatOperation> {
     if (cutoffRowid.present) {
       map['cutoff_rowid'] = Variable<int>(cutoffRowid.value);
     }
-    if (totalCount.present) {
-      map['total_count'] = Variable<int>(totalCount.value);
-    }
-    if (nextRowid.present) {
-      map['next_rowid'] = Variable<int>(nextRowid.value);
+    if (deleteConversation.present) {
+      map['delete_conversation'] = Variable<bool>(deleteConversation.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -19399,8 +19357,7 @@ class ClearChatOperationsCompanion extends UpdateCompanion<ClearChatOperation> {
     return (StringBuffer('ClearChatOperationsCompanion(')
           ..write('conversationId: $conversationId, ')
           ..write('cutoffRowid: $cutoffRowid, ')
-          ..write('totalCount: $totalCount, ')
-          ..write('nextRowid: $nextRowid, ')
+          ..write('deleteConversation: $deleteConversation, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -19455,6 +19412,10 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
   );
   late final ClearChatOperations clearChatOperations = ClearChatOperations(
     this,
+  );
+  late final Trigger triggerMessagesDeleteClearChatCutoff = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS trigger_messages_delete_clear_chat_cutoff AFTER DELETE ON messages BEGIN UPDATE clear_chat_operations SET cutoff_rowid = (SELECT IFNULL(MAX("rowid"), 0) FROM messages WHERE "rowid" < OLD."rowid") WHERE cutoff_rowid = OLD."rowid";END',
+    'trigger_messages_delete_clear_chat_cutoff',
   );
   late final Index indexConversationsCategoryStatus = Index(
     'index_conversations_category_status',
@@ -20055,6 +20016,7 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
     inscriptionItems,
     ftsPendingMutations,
     clearChatOperations,
+    triggerMessagesDeleteClearChatCutoff,
     indexConversationsCategoryStatus,
     indexConversationsMuteUntil,
     indexFloodMessagesCreatedAt,
@@ -20087,6 +20049,13 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('participants', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'messages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('clear_chat_operations', kind: UpdateKind.update)],
     ),
   ]);
 }
@@ -29624,16 +29593,14 @@ typedef $ClearChatOperationsCreateCompanionBuilder =
     ClearChatOperationsCompanion Function({
       required String conversationId,
       required int cutoffRowid,
-      required int totalCount,
-      required int nextRowid,
+      required bool deleteConversation,
       Value<int> rowid,
     });
 typedef $ClearChatOperationsUpdateCompanionBuilder =
     ClearChatOperationsCompanion Function({
       Value<String> conversationId,
       Value<int> cutoffRowid,
-      Value<int> totalCount,
-      Value<int> nextRowid,
+      Value<bool> deleteConversation,
       Value<int> rowid,
     });
 
@@ -29656,13 +29623,8 @@ class $ClearChatOperationsFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get totalCount => $composableBuilder(
-    column: $table.totalCount,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get nextRowid => $composableBuilder(
-    column: $table.nextRowid,
+  ColumnFilters<bool> get deleteConversation => $composableBuilder(
+    column: $table.deleteConversation,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -29686,13 +29648,8 @@ class $ClearChatOperationsOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get totalCount => $composableBuilder(
-    column: $table.totalCount,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get nextRowid => $composableBuilder(
-    column: $table.nextRowid,
+  ColumnOrderings<bool> get deleteConversation => $composableBuilder(
+    column: $table.deleteConversation,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -29716,13 +29673,10 @@ class $ClearChatOperationsAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<int> get totalCount => $composableBuilder(
-    column: $table.totalCount,
+  GeneratedColumn<bool> get deleteConversation => $composableBuilder(
+    column: $table.deleteConversation,
     builder: (column) => column,
   );
-
-  GeneratedColumn<int> get nextRowid =>
-      $composableBuilder(column: $table.nextRowid, builder: (column) => column);
 }
 
 class $ClearChatOperationsTableManager
@@ -29764,28 +29718,24 @@ class $ClearChatOperationsTableManager
               ({
                 Value<String> conversationId = const Value.absent(),
                 Value<int> cutoffRowid = const Value.absent(),
-                Value<int> totalCount = const Value.absent(),
-                Value<int> nextRowid = const Value.absent(),
+                Value<bool> deleteConversation = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ClearChatOperationsCompanion(
                 conversationId: conversationId,
                 cutoffRowid: cutoffRowid,
-                totalCount: totalCount,
-                nextRowid: nextRowid,
+                deleteConversation: deleteConversation,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String conversationId,
                 required int cutoffRowid,
-                required int totalCount,
-                required int nextRowid,
+                required bool deleteConversation,
                 Value<int> rowid = const Value.absent(),
               }) => ClearChatOperationsCompanion.insert(
                 conversationId: conversationId,
                 cutoffRowid: cutoffRowid,
-                totalCount: totalCount,
-                nextRowid: nextRowid,
+                deleteConversation: deleteConversation,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

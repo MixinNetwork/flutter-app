@@ -165,6 +165,46 @@ class AttachmentUtilBase {
     return path;
   }
 
+  Future<void> deleteMediaOfMessages(
+    String conversationId,
+    List<({String messageId, String category, String? mediaUrl})> messages,
+  ) async {
+    for (final message in messages) {
+      final mediaUrl = message.mediaUrl;
+      if (!message.category.isAttachment || (mediaUrl?.isEmpty ?? true)) {
+        continue;
+      }
+      await _tryDelete(
+        File(
+          p.join(
+            getAttachmentDirectoryPath(message.category, conversationId),
+            p.basename(mediaUrl!),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> deleteMediaOfConversation(String conversationId) async {
+    for (final path in [
+      getImagesPath(conversationId),
+      getVideosPath(conversationId),
+      getAudiosPath(conversationId),
+      getFilesPath(conversationId),
+    ]) {
+      await _tryDelete(Directory(path));
+    }
+  }
+
+  // Windows refuses to delete a file that a viewer or player holds open.
+  Future<void> _tryDelete(FileSystemEntity entity) async {
+    try {
+      if (entity.existsSync()) await entity.delete(recursive: true);
+    } on FileSystemException catch (error) {
+      w('failed to delete media: $error');
+    }
+  }
+
   String getImagesPath(String conversationId) =>
       p.join(mediaPath, 'Images', conversationId);
 
@@ -643,6 +683,20 @@ class AttachmentUtil extends AttachmentUtilBase with ChangeNotifier {
     ...DownloadKeyValue.instance.messageIds,
     ..._attachmentDownloadKeys.keys,
   }.map(_parentIdFromAttachmentJobKey).toSet();
+
+  @override
+  Future<void> deleteMediaOfMessages(
+    String conversationId,
+    List<({String messageId, String category, String? mediaUrl})> messages,
+  ) async {
+    final downloading = downloadingParentIds.toSet();
+    for (final message in messages) {
+      if (downloading.contains(message.messageId)) {
+        await removeAttachmentJobsByParentId(message.messageId);
+      }
+    }
+    await super.deleteMediaOfMessages(conversationId, messages);
+  }
 
   Future<void> removeAttachmentJobsByParentId(String parentId) async {
     final keys = {

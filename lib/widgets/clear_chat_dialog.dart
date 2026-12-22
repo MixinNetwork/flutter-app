@@ -10,6 +10,7 @@ final Set<String> _clearingConversationIds = {};
 
 typedef DeleteConversationMessagesFn = Future<void> Function(
   String conversationId, {
+  bool deleteConversation,
   void Function(int deleted, int total)? onProgress,
 });
 
@@ -18,7 +19,7 @@ typedef DeleteConversationMessagesFn = Future<void> Function(
 Future<bool> clearChatWithProgress(
   BuildContext context,
   String conversationId, {
-  FutureOr<void> Function()? onDbDeleted,
+  bool deleteConversation = false,
   FutureOr<void> Function()? onDeleted,
   DeleteConversationMessagesFn? deleteMessages,
   void Function(Object error)? onError,
@@ -84,19 +85,16 @@ Future<bool> clearChatWithProgress(
       );
     }
 
-    final delete =
-        deleteMessages ?? context.accountServer.deleteMessagesByConversationId;
+    final delete = deleteMessages ?? context.accountServer.clearChat;
     await delete(
       conversationId,
+      deleteConversation: deleteConversation,
       onProgress: (deleted, total) {
         progress.value = (deleted: deleted, total: total);
       },
     );
 
     closeDialog();
-    if (onDbDeleted != null) {
-      await onDbDeleted();
-    }
     if (context.mounted && onDeleted != null) {
       await onDeleted();
     }

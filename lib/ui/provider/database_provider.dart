@@ -5,9 +5,11 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mixin_logger/mixin_logger.dart';
 import 'package:path/path.dart' as p;
 
+import '../../db/chat_cleaner.dart';
 import '../../db/database.dart';
 import '../../db/fts_database.dart';
 import '../../db/mixin_database.dart';
+import '../../utils/attachment/attachment_util.dart';
 import '../../utils/file.dart';
 import '../../utils/rivepod.dart';
 import '../../utils/synchronized.dart';
@@ -86,9 +88,7 @@ class DatabaseOpener extends DistinctStateNotifier<AsyncValue<Database>> {
 
   Future<void> _resumeClearsAndRebuildFts(Database db, Directory dbDir) async {
     try {
-      await db.messageDao.resumeActiveClears(
-        onBatchDeleted: db.ftsMutationOwner.deleteMessageIds,
-      );
+      await ChatCleaner(db, AttachmentUtilBase.of(identityNumber)).resume();
       await db.ftsDatabase.rebuildAll(dbDir: dbDir);
     } catch (error, stacktrace) {
       e('failed to run FTS v2 rebuild: $error, $stacktrace');

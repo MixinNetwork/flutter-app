@@ -152,12 +152,10 @@ class ConversationMenuWrapper extends HookConsumerWidget {
                     description: context.l10n.deleteChatDescription,
                   );
                   if (ret == null) return;
-                  final conversationDao = context.database.conversationDao;
                   await clearChatWithProgress(
                     context,
                     conversationId,
-                    onDbDeleted: () =>
-                        conversationDao.deleteConversation(conversationId),
+                    deleteConversation: true,
                     onDeleted: () {
                       if (ref.read(conversationProvider)?.conversationId ==
                           conversationId) {

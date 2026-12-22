@@ -22,6 +22,7 @@ import '../crypto/privacy_key_value.dart';
 import '../crypto/signal/signal_database.dart';
 import '../crypto/signal/signal_key_util.dart';
 import '../crypto/uuid/uuid.dart';
+import '../db/chat_cleaner.dart';
 import '../db/dao/asset_dao.dart';
 import '../db/dao/sticker_album_dao.dart';
 import '../db/dao/sticker_dao.dart';
@@ -1743,25 +1744,6 @@ class AccountServer {
     }
   }
 
-  Future<void> _deleteMessageAttachmentByConversationId(
-    String conversationId,
-  ) async {
-    final directories = [
-      attachmentUtil.getImagesPath(conversationId),
-      attachmentUtil.getVideosPath(conversationId),
-      attachmentUtil.getAudiosPath(conversationId),
-      attachmentUtil.getFilesPath(conversationId),
-    ];
-
-    await Future.wait(
-      directories.map((dir) async {
-        final directory = Directory(dir);
-        if (!directory.existsSync()) return;
-        await directory.delete(recursive: true);
-      }),
-    );
-  }
-
   Future<void> deleteMessage(String messageId) async {
     final message = await database.messageDao.findMessageByMessageId(messageId);
     if (message == null) return;
@@ -1771,31 +1753,15 @@ class AccountServer {
     unawaited(_deleteMessageAttachment(message));
   }
 
-  Future<void> deleteMessagesByConversationId(
+  Future<void> clearChat(
     String conversationId, {
+    bool deleteConversation = false,
     void Function(int deleted, int total)? onProgress,
-  }) async {
-    final miniMessageIds = await database.messageDao
-        .miniMessageByIds(attachmentUtil.downloadingParentIds.toList())
-        .get();
-    await Future.forEach(
-      miniMessageIds.where(
-        (message) => message.conversationId == conversationId,
-      ),
-      (message) =>
-          attachmentUtil.removeAttachmentJobsByParentId(message.messageId),
-    );
-
-    await database.messageDao.deleteMessagesByConversationId(
-      conversationId,
-      onProgress: onProgress,
-      onBatchDeleted: database.ftsMutationOwner.deleteMessageIds,
-    );
-    await database.messageMentionDao.clearMessageMentionByConversationId(
-      conversationId,
-    );
-    unawaited(_deleteMessageAttachmentByConversationId(conversationId));
-  }
+  }) => ChatCleaner(database, attachmentUtil).run(
+    conversationId,
+    deleteConversation: deleteConversation,
+    onProgress: onProgress,
+  );
 
   String convertAbsolutePath(
     String category,

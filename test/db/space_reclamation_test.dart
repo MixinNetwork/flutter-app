@@ -186,8 +186,8 @@ void main() {
 
     await mainDb.customStatement(
       'INSERT INTO clear_chat_operations '
-      '(conversation_id, cutoff_rowid, total_count, next_rowid) '
-      "VALUES ('conv-active', 1, 1, 1)",
+      '(conversation_id, cutoff_rowid, delete_conversation) '
+      "VALUES ('conv-active', 1, 0)",
     );
 
     final db = Database(mainDb, ftsDb);

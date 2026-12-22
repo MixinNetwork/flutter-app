@@ -147,10 +147,18 @@ CREATE TABLE fts_pending_mutations (
 CREATE TABLE clear_chat_operations (
     conversation_id TEXT NOT NULL,
     cutoff_rowid INTEGER NOT NULL,
-    total_count INTEGER NOT NULL,
-    next_rowid INTEGER NOT NULL,
+    delete_conversation BOOLEAN NOT NULL,
     PRIMARY KEY(conversation_id)
 );
+
+-- SQLite gives a new message MAX(rowid) + 1, so a cutoff only separates old from new
+-- messages while the row it names exists.
+CREATE TRIGGER IF NOT EXISTS trigger_messages_delete_clear_chat_cutoff AFTER DELETE ON messages
+BEGIN
+    UPDATE clear_chat_operations
+    SET cutoff_rowid = (SELECT IFNULL(MAX(rowid), 0) FROM messages WHERE rowid < OLD.rowid)
+    WHERE cutoff_rowid = OLD.rowid;
+END;
 
 
 CREATE INDEX IF NOT EXISTS index_conversations_category_status ON conversations(category, status);

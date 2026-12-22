@@ -563,13 +563,10 @@ class ChatInfoPage extends HookConsumerWidget {
                             context.l10n.deleteGroup,
                           );
                           if (result == null) return;
-                          final conversationDao =
-                              context.database.conversationDao;
                           await clearChatWithProgress(
                             context,
                             conversationId,
-                            onDbDeleted: () => conversationDao
-                                .deleteConversation(conversationId),
+                            deleteConversation: true,
                             onDeleted: () => ref
                                 .read(conversationProvider.notifier)
                                 .unselected(),

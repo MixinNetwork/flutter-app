@@ -295,6 +295,7 @@ class MixinDatabase extends _$MixinDatabase {
             'DROP INDEX IF EXISTS index_messages_conversation_id_quote_message_id',
           );
           await m.createIndex(indexMessagesConversationIdQuoteMessageId);
+          await m.createTrigger(triggerMessagesDeleteClearChatCutoff);
         }
       }
     },

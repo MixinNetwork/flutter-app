@@ -36,6 +36,14 @@ class FtsMutationOwner {
         await ftsDatabase.insertFts(message, generatedContent);
       }
       await _removePending([message.messageId]);
+      // A clear may have deleted the message, and its index row, before the
+      // insert above.
+      if (await mixinDatabase.messageDao.findMessageIdByMessageId(
+            message.messageId,
+          ) ==
+          null) {
+        await deleteMessageId(message.messageId);
+      }
     } catch (error, stackTrace) {
       e('FtsMutationOwner.insertMessage failed: $error\n$stackTrace');
       await _enqueueInsert(message.messageId, generatedContent);

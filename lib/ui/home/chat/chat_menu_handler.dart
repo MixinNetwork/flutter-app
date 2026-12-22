@@ -53,11 +53,10 @@ class _ConversationHandle extends ConversationMenuHandle {
       description: context.l10n.deleteChatDescription,
     );
     if (ret == null) return;
-    final conversationDao = context.database.conversationDao;
     await clearChatWithProgress(
       context,
       conversationId,
-      onDbDeleted: () => conversationDao.deleteConversation(conversationId),
+      deleteConversation: true,
       onDeleted: () {
         if (context.providerContainer.read(currentConversationIdProvider) ==
             conversationId) {
