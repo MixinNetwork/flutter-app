@@ -401,7 +401,7 @@ class _MessageProcessRunner {
           message.conversationId,
           em.messageId,
         );
-        await database.ftsMutationOwner.deleteMessageId(em.messageId);
+        await database.ftsMutationOwner.deleteStale([em.messageId]);
         if (message.category.isAttachment || message.category.isTranscript) {
           _sendEventToMainIsolate(
             WorkerIsolateEventType.requestDownloadAttachment,

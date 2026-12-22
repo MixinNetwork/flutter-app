@@ -1,10 +1,13 @@
 @TestOn('linux || mac-os')
 library;
 
+import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show QueryExecutor;
 import 'package:drift/native.dart';
 import 'package:flutter_app/db/database.dart';
 import 'package:flutter_app/db/fts_database.dart';
-import 'package:flutter_app/db/fts_mutation_owner.dart';
 import 'package:flutter_app/db/mixin_database.dart';
 import 'package:flutter_app/db/search_message_page.dart';
 import 'package:flutter_app/enum/message_category.dart';
@@ -14,6 +17,22 @@ import 'package:flutter_app/utils/event_bus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart'
     show ConversationCategory, ConversationStatus, MessageStatus;
+import 'package:path/path.dart' as p;
+
+class _FailingFts extends FtsDatabase {
+  new(super.e);
+
+  bool fail = true;
+
+  @override
+  Future<void> deleteByMessageIds(
+    List<String> messageIds, {
+    Future<Set<String>> Function(List<String> messageIds)? existing,
+  }) async {
+    if (fail) throw StateError('fts down');
+    await super.deleteByMessageIds(messageIds, existing: existing);
+  }
+}
 
 Message _makeMessage(
   String id, {
@@ -282,6 +301,7 @@ void main() {
     ).fuzzySearchMessage(query: 'keyword', limit: 4);
 
     expect(page.items, isEmpty);
+    await pumpEventQueue();
     final indexed = await ftsDb.select(ftsDb.messagesMetas).get();
     expect(
       {for (final meta in indexed) meta.messageId},
@@ -289,32 +309,65 @@ void main() {
     );
   });
 
-  test('stale cleanup is durable', () async {
-    final mainDb = MixinDatabase(NativeDatabase.memory());
-    final ftsDb = FtsDatabase(NativeDatabase.memory());
+  test('a search does not wait for a long write in fts.db', () async {
+    final dir = Directory.systemTemp.createTempSync('search_wait_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    // Like the app: readers do not wait for the writer.
+    QueryExecutor open(String name) => NativeDatabase.createInBackground(
+      File(p.join(dir.path, name)),
+      readPool: 1,
+      setup: (raw) => raw.execute('PRAGMA journal_mode=WAL'),
+    );
+    final mainDb = MixinDatabase(open('mixin.db'));
+    final ftsDb = FtsDatabase(open('fts.db'));
     addTearDown(mainDb.close);
     addTearDown(ftsDb.close);
     await _seedBase(mainDb);
+    await ftsDb.insertFts(_makeMessage('stale'));
 
+    final locked = Completer<void>();
+    final gate = Completer<void>();
+    final write = ftsDb.transaction(() async {
+      locked.complete();
+      await gate.future;
+    });
+    await locked.future;
+    final page = await Database(mainDb, ftsDb)
+        .fuzzySearchMessage(query: 'keyword', limit: 10)
+        .timeout(
+          const Duration(seconds: 5),
+          onTimeout: () => fail('the search waits for the write'),
+        )
+        .whenComplete(gate.complete);
+    expect(page.items, isEmpty);
+    await write;
+
+    await ftsDb
+        .select(ftsDb.messagesMetas)
+        .watch()
+        .firstWhere((rows) => rows.isEmpty)
+        .timeout(const Duration(seconds: 5));
+  });
+
+  test('stale cleanup is durable', () async {
+    final mainDb = MixinDatabase(NativeDatabase.memory());
+    final ftsDb = _FailingFts(NativeDatabase.memory());
+    addTearDown(mainDb.close);
+    addTearDown(ftsDb.close);
+    await _seedBase(mainDb);
     await ftsDb.insertFts(_makeMessage('stale-durable'));
-
-    var failFts = true;
-    final owner = FtsMutationOwner(
-      mixinDatabase: mainDb,
-      ftsDatabase: ftsDb,
-      deleteExecutor: (ids) async {
-        if (failFts) throw StateError('fts down');
-        await ftsDb.deleteByMessageIds(ids);
-      },
-    );
-    final db = Database(mainDb, ftsDb, ftsMutationOwner: owner);
+    final db = Database(mainDb, ftsDb);
 
     final page = await db.fuzzySearchMessage(query: 'keyword', limit: 10);
     expect(page.items, isEmpty);
+    // The search does not wait for the cleanup.
+    await pumpEventQueue();
+    expect(await mainDb.select(mainDb.ftsPendingMutations).get(), hasLength(1));
 
-    failFts = false;
-    await owner.reconcilePendingMutations();
+    ftsDb.fail = false;
+    await db.ftsMutationOwner.reconcilePendingMutations();
     expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
+    expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
   });
 
   test('empty-keyword paging orders by (created_at, message_id) in SQL and uses limit+1 for hasMore', () async {

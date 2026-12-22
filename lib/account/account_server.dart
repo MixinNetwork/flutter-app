@@ -1749,7 +1749,7 @@ class AccountServer {
     if (message == null) return;
     await attachmentUtil.removeAttachmentJobsByParentId(messageId);
     await database.messageDao.deleteMessage(message.conversationId, messageId);
-    await database.ftsMutationOwner.deleteMessageId(messageId);
+    await database.ftsMutationOwner.deleteStale([messageId]);
     unawaited(_deleteMessageAttachment(message));
   }
 

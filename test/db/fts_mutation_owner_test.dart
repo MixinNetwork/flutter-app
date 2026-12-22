@@ -483,6 +483,8 @@ void main() {
 
       await db.fuzzySearchMessage(query: 'hello', limit: 10);
       expect(after.event, isNull);
+      // The search does not wait for the cleanup.
+      await pumpEventQueue();
       // The app quits before the index write, and starts again.
       if (!indexed) await db.ftsMutationOwner.reconcilePendingMutations();
 
@@ -495,6 +497,30 @@ void main() {
       expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
     });
   }
+
+  test(
+    'deleteStale deletes only the index of a message that is gone',
+    () async {
+      final mainDb = MixinDatabase(NativeDatabase.memory());
+      final ftsDb = FtsDatabase(NativeDatabase.memory());
+      addTearDown(mainDb.close);
+      addTearDown(ftsDb.close);
+      final owner = FtsMutationOwner(mixinDatabase: mainDb, ftsDatabase: ftsDb);
+      for (final id in ['back', 'gone']) {
+        await mainDb.into(mainDb.messages).insert(_makeMessage(id));
+        await owner.insertMessage(_makeMessage(id));
+        await mainDb.messageDao.deleteMessage('conv-1', id);
+      }
+      // It arrives again before the delete of its index.
+      await mainDb.into(mainDb.messages).insert(_makeMessage('back'));
+      await owner.insertMessage(_makeMessage('back'));
+
+      await owner.deleteStale(['back', 'gone']);
+
+      final metas = await ftsDb.select(ftsDb.messagesMetas).get();
+      expect(metas.map((meta) => meta.messageId), ['back']);
+    },
+  );
 
   test('a recall whose index delete failed is applied at the start', () async {
     final mainDb = MixinDatabase(NativeDatabase.memory());

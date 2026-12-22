@@ -261,7 +261,9 @@ class Database {
       });
       if (staleIds.isEmpty) continue;
       e('fuzzySearchMessage: ${staleIds.length} messages not found');
-      await ftsMutationOwner.deleteStale(staleIds);
+      // Not awaited: a clear holds the write lock of fts.db for seconds. It can
+      // fail when the database closes, and the next search finds them again.
+      ftsMutationOwner.deleteStale(staleIds).ignore();
     }
 
     final hasMore = !exhausted;

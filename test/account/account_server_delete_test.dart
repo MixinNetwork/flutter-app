@@ -21,6 +21,21 @@ class _Auth extends Fake implements MultiAuthStateNotifier;
 
 class _Settings extends Fake implements SettingChangeNotifier;
 
+class _Fts extends FtsDatabase {
+  new(super.e);
+
+  Future<void> Function()? beforeDelete;
+
+  @override
+  Future<void> deleteByMessageIds(
+    List<String> messageIds, {
+    Future<Set<String>> Function(List<String> messageIds)? existing,
+  }) async {
+    await beforeDelete?.call();
+    await super.deleteByMessageIds(messageIds, existing: existing);
+  }
+}
+
 class _Attachments extends AttachmentUtilBase implements AttachmentUtil {
   new(super.mediaPath);
 
@@ -36,13 +51,14 @@ void main() {
 
   late Database database;
   late AccountServer server;
+  late _Fts fts;
 
   setUp(() async {
     final dir = Directory.systemTemp.createTempSync('account_delete_');
     addTearDown(() => dir.deleteSync(recursive: true));
     database = Database(
       MixinDatabase(NativeDatabase.memory()),
-      FtsDatabase(NativeDatabase.memory()),
+      fts = _Fts(NativeDatabase.memory()),
     );
     addTearDown(database.dispose);
     server = AccountServer(
@@ -95,6 +111,17 @@ void main() {
   test('deleting a message removes its index row', () async {
     await server.deleteMessage('a');
     expect(await indexed(), ['b']);
+  });
+
+  test('a deleted message that arrives again keeps its index row', () async {
+    final db = database.mixinDatabase;
+    final message = await database.messageDao.findMessageByMessageId('a');
+    fts.beforeDelete = () async {
+      await db.into(db.messages).insert(message!);
+      await database.ftsMutationOwner.insertMessage(message);
+    };
+    await server.deleteMessage('a');
+    expect(await indexed(), unorderedEquals(['a', 'b']));
   });
 
   for (final deleteConversation in [false, true]) {

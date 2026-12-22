@@ -91,13 +91,13 @@ class FtsMutationOwner {
   /// Deletes the index of those [messageIds] that `mixin.db` does not have. A
   /// message can arrive again after the caller looked, so this looks again.
   Future<void> deleteStale(Iterable<String> messageIds) async {
-    try {
-      for (final ids in messageIds.slices(kDbDeleteLimit)) {
+    for (final ids in messageIds.slices(kDbDeleteLimit)) {
+      try {
         await _deleteUnlessLive(ids);
+      } catch (error, stackTrace) {
+        e('FtsMutationOwner.deleteStale failed: $error\n$stackTrace');
+        await _enqueueDeletes(ids);
       }
-    } catch (error, stackTrace) {
-      // The next start or the next search finds the rest again.
-      e('FtsMutationOwner.deleteStale failed: $error\n$stackTrace');
     }
   }
 
