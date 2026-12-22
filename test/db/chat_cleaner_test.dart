@@ -8,13 +8,13 @@ import 'package:drift/drift.dart' hide isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_app/db/chat_cleaner.dart';
 import 'package:flutter_app/db/database.dart';
-import 'package:flutter_app/db/destructive_operation_lock.dart';
 import 'package:flutter_app/db/fts_database.dart';
 import 'package:flutter_app/db/fts_mutation_owner.dart';
 import 'package:flutter_app/db/mixin_database.dart';
 import 'package:flutter_app/enum/message_category.dart';
 import 'package:flutter_app/utils/attachment/attachment_util.dart';
 import 'package:flutter_app/utils/event_bus.dart';
+import 'package:flutter_app/widgets/toast.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart'
     show ConversationCategory, ConversationStatus, MessageStatus;
@@ -557,45 +557,94 @@ void main() {
     }
   });
 
-  test('clear waits for DestructiveOperationLock', () async {
-    final account = await _account();
-    await account.addMessage('old1');
-    final gate = Completer<void>();
-    final holder = DestructiveOperationLock.runLocked(() => gate.future);
-    final clear = account.cleaner.run('c1');
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    expect(await account.column('messages'), {'old1'});
-    gate.complete();
-    await Future.wait([holder, clear]);
-    expect(await account.column('messages'), isEmpty);
-  });
+  for (final running in ['a clear of another chat', 'free space']) {
+    for (final deleteConversation in [false, true]) {
+      test('a message that arrives during $running survives a request to '
+          '${deleteConversation ? 'delete' : 'clear'} its chat', () async {
+        final started = Completer<void>();
+        final gate = Completer<void>();
+        Future<void> hold() async {
+          if (!started.isCompleted) started.complete();
+          await gate.future;
+        }
 
-  test('migration from v29 adds the operation table and its trigger', () async {
-    final dir = _temp.createTempSync('v29_');
-    final file = File(p.join(dir.path, 'mixin.db'));
-    final before = MixinDatabase(NativeDatabase(file));
-    for (final sql in [
-      'DROP TRIGGER trigger_messages_delete_clear_chat_cutoff',
-      'DROP TABLE clear_chat_operations',
-      'DROP TABLE fts_pending_mutations',
-      'PRAGMA user_version = 29',
-    ]) {
-      await before.customStatement(sql);
+        var holding = false;
+        final account = await _account(
+          pause: () async {
+            if (holding) await hold();
+          },
+        );
+        await account.addMessage('old1');
+        await account.addMessage('old2', conversationId: 'c2');
+        holding = true;
+        final first = running == 'free space'
+            ? account.db.reclaimSpace(
+                dbFile: File(p.join(account.dir.path, 'mixin.db')),
+                ftsDbFile: File(p.join(account.dir.path, 'fts.db')),
+                freeBytesProvider: (_) async {
+                  await hold();
+                  return 1 << 40;
+                },
+              )
+            : account.cleaner.run('c1');
+        await started.future;
+        holding = false;
+
+        Object? error;
+        final second = account.cleaner
+            .run('c2', deleteConversation: deleteConversation)
+            .catchError((Object e) => error = e);
+        await account.addMessage('new', conversationId: 'c2');
+        gate.complete();
+        await first;
+        await second;
+
+        expect(
+          await account.content(),
+          _everywhere({if (running == 'free space') 'old1', 'old2', 'new'}),
+        );
+        expect(error, isA<ToastError>());
+        // The next request is not refused.
+        await account.cleaner.run('c2');
+        expect(await account.column('messages'), {
+          if (running == 'free space') 'old1',
+        });
+      });
     }
-    await before.close();
+  }
 
-    final after = MixinDatabase(NativeDatabase(file));
-    addTearDown(after.close);
-    final names = await after
-        .customSelect(
-          'SELECT name FROM sqlite_master '
-          "WHERE name LIKE '%clear_chat%' AND name NOT LIKE 'sqlite_%'",
-        )
-        .map((row) => row.read<String>('name'))
-        .get();
-    expect(names.toSet(), {
-      'clear_chat_operations',
-      'trigger_messages_delete_clear_chat_cutoff',
-    });
-  });
+  test(
+    'migration from v29 adds the operation table and the triggers',
+    () async {
+      final dir = _temp.createTempSync('v29_');
+      final file = File(p.join(dir.path, 'mixin.db'));
+      final before = MixinDatabase(NativeDatabase(file));
+      for (final sql in [
+        'DROP TRIGGER trigger_messages_delete_clear_chat_cutoff',
+        'DROP TRIGGER trigger_messages_insert_fts_pending',
+        'DROP TABLE clear_chat_operations',
+        'DROP TABLE fts_pending_mutations',
+        'PRAGMA user_version = 29',
+      ]) {
+        await before.customStatement(sql);
+      }
+      await before.close();
+
+      final after = MixinDatabase(NativeDatabase(file));
+      addTearDown(after.close);
+      final names = await after
+          .customSelect(
+            'SELECT name FROM sqlite_master '
+            "WHERE name LIKE '%clear_chat%' AND name NOT LIKE 'sqlite_%' "
+            "OR name = 'trigger_messages_insert_fts_pending'",
+          )
+          .map((row) => row.read<String>('name'))
+          .get();
+      expect(names.toSet(), {
+        'clear_chat_operations',
+        'trigger_messages_delete_clear_chat_cutoff',
+        'trigger_messages_insert_fts_pending',
+      });
+    },
+  );
 }

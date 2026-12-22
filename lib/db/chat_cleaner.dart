@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:drift/drift.dart';
 
 import '../constants/constants.dart';
@@ -19,26 +17,30 @@ class ChatCleaner {
   final AttachmentUtilBase _media;
   final int _batchSize;
 
+  static const _oldMessages =
+      'FROM clear_chat_operations o CROSS JOIN messages m '
+      'ON m.conversation_id = o.conversation_id '
+      'AND m.rowid <= o.cutoff_rowid WHERE o.conversation_id = ?';
+
   Future<void> run(
     String conversationId, {
     bool deleteConversation = false,
     void Function(int deleted, int total)? onProgress,
   }) => DestructiveOperationLock.runLocked(() async {
     final db = _database.mixinDatabase;
-    final total =
-        (await db
-                .customSelect(
-                  'SELECT COUNT(*) AS cnt FROM messages '
-                  'WHERE conversation_id = ?',
-                  variables: [Variable<String>(conversationId)],
-                )
-                .getSingle())
-            .read<int>('cnt');
     await _begin(conversationId);
     try {
+      final total =
+          (await db
+                  .customSelect(
+                    'SELECT COUNT(*) AS cnt $_oldMessages',
+                    variables: [Variable<String>(conversationId)],
+                  )
+                  .getSingle())
+              .read<int>('cnt');
       await _deleteOldMessages(
         conversationId,
-        onDeleted: (deleted) => onProgress?.call(min(deleted, total), total),
+        onDeleted: (deleted) => onProgress?.call(deleted, total),
       );
       if (deleteConversation) {
         await db.conversationDao.deleteEmptyConversation(conversationId);
@@ -80,10 +82,7 @@ class ChatCleaner {
     while (true) {
       final batch = await _database.mixinDatabase
           .customSelect(
-            'SELECT m.message_id, m.category, m.media_url '
-            'FROM clear_chat_operations o CROSS JOIN messages m '
-            'ON m.conversation_id = o.conversation_id '
-            'AND m.rowid <= o.cutoff_rowid WHERE o.conversation_id = ? '
+            'SELECT m.message_id, m.category, m.media_url $_oldMessages '
             // Neighbours in time are neighbours on disk; the index gives this
             // order without a sort.
             'ORDER BY m.created_at LIMIT ?',

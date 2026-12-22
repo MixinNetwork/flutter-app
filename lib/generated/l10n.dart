@@ -4173,6 +4173,16 @@ class Localization {
     return Intl.message('Zoom', name: 'zoom', desc: '', args: []);
   }
 
+  /// `Another cleanup is running. Try again later`
+  String get cleanupRunning {
+    return Intl.message(
+      'Another cleanup is running. Try again later',
+      name: 'cleanupRunning',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Reclaim Database Space`
   String get reclaimDatabaseSpace {
     return Intl.message(

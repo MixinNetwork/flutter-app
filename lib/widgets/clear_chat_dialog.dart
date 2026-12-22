@@ -35,20 +35,21 @@ Future<bool> clearChatWithProgress(
 }) async {
   try {
     final delete = deleteMessages ?? context.accountServer.clearChat;
-    while (true) {
-      final clear = _runningClears[conversationId] ??= _startClear(
-        delete,
-        conversationId,
-        deleteConversation: deleteConversation,
-      );
-      final closeDialog = _showProgress(context, clear.progress);
-      try {
-        await clear.done;
-      } finally {
-        closeDialog();
-      }
-      // A running "clear chat" does not do what "delete chat" asks for.
-      if (clear.deleteConversation || !deleteConversation) break;
+    final running = _runningClears[conversationId];
+    // A running "clear chat" does not do what "delete chat" asks for.
+    final clear =
+        running != null && (running.deleteConversation || !deleteConversation)
+        ? running
+        : _startClear(
+            delete,
+            conversationId,
+            deleteConversation: deleteConversation,
+          );
+    final closeDialog = _showProgress(context, clear.progress);
+    try {
+      await clear.done;
+    } finally {
+      closeDialog();
     }
     if (context.mounted && onDeleted != null) {
       await onDeleted();
@@ -73,7 +74,7 @@ _RunningClear _startClear(
   required bool deleteConversation,
 }) {
   final progress = _Progress(null);
-  return (
+  final clear = (
     deleteConversation: deleteConversation,
     progress: progress,
     done:
@@ -85,9 +86,13 @@ _RunningClear _startClear(
                 progress.value = (deleted: deleted, total: total),
           ),
         ).whenComplete(() {
-          _runningClears.remove(conversationId);
+          if (_runningClears[conversationId]?.progress == progress) {
+            _runningClears.remove(conversationId);
+          }
         }),
   );
+  _runningClears.putIfAbsent(conversationId, () => clear);
+  return clear;
 }
 
 /// Returns a callback that closes the dialog if it is still open.

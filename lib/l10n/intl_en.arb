@@ -500,6 +500,7 @@
 "you" : "You",
 "youDeletedThisMessage" : "You deleted this message",
 "zoom" : "Zoom",
+"cleanupRunning" : "Another cleanup is running. Try again later",
 "reclaimDatabaseSpace" : "Reclaim Database Space",
 "reclaimDatabaseSpaceInsufficient" : "Not enough disk space. Free up {size} more and try again",
 "reclaimDatabaseSpaceIndexRebuilding" : "The search index is still being rebuilt, please try again later",

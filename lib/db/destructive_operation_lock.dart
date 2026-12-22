@@ -1,14 +1,23 @@
-import 'package:synchronized/synchronized.dart';
+import '../utils/extension/extension.dart';
+import '../widgets/toast.dart';
 
-/// Shared exclusion seam for destructive database operations (clear-chat,
-/// space reclamation, and FTS rebuild batches) within an isolate.
-/// Cross-isolate coordination additionally checks `clear_chat_operations`
-/// inside main-database write transactions.
+/// Lets one cleanup run at a time: clear chat, delete chat or space
+/// reclamation. A second one fails at once instead of waiting, because messages
+/// that arrive while it waits would count as old.
 class DestructiveOperationLock {
   const new _();
 
-  static final Lock _lock = Lock();
+  static bool _held = false;
 
-  static Future<T> runLocked<T>(Future<T> Function() action) =>
-      _lock.synchronized(action);
+  static Future<T> runLocked<T>(Future<T> Function() action) async {
+    if (_held) {
+      throw ToastError.builder((context) => context.l10n.cleanupRunning);
+    }
+    _held = true;
+    try {
+      return await action();
+    } finally {
+      _held = false;
+    }
+  }
 }

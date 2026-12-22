@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_app/constants/brightness_theme_data.dart';
+import 'package:flutter_app/db/destructive_operation_lock.dart';
 import 'package:flutter_app/generated/l10n.dart';
 import 'package:flutter_app/widgets/brightness_observer.dart';
 import 'package:flutter_app/widgets/clear_chat_dialog.dart';
@@ -197,7 +198,7 @@ void main() {
     });
   }
 
-  testWidgets('delete chat runs after a clear of the same chat', (
+  testWidgets('delete chat is refused while the same chat is cleared', (
     tester,
   ) async {
     final context = await pumpContext(tester);
@@ -208,23 +209,40 @@ void main() {
           context,
           'conv-both',
           deleteConversation: deleteConversation,
-          deleteMessages: (_, {deleteConversation = false, onProgress}) {
-            runs.add(deleteConversation);
-            return gate.future;
-          },
+          deleteMessages: (_, {deleteConversation = false, onProgress}) =>
+              DestructiveOperationLock.runLocked(() {
+                runs.add(deleteConversation);
+                onProgress?.call(3, 9);
+                return gate.future;
+              }),
         );
     final first = clear(deleteConversation: false);
-    final second = clear(deleteConversation: true);
     await tester.pump();
-    expect(runs, [false]);
-    gate.complete();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Minimize'));
+    await tester.pump(const Duration(seconds: 1));
+
+    final delete = clear(deleteConversation: true);
     await tester.pump();
-    await tester.pump();
-    expect(await first, isTrue);
-    expect(await second, isTrue);
-    expect(runs, [false, true]);
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      find.text('Another cleanup is running. Try again later'),
+      findsOneWidget,
+    );
+    expect(await delete, isFalse);
     expect(Navigator.of(context).canPop(), isFalse);
+
+    // The clear still shows its progress.
+    final again = clear(deleteConversation: false);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('3 / 9'), findsOneWidget);
+    gate.complete();
+    expect(await first, isTrue);
+    expect(await again, isTrue);
+    expect(runs, [false]);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('a failure after the dialog is hidden shows a toast', (

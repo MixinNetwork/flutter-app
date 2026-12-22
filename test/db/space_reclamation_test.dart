@@ -12,6 +12,7 @@ import 'package:flutter_app/db/destructive_operation_lock.dart';
 import 'package:flutter_app/db/fts_database.dart';
 import 'package:flutter_app/db/mixin_database.dart';
 import 'package:flutter_app/enum/message_category.dart';
+import 'package:flutter_app/widgets/toast.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart' show MessageStatus;
 import 'package:path/path.dart' as p;
@@ -260,18 +261,19 @@ void main() {
     }
   });
 
-  test('reclamation waits for the destructive operation lock', () async {
+  test('reclamation does not start while a clear runs', () async {
     final account = await _account();
     final gate = Completer<void>();
-    final holder = DestructiveOperationLock.runLocked(() => gate.future);
+    final clear = DestructiveOperationLock.runLocked(() => gate.future);
     var vacuums = 0;
-    final reclaim = account.reclaim(onVacuum: () => vacuums++);
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    expect(vacuums, 0);
+    final refused = expectLater(
+      account.reclaim(onVacuum: () => vacuums++),
+      throwsA(isA<ToastError>()),
+    );
     gate.complete();
-    await holder;
-    await reclaim;
-    expect(vacuums, 2);
+    await clear;
+    await refused;
+    expect(vacuums, 0);
   });
 
   test('a busy checkpoint is retried without another VACUUM', () async {
