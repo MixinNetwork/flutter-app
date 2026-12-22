@@ -4,7 +4,10 @@ library;
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_app/constants/brightness_theme_data.dart';
 import 'package:flutter_app/generated/l10n.dart';
+import 'package:flutter_app/widgets/brightness_observer.dart';
 import 'package:flutter_app/widgets/clear_chat_dialog.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     hide GlobalCupertinoLocalizations, GlobalMaterialLocalizations;
@@ -14,15 +17,19 @@ import 'package:overlay_support/overlay_support.dart';
 
 void main() {
   Widget wrapApp(Widget child) => OverlaySupport.global(
-    child: MaterialApp(
-      localizationsDelegates: const [
-        Localization.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: Localization.delegate.supportedLocales,
-      home: Scaffold(body: child),
+    child: BrightnessData(
+      value: 0,
+      brightnessThemeData: lightBrightnessThemeData,
+      child: MaterialApp(
+        localizationsDelegates: const [
+          Localization.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: Localization.delegate.supportedLocales,
+        home: Scaffold(body: child),
+      ),
     ),
   );
 
@@ -132,48 +139,115 @@ void main() {
     expect(callbackCalled, isFalse);
   });
 
-  testWidgets('clear chat rejects same-conversation reentry', (tester) async {
-    late BuildContext capturedContext;
-    await tester.pumpWidget(
-      wrapApp(
-        Builder(
-          builder: (context) {
-            capturedContext = context;
-            return const SizedBox.shrink();
-          },
-        ),
-      ),
-    );
+  Future<BuildContext> pumpContext(WidgetTester tester) async {
+    await tester.pumpWidget(wrapApp(const SizedBox.shrink()));
     await tester.pump();
+    return tester.element(find.byType(SizedBox).first);
+  }
 
-    final completer = Completer<void>();
-    var deleteCalls = 0;
+  for (final (name, dismiss) in <(String, Future<void> Function(WidgetTester))>[
+    ('Esc', (tester) => tester.sendKeyEvent(LogicalKeyboardKey.escape)),
+    ('a click outside', (tester) => tester.tapAt(const Offset(5, 5))),
+    ('the button', (tester) => tester.tap(find.text('Minimize'))),
+  ]) {
+    testWidgets('$name hides the progress and the clear goes on', (
+      tester,
+    ) async {
+      final context = await pumpContext(tester);
+      final gate = Completer<void>();
+      var starts = 0;
+      var deleted = 0;
+      late void Function(int deleted, int total) report;
+      Future<bool> clear() => clearChatWithProgress(
+        context,
+        'conv-dismiss',
+        deleteMessages: (_, {deleteConversation = false, onProgress}) {
+          starts++;
+          report = onProgress!;
+          return gate.future;
+        },
+        onDeleted: () => deleted++,
+      );
 
-    final first = clearChatWithProgress(
-      capturedContext,
-      'conv-reentry',
-      deleteMessages:
-          (conversationId, {deleteConversation = false, onProgress}) {
-            deleteCalls++;
-            return completer.future;
+      final first = clear();
+      await tester.pump();
+      report(3, 9);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('3 / 9'), findsOneWidget);
+
+      await dismiss(tester);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('3 / 9'), findsNothing);
+      expect(Navigator.of(context).canPop(), isFalse);
+
+      report(6, 9);
+      final second = clear();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('6 / 9'), findsOneWidget);
+      expect(starts, 1);
+
+      gate.complete();
+      expect(await first, isTrue);
+      expect(await second, isTrue);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('6 / 9'), findsNothing);
+      expect(deleted, 2);
+    });
+  }
+
+  testWidgets('delete chat runs after a clear of the same chat', (
+    tester,
+  ) async {
+    final context = await pumpContext(tester);
+    final gate = Completer<void>();
+    final runs = <bool>[];
+    Future<bool> clear({required bool deleteConversation}) =>
+        clearChatWithProgress(
+          context,
+          'conv-both',
+          deleteConversation: deleteConversation,
+          deleteMessages: (_, {deleteConversation = false, onProgress}) {
+            runs.add(deleteConversation);
+            return gate.future;
           },
-    );
+        );
+    final first = clear(deleteConversation: false);
+    final second = clear(deleteConversation: true);
     await tester.pump();
-
-    final second = await clearChatWithProgress(
-      capturedContext,
-      'conv-reentry',
-      deleteMessages:
-          (conversationId, {deleteConversation = false, onProgress}) async {
-            deleteCalls++;
-          },
-    );
-
-    expect(second, isFalse);
-    expect(deleteCalls, 1);
-
-    completer.complete();
+    expect(runs, [false]);
+    gate.complete();
+    await tester.pump();
+    await tester.pump();
     expect(await first, isTrue);
+    expect(await second, isTrue);
+    expect(runs, [false, true]);
     await tester.pump();
+    expect(Navigator.of(context).canPop(), isFalse);
+  });
+
+  testWidgets('a failure after the dialog is hidden shows a toast', (
+    tester,
+  ) async {
+    final context = await pumpContext(tester);
+    final gate = Completer<void>();
+    final clear = clearChatWithProgress(
+      context,
+      'conv-hidden-failure',
+      deleteMessages: (_, {deleteConversation = false, onProgress}) =>
+          gate.future,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Minimize'));
+    await tester.pump(const Duration(seconds: 1));
+
+    gate.completeError('disk full');
+    expect(await clear, isFalse);
+    await tester.pump();
+    expect(find.text('disk full'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 1));
   });
 }

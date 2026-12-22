@@ -4,9 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../utils/extension/extension.dart';
 import '../utils/logger.dart';
+import 'dialog.dart';
 import 'toast.dart';
-
-final Set<String> _clearingConversationIds = {};
 
 typedef DeleteConversationMessagesFn = Future<void> Function(
   String conversationId, {
@@ -14,8 +13,18 @@ typedef DeleteConversationMessagesFn = Future<void> Function(
   void Function(int deleted, int total)? onProgress,
 });
 
-/// Runs conversation message deletion with a progress dialog, error toast,
-/// mounted checks, and a per-conversation re-entry lock.
+typedef _Progress = ValueNotifier<({int deleted, int total})?>;
+
+typedef _RunningClear = ({
+  bool deleteConversation,
+  _Progress progress,
+  Future<void> done,
+});
+
+final Map<String, _RunningClear> _runningClears = {};
+
+/// Clears a chat and shows its progress. The user can dismiss the dialog; the
+/// clear goes on, and another call for the same chat shows it again.
 Future<bool> clearChatWithProgress(
   BuildContext context,
   String conversationId, {
@@ -24,83 +33,28 @@ Future<bool> clearChatWithProgress(
   DeleteConversationMessagesFn? deleteMessages,
   void Function(Object error)? onError,
 }) async {
-  if (!_clearingConversationIds.add(conversationId)) {
-    return false;
-  }
-
-  final progress = ValueNotifier<({int deleted, int total})?>(null);
-  NavigatorState? navigator;
-  Route<void>? dialogRoute;
-  var dialogOpen = false;
-
-  void closeDialog() {
-    if (!dialogOpen) return;
-    dialogOpen = false;
-    final route = dialogRoute;
-    dialogRoute = null;
-    final currentNavigator = navigator;
-    if (route != null &&
-        currentNavigator != null &&
-        currentNavigator.mounted &&
-        route.isActive) {
-      currentNavigator.removeRoute(route);
-    }
-  }
-
   try {
-    if (context.mounted) {
-      navigator = Navigator.of(context, rootNavigator: true);
-      dialogOpen = true;
-      final route = DialogRoute<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => PopScope(
-          canPop: false,
-          child: ValueListenableBuilder<({int deleted, int total})?>(
-            valueListenable: progress,
-            builder: (context, value, _) {
-              final text = value == null
-                  ? context.l10n.loading
-                  : '${value.deleted} / ${value.total}';
-              return ToastWidget(
-                icon: const CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation(Colors.white),
-                  strokeWidth: 3,
-                ),
-                text: text,
-                ignoring: false,
-              );
-            },
-          ),
-        ),
-      );
-      dialogRoute = route;
-      unawaited(
-        navigator.push(route).whenComplete(() {
-          if (identical(dialogRoute, route)) {
-            dialogOpen = false;
-            dialogRoute = null;
-          }
-        }),
-      );
-    }
-
     final delete = deleteMessages ?? context.accountServer.clearChat;
-    await delete(
-      conversationId,
-      deleteConversation: deleteConversation,
-      onProgress: (deleted, total) {
-        progress.value = (deleted: deleted, total: total);
-      },
-    );
-
-    closeDialog();
+    while (true) {
+      final clear = _runningClears[conversationId] ??= _startClear(
+        delete,
+        conversationId,
+        deleteConversation: deleteConversation,
+      );
+      final closeDialog = _showProgress(context, clear.progress);
+      try {
+        await clear.done;
+      } finally {
+        closeDialog();
+      }
+      // A running "clear chat" does not do what "delete chat" asks for.
+      if (clear.deleteConversation || !deleteConversation) break;
+    }
     if (context.mounted && onDeleted != null) {
       await onDeleted();
     }
     return true;
   } catch (error, stackTrace) {
-    closeDialog();
     e('clearChatWithProgress error: $error, $stackTrace');
     if (onError != null) {
       onError(error);
@@ -110,8 +64,65 @@ Future<bool> clearChatWithProgress(
       showToastFailed(error);
     }
     return false;
-  } finally {
-    progress.dispose();
-    _clearingConversationIds.remove(conversationId);
   }
+}
+
+_RunningClear _startClear(
+  DeleteConversationMessagesFn delete,
+  String conversationId, {
+  required bool deleteConversation,
+}) {
+  final progress = _Progress(null);
+  return (
+    deleteConversation: deleteConversation,
+    progress: progress,
+    done:
+        Future.sync(
+          () => delete(
+            conversationId,
+            deleteConversation: deleteConversation,
+            onProgress: (deleted, total) =>
+                progress.value = (deleted: deleted, total: total),
+          ),
+        ).whenComplete(() {
+          _runningClears.remove(conversationId);
+        }),
+  );
+}
+
+/// Returns a callback that closes the dialog if it is still open.
+VoidCallback _showProgress(BuildContext context, _Progress progress) {
+  if (!context.mounted) return () {};
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final route = DialogRoute<void>(
+    context: context,
+    themes: InheritedTheme.capture(from: context, to: navigator.context),
+    barrierColor: const Color(0x80000000),
+    // Without tight constraints the toast is as small as its content, so a
+    // click outside reaches the barrier.
+    builder: (_) => UnconstrainedBox(
+      child: ValueListenableBuilder(
+        valueListenable: progress,
+        builder: (context, value, _) => ToastWidget(
+          barrierColor: Colors.transparent,
+          icon: const CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation(Colors.white),
+            strokeWidth: 3,
+          ),
+          text: value == null
+              ? context.l10n.loading
+              : '${value.deleted} / ${value.total}',
+          ignoring: false,
+          action: MixinButton<void>(
+            backgroundTransparent: true,
+            child: Text(context.l10n.minimize),
+          ),
+        ),
+      ),
+    ),
+  );
+  navigator.push(route);
+  return () {
+    if (navigator.mounted && route.isActive) navigator.removeRoute(route);
+  };
 }

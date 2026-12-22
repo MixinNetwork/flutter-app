@@ -50,12 +50,14 @@ class ToastWidget extends StatelessWidget {
     this.barrierColor = const Color(0x80000000),
     this.icon,
     this.ignoring = true,
+    this.action,
   });
 
   final Color barrierColor;
   final Widget? icon;
   final String text;
   final bool ignoring;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
@@ -82,7 +84,8 @@ class ToastWidget extends StatelessWidget {
                 text,
                 style: const TextStyle(color: Colors.white, fontSize: 14),
               ),
-              const SizedBox(height: 20),
+              if (action != null) ...[const SizedBox(height: 8), action!],
+              SizedBox(height: action == null ? 20 : 8),
             ],
           ),
         ),
