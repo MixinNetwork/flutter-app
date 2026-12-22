@@ -447,11 +447,7 @@ LIMIT ?
           ),
         )
         .toList();
-    return FtsSearchPage(
-      rows: candidates,
-      exhausted: !hasMoreRaw,
-      lastKey: candidates.isEmpty ? cursor : candidates.last.key,
-    );
+    return FtsSearchPage(rows: candidates, exhausted: !hasMoreRaw);
   }
 
   /// Returns a raw candidate page ordered by `(created_at DESC, message_id DESC)`.

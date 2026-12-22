@@ -348,4 +348,61 @@ void main() {
     expect(collected, ['m_d', 'm_c', 'm_b', 'm_a']);
     expect(hasMoreFlags, [true, false]);
   });
+
+  test('paging returns every live message once between stale ones', () async {
+    // The stale row makes the first call stop inside its second index page.
+    for (final count in [5, 8]) {
+      final mainDb = MixinDatabase(NativeDatabase.memory());
+      final ftsDb = FtsDatabase(NativeDatabase.memory());
+      addTearDown(mainDb.close);
+      addTearDown(ftsDb.close);
+      await _seedBase(mainDb);
+      final db = Database(mainDb, ftsDb);
+      final start = DateTime.utc(2026);
+      for (var i = 1; i <= count; i++) {
+        final message = _makeMessage(
+          'live-$i',
+          createdAt: start.add(Duration(seconds: i)),
+        );
+        await mainDb.into(mainDb.messages).insert(message);
+        await ftsDb.insertFts(message);
+      }
+      await ftsDb.insertFts(
+        _makeMessage('stale', createdAt: start.add(const Duration(days: 1))),
+      );
+
+      final found = <String>[];
+      SearchCursor? cursor;
+      do {
+        final page = await db.fuzzySearchMessage(
+          query: 'keyword',
+          limit: 4,
+          cursor: cursor,
+        );
+        found.addAll(page.items.map((item) => item.messageId));
+        cursor = page.nextCursor;
+      } while (cursor != null);
+
+      expect(found, [for (var i = count; i > 0; i--) 'live-$i']);
+    }
+  });
+
+  test('a page that ends with the last match has no more', () async {
+    final mainDb = MixinDatabase(NativeDatabase.memory());
+    final ftsDb = FtsDatabase(NativeDatabase.memory());
+    addTearDown(mainDb.close);
+    addTearDown(ftsDb.close);
+    await _seedBase(mainDb);
+    for (var i = 1; i <= 4; i++) {
+      final message = _makeMessage('live-$i');
+      await mainDb.into(mainDb.messages).insert(message);
+      await ftsDb.insertFts(message);
+    }
+    final page = await Database(
+      mainDb,
+      ftsDb,
+    ).fuzzySearchMessage(query: 'keyword', limit: 4);
+    expect(page.items, hasLength(4));
+    expect(page.hasMore, isFalse);
+  });
 }

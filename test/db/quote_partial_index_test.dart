@@ -1,12 +1,15 @@
 @TestOn('linux || mac-os')
 library;
 
+import 'dart:io';
+
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_app/db/mixin_database.dart';
 import 'package:flutter_app/enum/message_category.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart' show MessageStatus;
+import 'package:path/path.dart' as p;
 
 Message _makeMessage(
   String id, {
@@ -117,7 +120,26 @@ void main() {
   });
 
   test('migration replaces full index', () async {
-    final db = MixinDatabase(NativeDatabase.memory());
+    final dir = Directory.systemTemp.createTempSync('quote_index_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File(p.join(dir.path, 'mixin.db'));
+    final before = MixinDatabase(NativeDatabase(file));
+    for (final sql in [
+      'DROP INDEX index_messages_conversation_id_quote_message_id',
+      'DROP TRIGGER trigger_messages_delete_clear_chat_cutoff',
+      'DROP TABLE clear_chat_operations',
+      'DROP TABLE fts_pending_mutations',
+      'PRAGMA user_version = 29',
+    ]) {
+      await before.customStatement(sql);
+    }
+    await before.customStatement(
+      'CREATE INDEX index_messages_conversation_id_quote_message_id '
+      'ON messages (conversation_id, quote_message_id)',
+    );
+    await before.close();
+
+    final db = MixinDatabase(NativeDatabase(file));
     addTearDown(db.close);
 
     final row = await db

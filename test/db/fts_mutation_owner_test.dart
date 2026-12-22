@@ -270,4 +270,23 @@ void main() {
     expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
     expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
   });
+
+  test('recalling a message removes its index row', () async {
+    final mainDb = MixinDatabase(NativeDatabase.memory());
+    final ftsDb = FtsDatabase(NativeDatabase.memory());
+    addTearDown(mainDb.close);
+    addTearDown(ftsDb.close);
+    final message = _makeMessage('recalled');
+    await mainDb.into(mainDb.messages).insert(message);
+    await ftsDb.insertFts(message);
+
+    await Database(mainDb, ftsDb).recallMessage(
+      'conv-1',
+      'recalled',
+      actorUserId: 'user-1',
+      currentUserId: 'user-1',
+    );
+
+    expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
+  });
 }

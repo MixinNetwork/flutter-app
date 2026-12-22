@@ -1614,47 +1614,6 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
           : null,
     );
   }
-
-  Future<List<SearchMessageDetailItem>> messageByConversationAndUser({
-    required String conversationId,
-    required String userId,
-    required int limit,
-    String? anchorMessageId,
-    List<String>? categories,
-  }) async {
-    // item1: created_at, item2: row_id
-    (int, int)? anchor;
-    if (anchorMessageId != null) {
-      anchor =
-          await (selectOnly(db.messages)
-                ..addColumns([db.messages.createdAt, db.messages.rowId])
-                ..where(db.messages.messageId.equals(anchorMessageId))
-                ..limit(1))
-              .map(
-                (row) => (
-                  row.read(db.messages.createdAt)!,
-                  row.read(db.messages.rowId)!,
-                ),
-              )
-              .getSingleOrNull();
-    }
-    return await _searchMessage((m, c, u, o) {
-      var predicate =
-          m.conversationId.equals(conversationId) & m.userId.equals(userId);
-      if (categories?.isNotEmpty ?? false) {
-        predicate = predicate & m.category.isIn(categories!);
-      }
-      if (anchor != null) {
-        final (createdAt, rowId) = anchor;
-        predicate =
-            predicate &
-            (m.createdAt.isSmallerThanValue(createdAt) |
-                (m.createdAt.equals(createdAt) &
-                    m.rowId.isSmallerThanValue(rowId)));
-      }
-      return predicate;
-    }, (m, c, u, o) => Limit(limit, null)).get();
-  }
 }
 
 class _PendingConversationProjection {

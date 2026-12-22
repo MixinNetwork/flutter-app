@@ -9,8 +9,6 @@ class DestructiveOperationLock {
 
   static final Lock _lock = Lock();
 
-  static bool get isLocked => _lock.locked;
-
   static Future<T> runLocked<T>(Future<T> Function() action) =>
       _lock.synchronized(action);
 }

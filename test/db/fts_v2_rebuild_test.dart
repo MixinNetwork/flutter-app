@@ -106,6 +106,17 @@ Future<bool> _hasTable(FtsDatabase fts, String name) async {
   return row.read<bool>('ok');
 }
 
+/// Reports the legacy tables that another connection has just dropped.
+class _LateLegacyCheck extends FtsDatabase {
+  new(super.e);
+
+  bool sawLegacyTables = false;
+
+  @override
+  Future<bool> hasLegacyTables() async =>
+      sawLegacyTables || await super.hasLegacyTables();
+}
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -598,5 +609,96 @@ void main() {
         .get();
     expect(legacyRows, isEmpty);
     expect(await _allMetaIds(fts), ['live-1']);
+  });
+
+  Future<FtsDatabase> openLegacy({int liveCount = 4}) async {
+    final dir = Directory.systemTemp.createTempSync('fts_legacy_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File(p.join(dir.path, 'fts.db'));
+    _createV1FtsWithOrphans(file, liveCount: liveCount, orphanCount: 0);
+    final fts = FtsDatabase(NativeDatabase(file));
+    addTearDown(fts.close);
+    expect(await fts.hasLegacyTables(), isTrue);
+    return fts;
+  }
+
+  Future<List<String>> search(FtsDatabase fts, String query) async =>
+      (await fts.fuzzySearchPage(
+        query: query,
+        limit: 100,
+        conversationIds: const [],
+      )).rows.map((row) => row.messageId).toList();
+
+  Future<void> failWrite(FtsDatabase fts, String event) => fts.customStatement(
+    'CREATE TRIGGER fail BEFORE $event '
+    "BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+  );
+
+  test('a failed delete leaves the index row and its meta', () async {
+    final fts = FtsDatabase(NativeDatabase.memory());
+    addTearDown(fts.close);
+    await fts.insertFts(_makeMessage('a'));
+    await failWrite(fts, 'DELETE ON messages_metas');
+    await expectLater(fts.deleteByMessageIds(['a']), throwsA(anything));
+    expect(await search(fts, 'hello'), ['a']);
+  });
+
+  test('a failed rebuild batch copies nothing', () async {
+    final fts = await openLegacy();
+    await failWrite(fts, 'UPDATE ON fts_rebuild');
+    await expectLater(fts.rebuildBatch(), throwsA(anything));
+    expect(await _allMetaIds(fts), isEmpty);
+  });
+
+  test('a new message replaces the copied row of a reused doc id', () async {
+    final fts = await openLegacy();
+    await fts.rebuildBatch();
+    // The newest legacy row is gone but its copy is not.
+    await fts.customStatement('DELETE FROM messages_fts_old WHERE rowid = 4');
+    await fts.customStatement(
+      'DELETE FROM messages_metas_old WHERE doc_id = 4',
+    );
+    await fts.insertFts(_makeMessage('new', content: 'fresh'));
+    while (await fts.rebuildBatch()) {}
+    expect(await search(fts, 'fresh'), ['new']);
+    expect(await _allMetaIds(fts), ['live-1', 'live-2', 'live-3', 'new']);
+  });
+
+  test('indexing a message twice keeps its first row', () async {
+    final fts = FtsDatabase(NativeDatabase.memory());
+    addTearDown(fts.close);
+    await fts.insertFts(_makeMessage('a'));
+    await fts.insertFts(_makeMessage('b'));
+    await fts.insertFts(_makeMessage('a', content: 'other'));
+    expect(await search(fts, 'other'), isEmpty);
+    expect(await search(fts, 'hello'), ['b', 'a']);
+  });
+
+  test('rows deleted during a rebuild do not come back', () async {
+    for (final (delete, left) in [
+      (
+        (FtsDatabase fts) => fts.deleteByMessageIds(['live-1']),
+        ['live-4', 'live-3', 'live-2'],
+      ),
+      ((FtsDatabase fts) => fts.deleteByConversationId('conv-1'), <String>[]),
+    ]) {
+      final fts = await openLegacy();
+      await delete(fts);
+      expect(await search(fts, 'live'), left);
+      final legacy = await fts
+          .customSelect('SELECT message_id FROM messages_metas_old')
+          .get();
+      expect(legacy, hasLength(left.length));
+      while (await fts.rebuildBatch()) {}
+      expect(await search(fts, 'live'), left);
+    }
+  });
+
+  test('a search survives the drop of the legacy tables', () async {
+    final fts = _LateLegacyCheck(NativeDatabase.memory());
+    addTearDown(fts.close);
+    await fts.insertFts(_makeMessage('a'));
+    fts.sawLegacyTables = true;
+    expect(await search(fts, 'hello'), ['a']);
   });
 }

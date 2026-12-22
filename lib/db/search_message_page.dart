@@ -1,19 +1,11 @@
 import 'dao/message_dao.dart';
 
 /// Logical key used to page search results deterministically.
-class SearchCursorKey implements Comparable<SearchCursorKey> {
+class SearchCursorKey {
   const new({required this.createdAtMillis, required this.messageId});
 
   final int createdAtMillis;
   final String messageId;
-
-  /// Descending order by `(created_at DESC, message_id DESC)`.
-  @override
-  int compareTo(SearchCursorKey other) {
-    final timeCmp = other.createdAtMillis.compareTo(createdAtMillis);
-    if (timeCmp != 0) return timeCmp;
-    return other.messageId.compareTo(messageId);
-  }
 }
 
 /// Opaque cursor storing the logical key for the next search page.
@@ -44,13 +36,8 @@ class FtsSearchCandidate {
 }
 
 class FtsSearchPage {
-  const new({
-    required this.rows,
-    required this.exhausted,
-    required this.lastKey,
-  });
+  const new({required this.rows, required this.exhausted});
 
   final List<FtsSearchCandidate> rows;
   final bool exhausted;
-  final SearchCursorKey? lastKey;
 }
