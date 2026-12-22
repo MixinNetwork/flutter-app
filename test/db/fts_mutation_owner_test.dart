@@ -329,6 +329,31 @@ void main() {
     expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
   });
 
+  test('a recall during the index write removes the index row', () async {
+    final mainDb = MixinDatabase(NativeDatabase.memory());
+    final ftsDb = FtsDatabase(NativeDatabase.memory());
+    addTearDown(mainDb.close);
+    addTearDown(ftsDb.close);
+    final message = _makeMessage('recalled');
+    await mainDb.into(mainDb.messages).insert(message);
+
+    await FtsMutationOwner(
+      mixinDatabase: mainDb,
+      ftsDatabase: ftsDb,
+      insertExecutor: (message, content) async {
+        await Database(mainDb, ftsDb).recallMessage(
+          'conv-1',
+          'recalled',
+          actorUserId: 'user-1',
+          currentUserId: 'user-1',
+        );
+        await ftsDb.insertFts(message, content);
+      },
+    ).insertMessage(message);
+
+    expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
+  });
+
   test('a queued insert of a deleted message leaves the queue', () async {
     final mainDb = MixinDatabase(NativeDatabase.memory());
     final ftsDb = FtsDatabase(NativeDatabase.memory());

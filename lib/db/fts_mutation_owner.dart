@@ -1,4 +1,5 @@
 import '../constants/constants.dart';
+import '../enum/message_category.dart';
 import '../utils/extension/extension.dart';
 import '../utils/logger.dart';
 import 'fts_database.dart';
@@ -46,12 +47,13 @@ class FtsMutationOwner {
         await ftsDatabase.insertFts(message, content);
       }
       await _removePending([message.messageId]);
-      // A clear may have deleted the message, and its index row, before the
-      // insert above.
-      if (await mixinDatabase.messageDao.findMessageIdByMessageId(
-            message.messageId,
-          ) ==
-          null) {
+      // A clear or a recall may have removed the index row before the insert
+      // above.
+      final current = await mixinDatabase.messageDao.findMessageByMessageId(
+        message.messageId,
+      );
+      if (current == null ||
+          current.category == MessageCategory.messageRecall) {
         await deleteMessageId(message.messageId);
       }
     } catch (error, stackTrace) {

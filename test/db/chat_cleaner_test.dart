@@ -557,6 +557,26 @@ void main() {
     }
   });
 
+  test('a message that arrives right after the request survives', () async {
+    final account = await _account();
+    await account.addMessage('old1');
+    final clear = account.cleaner.run('c1');
+    final arrival = account.main
+        .into(account.main.messages)
+        .insert(
+          Message(
+            messageId: 'new',
+            conversationId: 'c1',
+            userId: 'user-1',
+            category: MessageCategory.plainText,
+            status: MessageStatus.read,
+            createdAt: DateTime.utc(2026),
+          ),
+        );
+    await Future.wait([clear, arrival]);
+    expect(await account.column('messages'), {'new'});
+  });
+
   for (final running in ['a clear of another chat', 'free space']) {
     for (final deleteConversation in [false, true]) {
       test('a message that arrives during $running survives a request to '
