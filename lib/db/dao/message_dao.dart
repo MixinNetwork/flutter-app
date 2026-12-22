@@ -882,16 +882,19 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
           })
           .get();
 
+  // SQLite uses the partial index only when the query repeats its condition as
+  // a literal; a bound '' does not count.
+  Expression<bool> _quotes(String conversationId, String messageId) =>
+      db.messages.conversationId.equals(conversationId) &
+      db.messages.quoteMessageId.equals(messageId) &
+      const CustomExpression<bool>("quote_message_id != ''");
+
   Future<int> countMessageByQuoteId(
     String conversationId,
     String messageId, {
     bool nullQuoteContentOnly = true,
   }) {
-    var predicate =
-        db.messages.conversationId.equals(conversationId) &
-        db.messages.quoteMessageId.equals(messageId) &
-        db.messages.quoteMessageId.isNotNull() &
-        db.messages.quoteMessageId.equals('').not();
+    var predicate = _quotes(conversationId, messageId);
     if (nullQuoteContentOnly) {
       predicate = predicate & db.messages.quoteContent.isNull();
     }
@@ -910,12 +913,7 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     final messageIds =
         (await (db.selectOnly(db.messages, distinct: true)
                   ..addColumns([db.messages.messageId])
-                  ..where(
-                    db.messages.conversationId.equals(conversationId) &
-                        db.messages.quoteMessageId.equals(quoteMessageId) &
-                        db.messages.quoteMessageId.isNotNull() &
-                        db.messages.quoteMessageId.equals('').not(),
-                  ))
+                  ..where(_quotes(conversationId, quoteMessageId)))
                 .map((row) => row.read(db.messages.messageId))
                 .get())
             .nonNulls
@@ -925,13 +923,8 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
 
     await _sendInsertOrReplaceEventWithFuture(
       messageIds,
-      (db.update(db.messages)..where(
-            (tbl) =>
-                tbl.conversationId.equals(conversationId) &
-                tbl.quoteMessageId.equals(quoteMessageId) &
-                tbl.quoteMessageId.isNotNull() &
-                tbl.quoteMessageId.equals('').not(),
-          ))
+      (db.update(db.messages)
+            ..where((_) => _quotes(conversationId, quoteMessageId)))
           .write(MessagesCompanion(quoteContent: Value(content))),
     );
   }
@@ -1361,11 +1354,8 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
         (await (db.selectOnly(messages)
                   ..addColumns([messages.messageId])
                   ..where(
-                    messages.conversationId.equals(conversationId) &
+                    _quotes(conversationId, messageId) &
                         messages.category.equals(MessageCategory.messagePin) &
-                        messages.quoteMessageId.equals(messageId) &
-                        messages.quoteMessageId.isNotNull() &
-                        messages.quoteMessageId.equals('').not() &
                         messages.content.isNotNull(),
                   ))
                 .map((row) => row.read(messages.messageId))

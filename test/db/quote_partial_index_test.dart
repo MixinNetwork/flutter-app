@@ -28,6 +28,33 @@ Message _makeMessage(
   quoteContent: quoteContent,
 );
 
+class _RecordQuoteQueries extends QueryInterceptor {
+  final statements = <(String, List<Object?>)>[];
+
+  void _record(String sql, List<Object?> args) {
+    final where = sql.indexOf('WHERE');
+    if (where >= 0 && sql.contains('quote_message_id', where)) {
+      statements.add((sql, args));
+    }
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor e,
+    String sql,
+    List<Object?> args,
+  ) {
+    _record(sql, args);
+    return super.runSelect(e, sql, args);
+  }
+
+  @override
+  Future<int> runUpdate(QueryExecutor e, String sql, List<Object?> args) {
+    _record(sql, args);
+    return super.runUpdate(e, sql, args);
+  }
+}
+
 void main() {
   test('new message without quote stores null', () async {
     final db = MixinDatabase(NativeDatabase.memory());
@@ -105,91 +132,48 @@ void main() {
     expect(sql, contains("!= ''"));
   });
 
-  test('partial index plan is available', () async {
-    final db = MixinDatabase(NativeDatabase.memory());
+  test('the queries that drift sends use the partial index', () async {
+    final recorder = _RecordQuoteQueries();
+    final db = MixinDatabase(NativeDatabase.memory().interceptWith(recorder));
     addTearDown(db.close);
 
-    // Realistic cardinality so ANALYZE selects the partial index.
-    final now = DateTime.utc(2026);
-    for (var start = 0; start < 50000; start += 2000) {
-      final end = (start + 2000).clamp(0, 50000);
-      await db.batch((batch) {
-        batch.insertAll(db.messages, [
-          for (var i = start; i < end; i++)
-            Message(
-              messageId: 'row-$i',
-              conversationId: 'conv-1',
-              userId: 'user-1',
-              category: i % 500 == 0
-                  ? MessageCategory.messagePin
-                  : MessageCategory.plainText,
-              content: 'content $i',
-              status: MessageStatus.read,
-              createdAt: now.add(Duration(milliseconds: i)),
-              quoteMessageId: i % 200 == 0 ? 'quoted-${i ~/ 200}' : null,
-            ),
-        ]);
-      });
-    }
+    // One big chat with few quotes: a wrong plan reads the whole chat.
+    await db.customStatement(
+      'WITH RECURSIVE c(x) AS '
+      '(SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < 20000) '
+      'INSERT INTO messages (message_id, conversation_id, user_id, category, '
+      'content, status, created_at, quote_message_id) '
+      "SELECT 'm' || x, 'conv-1', 'user-1', "
+      "iif(x % 100 = 0, 'MESSAGE_PIN', 'PLAIN_TEXT'), 'content', 'READ', x, "
+      "iif(x % 100 = 0, 'quoted-' || (x / 100), NULL) FROM c",
+    );
     await db.customStatement('ANALYZE');
+    recorder.statements.clear();
 
-    final countPlan = await db
-        .customSelect(
-          'EXPLAIN QUERY PLAN '
-          'SELECT COUNT(message_id) FROM messages '
-          'WHERE conversation_id = ? AND quote_message_id = ? '
-          "AND quote_message_id IS NOT NULL AND quote_message_id != '' "
-          'AND quote_content IS NULL',
-          variables: [
-            const Variable<String>('conv-1'),
-            const Variable<String>('quoted-1'),
-          ],
-        )
-        .get();
-    final countDetail = countPlan
-        .map((r) => r.read<String>('detail'))
-        .join(' | ');
-    expect(
-      countDetail,
-      contains('index_messages_conversation_id_quote_message_id'),
+    await db.messageDao.countMessageByQuoteId('conv-1', 'quoted-1');
+    await db.messageDao.updateQuoteContentByQuoteId('conv-1', 'quoted-1', 'q');
+    await db.messageDao.recallMessage(
+      'conv-1',
+      'quoted-1',
+      actorUserId: 'user-1',
+      currentUserId: 'user-1',
     );
 
-    final updatePlan = await db
-        .customSelect(
-          'EXPLAIN QUERY PLAN '
-          'SELECT DISTINCT message_id FROM messages '
-          'WHERE conversation_id = ? AND quote_message_id = ? '
-          "AND quote_message_id IS NOT NULL AND quote_message_id != ''",
-          variables: [
-            const Variable<String>('conv-1'),
-            const Variable<String>('quoted-1'),
-          ],
-        )
-        .get();
-    final updateDetail = updatePlan
-        .map((r) => r.read<String>('detail'))
-        .join(' | ');
-    expect(
-      updateDetail,
-      contains('index_messages_conversation_id_quote_message_id'),
-    );
-
-    final pinPlan = await db
-        .customSelect(
-          'EXPLAIN QUERY PLAN '
-          'SELECT message_id FROM messages '
-          'WHERE conversation_id = ? AND category = ? '
-          'AND quote_message_id = ? '
-          "AND quote_message_id IS NOT NULL AND quote_message_id != '' "
-          'AND content IS NOT NULL',
-          variables: const [
-            Variable<String>('conv-1'),
-            Variable<String>(MessageCategory.messagePin),
-            Variable<String>('quoted-1'),
-          ],
-        )
-        .get();
-    final pinDetail = pinPlan.map((r) => r.read<String>('detail')).join(' | ');
-    expect(pinDetail.toUpperCase(), isNot(contains('SCAN MESSAGES')));
+    final statements = [...recorder.statements];
+    expect(statements, hasLength(4));
+    for (final (sql, args) in statements) {
+      final plan = await db
+          .customSelect(
+            'EXPLAIN QUERY PLAN $sql',
+            variables: [for (final arg in args) Variable<Object>(arg)],
+          )
+          .map((row) => row.read<String>('detail'))
+          .get();
+      expect(
+        plan.first,
+        contains('index_messages_conversation_id_quote_message_id'),
+        reason: sql,
+      );
+    }
   });
 }
