@@ -205,6 +205,8 @@ class FtsDatabase extends _$FtsDatabase {
   }
 
   String? extractFtsContent(Message message, [String? generatedContent]) {
+    // Its queued caption is of the time before the recall.
+    if (message.category == MessageCategory.messageRecall) return null;
     if (message.status == MessageStatus.unknown ||
         message.status == MessageStatus.failed) {
       e('Message ${message.messageId} status is ${message.status}');

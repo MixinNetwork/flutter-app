@@ -306,6 +306,29 @@ void main() {
     expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
   });
 
+  test('a recalled message is not indexed by its queued caption', () async {
+    final mainDb = MixinDatabase(NativeDatabase.memory());
+    final ftsDb = FtsDatabase(NativeDatabase.memory());
+    addTearDown(mainDb.close);
+    addTearDown(ftsDb.close);
+    await mainDb
+        .into(mainDb.messages)
+        .insert(
+          _makeMessage('photo', content: '').copyWith(
+            category: MessageCategory.messageRecall,
+            caption: const Value('hello photo'),
+          ),
+        );
+
+    await FtsMutationOwner(
+      mixinDatabase: mainDb,
+      ftsDatabase: ftsDb,
+    ).reconcilePendingMutations();
+
+    expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
+    expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
+  });
+
   test('a queued insert of a deleted message leaves the queue', () async {
     final mainDb = MixinDatabase(NativeDatabase.memory());
     final ftsDb = FtsDatabase(NativeDatabase.memory());
