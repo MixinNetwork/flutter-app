@@ -20,143 +20,145 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'zh_HK';
 
-  static String m0(arg0) => "${arg0}修改了限時消息設置";
+  static String m0(arg0) => "存款將在至少 ${arg0} 個區塊確認後到賬。";
 
-  static String m1(arg0) => "等待${arg0}上線後建立加密會話。";
+  static String m1(arg0) => "${arg0}修改了限時消息設置";
 
-  static String m2(count, arg0) =>
+  static String m2(arg0) => "等待${arg0}上線後建立加密會話。";
+
+  static String m3(count, arg0) =>
       "${Intl.plural(count, one: '刪除 ${arg0} 條消息嗎？', other: '刪除 ${arg0} 條消息嗎？')}";
 
-  static String m3(arg0, arg1) => "${arg0}添加了${arg1}";
+  static String m4(arg0, arg1) => "${arg0}添加了${arg1}";
 
-  static String m4(arg0) => "${arg0}離開了羣組";
+  static String m5(arg0) => "${arg0}離開了羣組";
 
-  static String m5(arg0) => "${arg0}通過邀請鏈接加入羣組";
+  static String m6(arg0) => "${arg0}通過邀請鏈接加入羣組";
 
-  static String m6(arg0, arg1) => "${arg0}移除了${arg1}";
+  static String m7(arg0, arg1) => "${arg0}移除了${arg1}";
 
-  static String m7(arg0, arg1) => "${arg0}置頂了${arg1}";
+  static String m8(arg0, arg1) => "${arg0}置頂了${arg1}";
 
-  static String m8(count, arg0) =>
+  static String m9(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} 會話', other: '${arg0} 會話')}";
 
-  static String m9(arg0) => "${arg0}的圈子";
+  static String m10(arg0) => "${arg0}的圈子";
 
-  static String m10(arg0) => "磁盤空間不足，請再釋放 ${arg0} 後重試。";
+  static String m11(arg0) => "磁盤空間不足，請再釋放 ${arg0} 後重試。";
 
-  static String m11(arg0) => "Mixin ID：${arg0}";
+  static String m12(arg0) => "Mixin ID：${arg0}";
 
-  static String m12(arg0) => "刪除會話：${arg0}";
+  static String m13(arg0) => "刪除會話：${arg0}";
 
-  static String m13(arg0) => "創建於 ${arg0}";
+  static String m14(arg0) => "創建於 ${arg0}";
 
-  static String m14(arg0) => "${arg0}創建了這個羣組";
+  static String m15(arg0) => "${arg0}創建了這個羣組";
 
-  static String m15(arg0) => "確定刪除${arg0}圈子嗎？";
+  static String m16(arg0) => "確定刪除${arg0}圈子嗎？";
 
-  static String m16(arg0) => "${arg0}撤回了一條消息";
+  static String m17(arg0) => "${arg0}撤回了一條消息";
 
-  static String m17(count, arg0) =>
+  static String m18(count, arg0) =>
       "${Intl.plural(count, one: '充值到賬需要 ${arg0} 個區塊確認。', other: '充值到賬需要 ${arg0} 個區塊確認。')}";
 
-  static String m18(arg0, arg1) => "最小充值數：${arg0} ${arg1}";
+  static String m19(arg0, arg1) => "最小充值數：${arg0} ${arg1}";
 
-  static String m19(arg0) => "地址和 Memo（備註）同時使用才能充值 ${arg0} 到你的賬號。";
+  static String m20(arg0) => "地址和 Memo（備註）同時使用才能充值 ${arg0} 到你的賬號。";
 
-  static String m20(arg0) => "該充值地址僅支持 ${arg0}。";
+  static String m21(arg0) => "該充值地址僅支持 ${arg0}。";
 
-  static String m21(arg0) => "支持所有基於 ${arg0} 發行的代幣。";
+  static String m22(arg0) => "支持所有基於 ${arg0} 發行的代幣。";
 
-  static String m22(arg0) => "地址和 Tag（標籤）同時使用才能充值 ${arg0} 到你的賬號。";
+  static String m23(arg0) => "地址和 Tag（標籤）同時使用才能充值 ${arg0} 到你的賬號。";
 
-  static String m23(arg0) => "充值 ${arg0}";
+  static String m24(arg0) => "充值 ${arg0}";
 
-  static String m24(arg0) => "${arg0}禁用了限時消息";
+  static String m25(arg0) => "${arg0}禁用了限時消息";
 
-  static String m25(arg0) => "最高設置 ${arg0}";
+  static String m26(arg0) => "最高設置 ${arg0}";
 
-  static String m26(arg0) => "錯誤 20124：手續費不足。請確保錢包至少有 ${arg0} 當作手續費。";
+  static String m27(arg0) => "錯誤 20124：手續費不足。請確保錢包至少有 ${arg0} 當作手續費。";
 
-  static String m27(arg0, arg1) =>
+  static String m28(arg0, arg1) =>
       "錯誤 30102：地址格式錯誤。請輸入正確的 ${arg0} ${arg1} 的地址！";
 
-  static String m28(arg0) => "錯誤 10006：請更新 Mixin（${arg0}） 至最新版。";
+  static String m29(arg0) => "錯誤 10006：請更新 Mixin（${arg0}） 至最新版。";
 
-  static String m29(count, arg0) =>
+  static String m30(count, arg0) =>
       "${Intl.plural(count, one: '錯誤 20119：PIN 不正確。你還有 ${arg0} 次機會，使用完需等待 24 小時後再次嘗試。', other: '錯誤 20119：PIN 不正確。你還有 ${arg0} 次機會，使用完需等待 24 小時後再次嘗試。')}";
 
-  static String m30(arg0) => "服務器出錯，請稍後重試：${arg0}";
-
-  static String m31(arg0) => "錯誤：${arg0}";
+  static String m31(arg0) => "服務器出錯，請稍後重試：${arg0}";
 
   static String m32(arg0) => "錯誤：${arg0}";
 
-  static String m33(arg0) => "發送消息至 ${arg0}";
+  static String m33(arg0) => "錯誤：${arg0}";
 
-  static String m34(arg0) => "移除 ${arg0}";
+  static String m34(arg0) => "發送消息至 ${arg0}";
 
-  static String m35(count, arg0) =>
+  static String m35(arg0) => "移除 ${arg0}";
+
+  static String m36(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} 小時', other: '${arg0} 小時')}";
 
-  static String m36(arg0) => "加入於 ${arg0}";
+  static String m37(arg0) => "加入於 ${arg0}";
 
-  static String m37(arg0, arg1) =>
+  static String m38(arg0, arg1) =>
       "您在 ${arg0} 申請了刪除賬號，賬號將於 ${arg1} 被刪除，如果您繼續登錄，刪除您賬號的請求將被取消。";
 
-  static String m38(arg0) => "我們將發送4位驗證碼到手機 ${arg0}, 請在下一個頁面輸入";
+  static String m39(arg0) => "我們將發送4位驗證碼到手機 ${arg0}, 請在下一個頁面輸入";
 
-  static String m39(arg0) => "請輸入發送至以下號碼的 4 位驗證碼：${arg0}";
+  static String m40(arg0) => "請輸入發送至以下號碼的 4 位驗證碼：${arg0}";
 
-  static String m40(count, arg0) =>
+  static String m41(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} 分鐘', other: '${arg0} 分鐘')}";
 
-  static String m41(arg0) => "我的 Mixin ID：${arg0}";
+  static String m42(arg0) => "我的 Mixin ID：${arg0}";
 
-  static String m42(arg0, arg1) =>
+  static String m43(arg0, arg1) =>
       "發現新版本 Mixin Messenger ${arg0}，當前版本為 ${arg1}。是否要下載最新的版本？";
 
-  static String m43(arg0) => "${arg0}現在是管理員";
+  static String m44(arg0) => "${arg0}現在是管理員";
 
-  static String m44(arg0) => "打開鏈接：${arg0}";
+  static String m45(arg0) => "打開鏈接：${arg0}";
 
-  static String m45(arg0) => "${arg0} 位羣組成員";
+  static String m46(arg0) => "${arg0} 位羣組成員";
 
-  static String m46(count, arg0, arg1) =>
+  static String m47(count, arg0, arg1) =>
       "${Intl.plural(count, one: '${arg0}/${arg1} 確認', other: '${arg0}/${arg1} 確認')}";
 
-  static String m47(count, arg0) =>
+  static String m48(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} 條置頂消息', other: '${arg0} 條置頂消息')}";
 
-  static String m48(arg0) => "${arg0} 秒後重新發送驗證碼";
+  static String m49(arg0) => "${arg0} 秒後重新發送驗證碼";
 
-  static String m49(count, arg0) =>
+  static String m50(count, arg0) =>
       "${Intl.plural(count, one: '${arg0} 條相關消息', other: '${arg0} 條相關消息')}";
 
-  static String m50(arg0, arg1) => "${arg0}將限時消息設置為 ${arg1}";
+  static String m51(arg0, arg1) => "${arg0}將限時消息設置為 ${arg1}";
 
-  static String m51(arg0) => "如果您繼續，您的個人資料和賬號信息將在${arg0}被刪除。閲讀我們的文檔以**瞭解更多**。";
+  static String m52(arg0) => "如果您繼續，您的個人資料和賬號信息將在${arg0}被刪除。閲讀我們的文檔以**瞭解更多**。";
 
-  static String m52(arg0, arg1) => "你確定要發送來自${arg0}的${arg1}？";
+  static String m53(arg0, arg1) => "你確定要發送來自${arg0}的${arg1}？";
 
-  static String m53(arg0) => "你確定要發送該${arg0}？";
+  static String m54(arg0) => "你確定要發送該${arg0}？";
 
-  static String m54(arg0) => "無法打開檔案：${arg0}";
+  static String m55(arg0) => "無法打開檔案：${arg0}";
 
-  static String m55(count) => "${Intl.plural(count, one: '天', other: '天')}";
+  static String m56(count) => "${Intl.plural(count, one: '天', other: '天')}";
 
-  static String m56(count) => "${Intl.plural(count, one: '小時', other: '小時')}";
+  static String m57(count) => "${Intl.plural(count, one: '小時', other: '小時')}";
 
-  static String m57(count) => "${Intl.plural(count, one: '分', other: '分')}";
+  static String m58(count) => "${Intl.plural(count, one: '分', other: '分')}";
 
-  static String m58(count) => "${Intl.plural(count, one: '秒', other: '秒')}";
+  static String m59(count) => "${Intl.plural(count, one: '秒', other: '秒')}";
 
-  static String m59(count) => "${Intl.plural(count, one: '週', other: '週')}";
+  static String m60(count) => "${Intl.plural(count, one: '週', other: '週')}";
 
-  static String m60(arg0) => "當前版本（${arg0}）不再可用!\n請點擊下面的“更新”按鈕以更新到最新版本。";
+  static String m61(arg0) => "當前版本（${arg0}）不再可用!\n請點擊下面的“更新”按鈕以更新到最新版本。";
 
-  static String m61(arg0) => "價值 ${arg0}";
+  static String m62(arg0) => "價值 ${arg0}";
 
-  static String m62(arg0) => "當時價值 ${arg0}";
+  static String m63(arg0) => "當時價值 ${arg0}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -213,6 +215,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "biometric": MessageLookupByLibrary.simpleMessage("生物識別"),
     "block": MessageLookupByLibrary.simpleMessage("屏蔽用户"),
     "blockConfirmations": MessageLookupByLibrary.simpleMessage("到賬確認區塊數"),
+    "blockConfirmationsContent": m0,
     "botNotFound": MessageLookupByLibrary.simpleMessage("找不到這個機器人"),
     "bots": MessageLookupByLibrary.simpleMessage("機器人"),
     "botsTitle": MessageLookupByLibrary.simpleMessage("機器人"),
@@ -224,16 +227,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "changeGroupPhoto": MessageLookupByLibrary.simpleMessage("更換羣頭像"),
     "changeNumber": MessageLookupByLibrary.simpleMessage("修改手機號"),
     "changeNumberInstead": MessageLookupByLibrary.simpleMessage("僅修改手機號碼"),
-    "changedDisappearingMessageSettings": m0,
+    "changedDisappearingMessageSettings": m1,
     "chatBackup": MessageLookupByLibrary.simpleMessage("聊天記錄備份"),
     "chatBackupAndRestore": MessageLookupByLibrary.simpleMessage("聊天記錄備份與恢復"),
     "chatBotReceptionTitle": MessageLookupByLibrary.simpleMessage("點擊按鈕使用機器人"),
-    "chatDecryptionFailedHint": m1,
-    "chatDeleteMessage": m2,
-    "chatGroupAdd": m3,
-    "chatGroupExit": m4,
-    "chatGroupJoin": m5,
-    "chatGroupRemove": m6,
+    "chatDecryptionFailedHint": m2,
+    "chatDeleteMessage": m3,
+    "chatGroupAdd": m4,
+    "chatGroupExit": m5,
+    "chatGroupJoin": m6,
+    "chatGroupRemove": m7,
     "chatHintE2e": MessageLookupByLibrary.simpleMessage("端對端加密"),
     "chatNotSupportUriOnPhone": MessageLookupByLibrary.simpleMessage(
       "不支持此鏈接，請在手機上查看。",
@@ -244,12 +247,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "chatNotSupportViewOnPhone": MessageLookupByLibrary.simpleMessage(
       "不支持此類型消息，請在手機上查看。",
     ),
-    "chatPinMessage": m7,
+    "chatPinMessage": m8,
     "chatTextSize": MessageLookupByLibrary.simpleMessage("聊天字體大小"),
     "chats": MessageLookupByLibrary.simpleMessage("聊天"),
     "checkNewVersion": MessageLookupByLibrary.simpleMessage("檢查新版本"),
-    "circleSubtitle": m8,
-    "circleTitle": m9,
+    "circleSubtitle": m9,
+    "circleTitle": m10,
     "circles": MessageLookupByLibrary.simpleMessage("圈子"),
     "cleanupRunning": MessageLookupByLibrary.simpleMessage("另一項清理正在進行中，請稍後再試。"),
     "clear": MessageLookupByLibrary.simpleMessage("清除"),
@@ -271,7 +274,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "compressDatabaseIndexRebuilding": MessageLookupByLibrary.simpleMessage(
       "搜索索引正在重建中，請稍後再試。",
     ),
-    "compressDatabaseInsufficientSpace": m10,
+    "compressDatabaseInsufficientSpace": m11,
     "compressDatabaseNoSpace": MessageLookupByLibrary.simpleMessage(
       "沒有可釋放的空間。",
     ),
@@ -285,14 +288,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "confirmations": MessageLookupByLibrary.simpleMessage("區塊確認數"),
     "contact": MessageLookupByLibrary.simpleMessage("聯繫人"),
-    "contactMixinId": m11,
+    "contactMixinId": m12,
     "contactMuteTitle": MessageLookupByLibrary.simpleMessage("靜音通知"),
     "contactTitle": MessageLookupByLibrary.simpleMessage("聯繫人"),
     "contentTooLong": MessageLookupByLibrary.simpleMessage("內容過長"),
     "contentVoice": MessageLookupByLibrary.simpleMessage("[語音電話]"),
     "continueText": MessageLookupByLibrary.simpleMessage("繼續"),
     "conversation": MessageLookupByLibrary.simpleMessage("會話"),
-    "conversationDeleteTitle": m12,
+    "conversationDeleteTitle": m13,
     "copy": MessageLookupByLibrary.simpleMessage("複製"),
     "copyImage": MessageLookupByLibrary.simpleMessage("複製圖片"),
     "copyInvite": MessageLookupByLibrary.simpleMessage("複製邀請鏈接"),
@@ -303,8 +306,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "createCircle": MessageLookupByLibrary.simpleMessage("新建圈子"),
     "createConversation": MessageLookupByLibrary.simpleMessage("新建會話"),
     "createGroup": MessageLookupByLibrary.simpleMessage("新建羣組"),
-    "createdAt": m13,
-    "createdThisGroup": m14,
+    "createdAt": m14,
+    "createdThisGroup": m15,
     "customTime": MessageLookupByLibrary.simpleMessage("自定義時間"),
     "dark": MessageLookupByLibrary.simpleMessage("深色"),
     "dataAndStorageUsage": MessageLookupByLibrary.simpleMessage("數據與存儲空間"),
@@ -339,20 +342,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "deleteForMe": MessageLookupByLibrary.simpleMessage("刪除"),
     "deleteGroup": MessageLookupByLibrary.simpleMessage("刪除羣組"),
     "deleteMyAccount": MessageLookupByLibrary.simpleMessage("刪除賬號"),
-    "deleteTheCircle": m15,
-    "deletedThisMessage": m16,
+    "deleteTheCircle": m16,
+    "deletedThisMessage": m17,
     "deposit": MessageLookupByLibrary.simpleMessage("充值"),
     "depositAttention": MessageLookupByLibrary.simpleMessage("首次充值建議小額嘗試！"),
-    "depositConfirmation": m17,
-    "depositDust": m18,
+    "depositConfirmation": m18,
+    "depositDust": m19,
     "depositHash": MessageLookupByLibrary.simpleMessage("充值哈希"),
-    "depositMemoAddressNotice": m19,
+    "depositMemoAddressNotice": m20,
     "depositMemoNotice": MessageLookupByLibrary.simpleMessage(
       "充值時務必填寫 Memo（備註），否則可能導致資產丟失。",
     ),
-    "depositSupportingSingleToken": m20,
-    "depositSupportingTokenOfNetwork": m21,
-    "depositTagAddressNotice": m22,
+    "depositSupportingSingleToken": m21,
+    "depositSupportingTokenOfNetwork": m22,
+    "depositTagAddressNotice": m23,
     "depositTagNotice": MessageLookupByLibrary.simpleMessage(
       "充值時務必填寫 Tag（標籤），否則可能導致資產丟失。",
     ),
@@ -365,12 +368,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "depositTipTrx": MessageLookupByLibrary.simpleMessage(
       "支持 TRX 和所有符合 TRC-10、TRC-20 標準的代幣。",
     ),
-    "depositToken": m23,
+    "depositToken": m24,
     "developer": MessageLookupByLibrary.simpleMessage("開發者"),
     "deviceTransferFailed": MessageLookupByLibrary.simpleMessage("同步失敗"),
-    "disableDisappearingMessage": m24,
+    "disableDisappearingMessage": m25,
     "disabled": MessageLookupByLibrary.simpleMessage("禁用"),
-    "disappearingCustomTimeMaxWarning": m25,
+    "disappearingCustomTimeMaxWarning": m26,
     "disappearingMessage": MessageLookupByLibrary.simpleMessage("限時消息"),
     "disappearingMessageHint": MessageLookupByLibrary.simpleMessage(
       "啓用後，在此聊天中發送和接收的新消息將在一段時間後消失，閲讀文檔以**瞭解更多**。",
@@ -379,6 +382,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "discardRecordingWarning": MessageLookupByLibrary.simpleMessage(
       "是否要停止並廢棄已錄製的語音消息？",
     ),
+    "diskFull": MessageLookupByLibrary.simpleMessage("磁盤空間不足，請釋放一些空間後重試。"),
     "dismissAsAdmin": MessageLookupByLibrary.simpleMessage("撤銷管理員身份"),
     "done": MessageLookupByLibrary.simpleMessage("完成"),
     "download": MessageLookupByLibrary.simpleMessage("下載"),
@@ -427,8 +431,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorInsufficientBalance": MessageLookupByLibrary.simpleMessage(
       "錯誤 20117：餘額不足",
     ),
-    "errorInsufficientTransactionFeeWithAmount": m26,
-    "errorInvalidAddress": m27,
+    "errorInsufficientTransactionFeeWithAmount": m27,
+    "errorInvalidAddress": m28,
     "errorInvalidAddressPlain": MessageLookupByLibrary.simpleMessage(
       "錯誤 30102：地址格式錯誤。",
     ),
@@ -460,7 +464,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorNumberReachedLimit": MessageLookupByLibrary.simpleMessage(
       "錯誤 20132： 已達到上限",
     ),
-    "errorOldVersion": m28,
+    "errorOldVersion": m29,
     "errorOpenLocation": MessageLookupByLibrary.simpleMessage("無法找到地圖應用"),
     "errorPermission": MessageLookupByLibrary.simpleMessage("請開啓相關權限"),
     "errorPhoneInvalidFormat": MessageLookupByLibrary.simpleMessage(
@@ -481,11 +485,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorPinIncorrect": MessageLookupByLibrary.simpleMessage(
       "錯誤 20119：PIN 不正確",
     ),
-    "errorPinIncorrectWithTimes": m29,
+    "errorPinIncorrectWithTimes": m30,
     "errorRecaptchaIsInvalid": MessageLookupByLibrary.simpleMessage(
       "錯誤 10004：驗證失敗",
     ),
-    "errorServer5xxCode": m30,
+    "errorServer5xxCode": m31,
     "errorTooManyRequest": MessageLookupByLibrary.simpleMessage(
       "錯誤 429：請求過於頻繁",
     ),
@@ -507,8 +511,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "errorUnableToOpenMedia": MessageLookupByLibrary.simpleMessage(
       "無法找到能打開該媒體的應用",
     ),
-    "errorUnknownWithCode": m31,
-    "errorUnknownWithMessage": m32,
+    "errorUnknownWithCode": m32,
+    "errorUnknownWithMessage": m33,
     "errorUploadAttachmentFailed": MessageLookupByLibrary.simpleMessage(
       "消息附件上傳失敗",
     ),
@@ -552,8 +556,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "groupName": MessageLookupByLibrary.simpleMessage("羣組名稱"),
     "groupParticipants": MessageLookupByLibrary.simpleMessage("羣成員"),
-    "groupPopMenuMessage": m33,
-    "groupPopMenuRemove": m34,
+    "groupPopMenuMessage": m34,
+    "groupPopMenuRemove": m35,
     "groups": MessageLookupByLibrary.simpleMessage("羣組"),
     "groupsInCommon": MessageLookupByLibrary.simpleMessage("共同羣組"),
     "hash": MessageLookupByLibrary.simpleMessage("哈希"),
@@ -563,7 +567,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hide": MessageLookupByLibrary.simpleMessage("隱藏"),
     "hideMixin": MessageLookupByLibrary.simpleMessage("隱藏 Mixin"),
     "host": MessageLookupByLibrary.simpleMessage("主機名"),
-    "hour": m35,
+    "hour": m36,
     "howAreYou": MessageLookupByLibrary.simpleMessage("嗨，你好嗎？"),
     "iAmGood": MessageLookupByLibrary.simpleMessage("我很好。"),
     "id": MessageLookupByLibrary.simpleMessage("ID"),
@@ -578,10 +582,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "inviteToGroupViaLink": MessageLookupByLibrary.simpleMessage("羣邀請鏈接"),
     "joinGroupWithPlus": MessageLookupByLibrary.simpleMessage("+ 加入羣組"),
-    "joinedIn": m36,
-    "landingDeleteContent": m37,
-    "landingInvitationDialogContent": m38,
-    "landingValidationTitle": m39,
+    "joinedIn": m37,
+    "landingDeleteContent": m38,
+    "landingInvitationDialogContent": m39,
+    "landingValidationTitle": m40,
     "learnMore": MessageLookupByLibrary.simpleMessage("瞭解更多"),
     "less": MessageLookupByLibrary.simpleMessage("更少"),
     "light": MessageLookupByLibrary.simpleMessage("淺色"),
@@ -623,12 +627,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "messages": MessageLookupByLibrary.simpleMessage("消息"),
     "minimize": MessageLookupByLibrary.simpleMessage("最小化"),
     "minimumDeposit": MessageLookupByLibrary.simpleMessage("最小充值金額"),
-    "minute": m40,
+    "minute": m41,
     "mixinMessengerDesktop": MessageLookupByLibrary.simpleMessage("Mixin 桌面端"),
     "more": MessageLookupByLibrary.simpleMessage("更多"),
     "multisigTransaction": MessageLookupByLibrary.simpleMessage("多重簽名交易"),
     "mute": MessageLookupByLibrary.simpleMessage("靜音"),
-    "myMixinId": m41,
+    "myMixinId": m42,
     "myStickers": MessageLookupByLibrary.simpleMessage("我的表情"),
     "na": MessageLookupByLibrary.simpleMessage("暫無價格"),
     "name": MessageLookupByLibrary.simpleMessage("名稱"),
@@ -636,7 +640,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkConnectionFailed": MessageLookupByLibrary.simpleMessage("網絡連接失敗"),
     "networkError": MessageLookupByLibrary.simpleMessage("網絡錯誤"),
     "newVersionAvailable": MessageLookupByLibrary.simpleMessage("發現新版本"),
-    "newVersionDescription": m42,
+    "newVersionDescription": m43,
     "next": MessageLookupByLibrary.simpleMessage("下一步"),
     "nextConversation": MessageLookupByLibrary.simpleMessage("下一個會話"),
     "noAudio": MessageLookupByLibrary.simpleMessage("沒有音頻"),
@@ -659,7 +663,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "未允許通知，請到通知設置開啓。",
     ),
     "notifications": MessageLookupByLibrary.simpleMessage("通知"),
-    "nowAnAddmin": m43,
+    "nowAnAddmin": m44,
     "objects": MessageLookupByLibrary.simpleMessage("物件"),
     "oneByOneForward": MessageLookupByLibrary.simpleMessage("逐條轉發"),
     "oneHour": MessageLookupByLibrary.simpleMessage("1 小時"),
@@ -667,21 +671,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "open": MessageLookupByLibrary.simpleMessage("打開"),
     "openHomePage": MessageLookupByLibrary.simpleMessage("打開主頁"),
     "openInBrowser": MessageLookupByLibrary.simpleMessage("在瀏覽器中打開"),
-    "openLink": m44,
+    "openLink": m45,
     "openLogDirectory": MessageLookupByLibrary.simpleMessage("打開日誌檔案夾"),
     "openingBalance": MessageLookupByLibrary.simpleMessage("期初餘額"),
     "originalImage": MessageLookupByLibrary.simpleMessage("原圖"),
     "owner": MessageLookupByLibrary.simpleMessage("羣主"),
-    "participantsCount": m45,
+    "participantsCount": m46,
     "passcodeIncorrect": MessageLookupByLibrary.simpleMessage("密碼不正確"),
     "password": MessageLookupByLibrary.simpleMessage("密碼"),
-    "pendingConfirmation": m46,
+    "pendingConfirmation": m47,
     "phoneNumber": MessageLookupByLibrary.simpleMessage("手機號碼"),
     "photos": MessageLookupByLibrary.simpleMessage("照片"),
     "pickAConversation": MessageLookupByLibrary.simpleMessage("選擇一個對話，開始發送信息"),
     "picturesAndVideos": MessageLookupByLibrary.simpleMessage("圖像 & 視頻"),
     "pinTitle": MessageLookupByLibrary.simpleMessage("置頂"),
-    "pinnedMessageTitle": m47,
+    "pinnedMessageTitle": m48,
     "port": MessageLookupByLibrary.simpleMessage("端口號"),
     "post": MessageLookupByLibrary.simpleMessage("文章"),
     "preferences": MessageLookupByLibrary.simpleMessage("偏好設置"),
@@ -710,7 +714,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "reportAndBlock": MessageLookupByLibrary.simpleMessage("舉報並屏蔽？"),
     "reportTitle": MessageLookupByLibrary.simpleMessage("給開發人員發送聊天日誌？"),
     "resendCode": MessageLookupByLibrary.simpleMessage("重發驗證碼"),
-    "resendCodeIn": m48,
+    "resendCodeIn": m49,
     "reset": MessageLookupByLibrary.simpleMessage("重置"),
     "resetLink": MessageLookupByLibrary.simpleMessage("重置邀請鏈接"),
     "restoreChat": MessageLookupByLibrary.simpleMessage("恢復聊天記錄"),
@@ -739,7 +743,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchPlaceholderNumber": MessageLookupByLibrary.simpleMessage(
       "搜索 Mixin ID 或手機號碼：",
     ),
-    "searchRelatedMessage": m49,
+    "searchRelatedMessage": m50,
     "searchUnread": MessageLookupByLibrary.simpleMessage("搜索未讀會話"),
     "secretUrl": MessageLookupByLibrary.simpleMessage(
       "https://mixin.one/pages/1000007",
@@ -753,7 +757,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "sendWithoutCompression": MessageLookupByLibrary.simpleMessage("發送原始檔案"),
     "sendWithoutSound": MessageLookupByLibrary.simpleMessage("靜音發送"),
     "set": MessageLookupByLibrary.simpleMessage("設置"),
-    "setDisappearingMessageTimeTo": m50,
+    "setDisappearingMessageTimeTo": m51,
     "setPasscodeDesc": MessageLookupByLibrary.simpleMessage("設置解鎖密碼"),
     "settingAuthSearchHint": MessageLookupByLibrary.simpleMessage(
       "Mixin ID, 暱稱",
@@ -761,7 +765,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "settingBackupTips": MessageLookupByLibrary.simpleMessage(
       "備份你的聊天記錄到 iCloud。如果你丟失或者更換手機，你可以在重新安裝 Mixin 時恢復你的聊天記錄。注意備份到 iCloud 中的聊天記錄不受端對端加密保護！",
     ),
-    "settingDeleteAccountPinContent": m51,
+    "settingDeleteAccountPinContent": m52,
     "settingDeleteAccountUrl": MessageLookupByLibrary.simpleMessage(
       "https://support.mixin.one/zh/article/5aac5l2v5yig6zmk6lsm5y377yf-1uteq30",
     ),
@@ -770,8 +774,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "shareContact": MessageLookupByLibrary.simpleMessage("分享聯繫人"),
     "shareError": MessageLookupByLibrary.simpleMessage("分享出錯"),
     "shareLink": MessageLookupByLibrary.simpleMessage("分享邀請鏈接"),
-    "shareMessageDescription": m52,
-    "shareMessageDescriptionEmpty": m53,
+    "shareMessageDescription": m53,
+    "shareMessageDescriptionEmpty": m54,
     "sharedMedia": MessageLookupByLibrary.simpleMessage("媒體內容"),
     "show": MessageLookupByLibrary.simpleMessage("顯示"),
     "showAvatar": MessageLookupByLibrary.simpleMessage("顯示頭像"),
@@ -830,13 +834,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "travelAndPlaces": MessageLookupByLibrary.simpleMessage("旅行與地點"),
     "typeMessage": MessageLookupByLibrary.simpleMessage("輸入消息"),
-    "unableToOpenFile": m54,
+    "unableToOpenFile": m55,
     "unblock": MessageLookupByLibrary.simpleMessage("解除屏蔽"),
-    "unitDay": m55,
-    "unitHour": m56,
-    "unitMinute": m57,
-    "unitSecond": m58,
-    "unitWeek": m59,
+    "unitDay": m56,
+    "unitHour": m57,
+    "unitMinute": m58,
+    "unitSecond": m59,
+    "unitWeek": m60,
     "unknowError": MessageLookupByLibrary.simpleMessage("未知錯誤"),
     "unlockMixinMessenger": MessageLookupByLibrary.simpleMessage(
       "解鎖 Mixin Messenger",
@@ -852,15 +856,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unreadMessages": MessageLookupByLibrary.simpleMessage("未讀消息"),
     "updateMixin": MessageLookupByLibrary.simpleMessage("升級 Mixin"),
-    "updateMixinDescription": m60,
+    "updateMixinDescription": m61,
     "upgrade": MessageLookupByLibrary.simpleMessage("升級"),
     "upgrading": MessageLookupByLibrary.simpleMessage("升級中..."),
     "useBiometric": MessageLookupByLibrary.simpleMessage("使用生物識別"),
     "userDeleteHint": MessageLookupByLibrary.simpleMessage("該用户已經刪除了賬號。"),
     "userNotFound": MessageLookupByLibrary.simpleMessage("找不到這個用户"),
     "username": MessageLookupByLibrary.simpleMessage("用户名"),
-    "valueNow": m61,
-    "valueThen": m62,
+    "valueNow": m62,
+    "valueThen": m63,
     "verifyPin": MessageLookupByLibrary.simpleMessage("驗證 PIN"),
     "video": MessageLookupByLibrary.simpleMessage("視頻"),
     "videos": MessageLookupByLibrary.simpleMessage("視頻"),

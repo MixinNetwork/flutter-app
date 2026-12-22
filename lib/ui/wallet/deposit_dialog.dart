@@ -397,10 +397,7 @@ class _Notes extends StatelessWidget {
             _InfoItem(
               label: l10n.blockConfirmations,
               value: '${token.confirmations}',
-              tooltip: l10n.depositConfirmation(
-                token.confirmations,
-                token.confirmations,
-              ),
+              tooltip: l10n.blockConfirmationsContent(token.confirmations),
             ),
           ],
         ),
