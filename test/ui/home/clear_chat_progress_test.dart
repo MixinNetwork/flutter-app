@@ -226,7 +226,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(
-      find.text('Another cleanup is running. Try again later'),
+      find.text('Another cleanup is running. Please try again later.'),
       findsOneWidget,
     );
     expect(await delete, isFalse);

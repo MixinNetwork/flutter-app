@@ -114,7 +114,7 @@ class StoragePage extends HookConsumerWidget {
               CellGroup(
                 cellBackgroundColor: context.theme.settingCellBackgroundColor,
                 child: CellItem(
-                  title: Text(context.l10n.reclaimDatabaseSpace),
+                  title: Text(context.l10n.compressDatabase),
                   trailing: reclaiming.value
                       ? SizedBox(
                           width: 16,
@@ -185,15 +185,15 @@ void _showReclaimResult(BuildContext context, ReclaimSpaceResult result) {
     showToastFailed(failed.error, context: context);
   } else if (missingBytes > 0) {
     showToastFailed(
-      l10n.reclaimDatabaseSpaceInsufficient(filesize(missingBytes)),
+      l10n.compressDatabaseInsufficientSpace(filesize(missingBytes)),
       context: context,
     );
   } else if (outcomes.any((outcome) => outcome is ReclaimBusy)) {
-    showToastFailed(l10n.reclaimDatabaseSpaceBusy, context: context);
+    showToastFailed(l10n.compressDatabaseBusy, context: context);
   } else if (outcomes.any((outcome) => outcome is ReclaimIndexRebuilding)) {
-    showToast(l10n.reclaimDatabaseSpaceIndexRebuilding, context: context);
+    showToast(l10n.compressDatabaseIndexRebuilding, context: context);
   } else if (outcomes.whereType<Reclaimed>().every((o) => o.freedBytes == 0)) {
-    showToast(l10n.reclaimDatabaseSpaceNothing, context: context);
+    showToast(l10n.compressDatabaseNoSpace, context: context);
   } else {
     showToastSuccessful(context: context);
   }

@@ -270,6 +270,11 @@ class Localization {
     );
   }
 
+  /// `Asset`
+  String get asset {
+    return Intl.message('Asset', name: 'asset', desc: '', args: []);
+  }
+
   /// `Asset Type`
   String get assetType {
     return Intl.message('Asset Type', name: 'assetType', desc: '', args: []);
@@ -353,6 +358,16 @@ class Localization {
   /// `Block`
   String get block {
     return Intl.message('Block', name: 'block', desc: '', args: []);
+  }
+
+  /// `Block Confirmations`
+  String get blockConfirmations {
+    return Intl.message(
+      'Block Confirmations',
+      name: 'blockConfirmations',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Bot not found`
@@ -639,6 +654,16 @@ class Localization {
     return Intl.message('Circles', name: 'circles', desc: '', args: []);
   }
 
+  /// `Another cleanup is running. Please try again later.`
+  String get cleanupRunning {
+    return Intl.message(
+      'Another cleanup is running. Please try again later.',
+      name: 'cleanupRunning',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Clear`
   String get clear {
     return Intl.message('Clear', name: 'clear', desc: '', args: []);
@@ -724,6 +749,56 @@ class Localization {
     return Intl.message(
       'Combine and forward',
       name: 'combineAndForward',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Compress Database`
+  String get compressDatabase {
+    return Intl.message(
+      'Compress Database',
+      name: 'compressDatabase',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The database is busy. Please try again later.`
+  String get compressDatabaseBusy {
+    return Intl.message(
+      'The database is busy. Please try again later.',
+      name: 'compressDatabaseBusy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The search index is still being rebuilt. Please try again later.`
+  String get compressDatabaseIndexRebuilding {
+    return Intl.message(
+      'The search index is still being rebuilt. Please try again later.',
+      name: 'compressDatabaseIndexRebuilding',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not enough disk space. Free up {arg0} more and try again.`
+  String compressDatabaseInsufficientSpace(Object arg0) {
+    return Intl.message(
+      'Not enough disk space. Free up $arg0 more and try again.',
+      name: 'compressDatabaseInsufficientSpace',
+      desc: '',
+      args: [arg0],
+    );
+  }
+
+  /// `There is no space to free.`
+  String get compressDatabaseNoSpace {
+    return Intl.message(
+      'There is no space to free.',
+      name: 'compressDatabaseNoSpace',
       desc: '',
       args: [],
     );
@@ -1134,6 +1209,38 @@ class Localization {
     return Intl.message('Deposit', name: 'deposit', desc: '', args: []);
   }
 
+  /// `Please try a small amount for the first deposit.`
+  String get depositAttention {
+    return Intl.message(
+      'Please try a small amount for the first deposit.',
+      name: 'depositAttention',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, one{Deposit will arrive {arg0} block confirmation} other{Deposit will arrive {arg0} block confirmations}}`
+  String depositConfirmation(num count, Object arg0) {
+    return Intl.plural(
+      count,
+      one: 'Deposit will arrive $arg0 block confirmation',
+      other: 'Deposit will arrive $arg0 block confirmations',
+      name: 'depositConfirmation',
+      desc: '',
+      args: [count, arg0],
+    );
+  }
+
+  /// `Minimum deposit: {arg0} {arg1}`
+  String depositDust(Object arg0, Object arg1) {
+    return Intl.message(
+      'Minimum deposit: $arg0 $arg1',
+      name: 'depositDust',
+      desc: '',
+      args: [arg0, arg1],
+    );
+  }
+
   /// `Deposit Hash`
   String get depositHash {
     return Intl.message(
@@ -1141,6 +1248,106 @@ class Localization {
       name: 'depositHash',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Both Memo and Address are required to deposit {arg0} to your account.`
+  String depositMemoAddressNotice(Object arg0) {
+    return Intl.message(
+      'Both Memo and Address are required to deposit $arg0 to your account.',
+      name: 'depositMemoAddressNotice',
+      desc: '',
+      args: [arg0],
+    );
+  }
+
+  /// `Memo is required, or you will lose your coins.`
+  String get depositMemoNotice {
+    return Intl.message(
+      'Memo is required, or you will lose your coins.',
+      name: 'depositMemoNotice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This address only supports {arg0}.`
+  String depositSupportingSingleToken(Object arg0) {
+    return Intl.message(
+      'This address only supports $arg0.',
+      name: 'depositSupportingSingleToken',
+      desc: '',
+      args: [arg0],
+    );
+  }
+
+  /// `This address supports all tokens based on {arg0} network.`
+  String depositSupportingTokenOfNetwork(Object arg0) {
+    return Intl.message(
+      'This address supports all tokens based on $arg0 network.',
+      name: 'depositSupportingTokenOfNetwork',
+      desc: '',
+      args: [arg0],
+    );
+  }
+
+  /// `Both Tag and Address are required to deposit {arg0} to your account.`
+  String depositTagAddressNotice(Object arg0) {
+    return Intl.message(
+      'Both Tag and Address are required to deposit $arg0 to your account.',
+      name: 'depositTagAddressNotice',
+      desc: '',
+      args: [arg0],
+    );
+  }
+
+  /// `Tag is required, or you will lose your coins.`
+  String get depositTagNotice {
+    return Intl.message(
+      'Tag is required, or you will lose your coins.',
+      name: 'depositTagNotice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This address supports all ERC-20 tokens, such as ETH, XIN, etc.`
+  String get depositTipEth {
+    return Intl.message(
+      'This address supports all ERC-20 tokens, such as ETH, XIN, etc.',
+      name: 'depositTipEth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This invoice supports BTC on Lightning Network, as well as USDT and other Taproot Assets.`
+  String get depositTipLightning {
+    return Intl.message(
+      'This invoice supports BTC on Lightning Network, as well as USDT and other Taproot Assets.',
+      name: 'depositTipLightning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This address supports all TRC-10 and TRC-20 tokens.`
+  String get depositTipTrx {
+    return Intl.message(
+      'This address supports all TRC-10 and TRC-20 tokens.',
+      name: 'depositTipTrx',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deposit {arg0}`
+  String depositToken(Object arg0) {
+    return Intl.message(
+      'Deposit $arg0',
+      name: 'depositToken',
+      desc: '',
+      args: [arg0],
     );
   }
 
@@ -1194,10 +1401,10 @@ class Localization {
     );
   }
 
-  /// `When enabled, new messages sent and received in this chat will disappear after they have been seen. Read the document to **learn more**.`
+  /// `When enabled, new messages sent and received in this chat will disappear after a certain period of time, read the document to **learn more**.`
   String get disappearingMessageHint {
     return Intl.message(
-      'When enabled, new messages sent and received in this chat will disappear after they have been seen. Read the document to **learn more**.',
+      'When enabled, new messages sent and received in this chat will disappear after a certain period of time, read the document to **learn more**.',
       name: 'disappearingMessageHint',
       desc: '',
       args: [],
@@ -1384,10 +1591,10 @@ class Localization {
     );
   }
 
-  /// `Enter your phone number`
+  /// `Enter your mobile number`
   String get enterYourPhoneNumber {
     return Intl.message(
-      'Enter your phone number',
+      'Enter your mobile number',
       name: 'enterYourPhoneNumber',
       desc: '',
       args: [],
@@ -1674,10 +1881,10 @@ class Localization {
     );
   }
 
-  /// `ERROR 20110: Invalid phone number`
+  /// `ERROR 20110: Invalid mobile number`
   String get errorPhoneInvalidFormat {
     return Intl.message(
-      'ERROR 20110: Invalid phone number',
+      'ERROR 20110: Invalid mobile number',
       name: 'errorPhoneInvalidFormat',
       desc: '',
       args: [],
@@ -1694,20 +1901,20 @@ class Localization {
     );
   }
 
-  /// `ERROR 20114: Expired phone verification code`
+  /// `ERROR 20114: Expired verification code`
   String get errorPhoneVerificationCodeExpired {
     return Intl.message(
-      'ERROR 20114: Expired phone verification code',
+      'ERROR 20114: Expired verification code',
       name: 'errorPhoneVerificationCodeExpired',
       desc: '',
       args: [],
     );
   }
 
-  /// `ERROR 20113: Invalid phone verification code`
+  /// `ERROR 20113: Invalid verification code`
   String get errorPhoneVerificationCodeInvalid {
     return Intl.message(
-      'ERROR 20113: Invalid phone verification code',
+      'ERROR 20113: Invalid verification code',
       name: 'errorPhoneVerificationCodeInvalid',
       desc: '',
       args: [],
@@ -1868,10 +2075,10 @@ class Localization {
     );
   }
 
-  /// `ERROR 20122: This phone number is already associated with another account.`
+  /// `ERROR 20122: This mobile number is already associated with another account.`
   String get errorUsedPhone {
     return Intl.message(
-      'ERROR 20122: This phone number is already associated with another account.',
+      'ERROR 20122: This mobile number is already associated with another account.',
       name: 'errorUsedPhone',
       desc: '',
       args: [],
@@ -2138,6 +2345,21 @@ class Localization {
     return Intl.message('Help Center', name: 'helpCenter', desc: '', args: []);
   }
 
+  /// `Hidden Assets`
+  String get hiddenAssets {
+    return Intl.message(
+      'Hidden Assets',
+      name: 'hiddenAssets',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hide`
+  String get hide {
+    return Intl.message('Hide', name: 'hide', desc: '', args: []);
+  }
+
   /// `Hide Mixin`
   String get hideMixin {
     return Intl.message('Hide Mixin', name: 'hideMixin', desc: '', args: []);
@@ -2320,6 +2542,16 @@ class Localization {
     return Intl.message('Light', name: 'light', desc: '', args: []);
   }
 
+  /// `Lightning Address`
+  String get lightningAddress {
+    return Intl.message(
+      'Lightning Address',
+      name: 'lightningAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `linked device`
   String get linkedDevice {
     return Intl.message(
@@ -2495,6 +2727,16 @@ class Localization {
     return Intl.message('Minimize', name: 'minimize', desc: '', args: []);
   }
 
+  /// `Minimum Deposit`
+  String get minimumDeposit {
+    return Intl.message(
+      'Minimum Deposit',
+      name: 'minimumDeposit',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `{count, plural, one{{arg0} Minute} other{{arg0} Minutes}}`
   String minute(num count, Object arg0) {
     return Intl.plural(
@@ -2507,10 +2749,10 @@ class Localization {
     );
   }
 
-  /// `Mixin Messenger Desktop`
+  /// `Mixin Desktop`
   String get mixinMessengerDesktop {
     return Intl.message(
-      'Mixin Messenger Desktop',
+      'Mixin Desktop',
       name: 'mixinMessengerDesktop',
       desc: '',
       args: [],
@@ -2560,6 +2802,11 @@ class Localization {
   /// `Name`
   String get name {
     return Intl.message('Name', name: 'name', desc: '', args: []);
+  }
+
+  /// `Network`
+  String get network {
+    return Intl.message('Network', name: 'network', desc: '', args: []);
   }
 
   /// `Network connection failed`
@@ -2637,6 +2884,16 @@ class Localization {
     return Intl.message('NO FILES', name: 'noFiles', desc: '', args: []);
   }
 
+  /// `No hidden assets`
+  String get noHiddenAssets {
+    return Intl.message(
+      'No hidden assets',
+      name: 'noHiddenAssets',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `NO LINKS`
   String get noLinks {
     return Intl.message('NO LINKS', name: 'noLinks', desc: '', args: []);
@@ -2665,6 +2922,16 @@ class Localization {
   /// `NO RESULTS`
   String get noResults {
     return Intl.message('NO RESULTS', name: 'noResults', desc: '', args: []);
+  }
+
+  /// `No transactions`
+  String get noTransactions {
+    return Intl.message(
+      'No transactions',
+      name: 'noTransactions',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Not found`
@@ -2762,10 +3029,10 @@ class Localization {
     );
   }
 
-  /// `Open in Browser`
+  /// `Open in browser`
   String get openInBrowser {
     return Intl.message(
-      'Open in Browser',
+      'Open in browser',
       name: 'openInBrowser',
       desc: '',
       args: [],
@@ -2849,10 +3116,10 @@ class Localization {
     );
   }
 
-  /// `Phone Number`
+  /// `Mobile Number`
   String get phoneNumber {
     return Intl.message(
-      'Phone Number',
+      'Mobile Number',
       name: 'phoneNumber',
       desc: '',
       args: [],
@@ -3256,6 +3523,16 @@ class Localization {
     );
   }
 
+  /// `Name, Symbol`
+  String get searchPlaceholderAsset {
+    return Intl.message(
+      'Name, Symbol',
+      name: 'searchPlaceholderAsset',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Search Mixin ID or phone number:`
   String get searchPlaceholderNumber {
     return Intl.message(
@@ -3398,10 +3675,10 @@ class Localization {
     );
   }
 
-  /// `Back up your chat history to iCloud. If you lose your iPhone or switch to a new one, you can restore your chat history when you reinstall Mixin Messenger. Messages you back up are not protected by Mixin Messenger end-to-end encryption while in iCloud.`
+  /// `Back up your chat history to iCloud. If you lose your iPhone or switch to a new one, you can restore your chat history when you reinstall Mixin. Messages you back up are not protected by Mixin end-to-end encryption while in iCloud.`
   String get settingBackupTips {
     return Intl.message(
-      'Back up your chat history to iCloud. If you lose your iPhone or switch to a new one, you can restore your chat history when you reinstall Mixin Messenger. Messages you back up are not protected by Mixin Messenger end-to-end encryption while in iCloud.',
+      'Back up your chat history to iCloud. If you lose your iPhone or switch to a new one, you can restore your chat history when you reinstall Mixin. Messages you back up are not protected by Mixin end-to-end encryption while in iCloud.',
       name: 'settingBackupTips',
       desc: '',
       args: [],
@@ -3668,6 +3945,11 @@ class Localization {
     );
   }
 
+  /// `Tag`
+  String get tag {
+    return Intl.message('Tag', name: 'tag', desc: '', args: []);
+  }
+
   /// `Terms of Service`
   String get termsOfService {
     return Intl.message(
@@ -3718,6 +4000,16 @@ class Localization {
     return Intl.message(
       'Toggle chat info',
       name: 'toggleChatInfo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Total Balance`
+  String get totalBalance {
+    return Intl.message(
+      'Total Balance',
+      name: 'totalBalance',
       desc: '',
       args: [],
     );
@@ -4033,10 +4325,10 @@ class Localization {
     );
   }
 
-  /// `This user has deleted their account.`
+  /// `This user has deleted his own account.`
   String get userDeleteHint {
     return Intl.message(
-      'This user has deleted their account.',
+      'This user has deleted his own account.',
       name: 'userDeleteHint',
       desc: '',
       args: [],
@@ -4113,6 +4405,11 @@ class Localization {
     );
   }
 
+  /// `Wallet`
+  String get wallet {
+    return Intl.message('Wallet', name: 'wallet', desc: '', args: []);
+  }
+
   /// `The device has not installed the WebView2 Runtime component. Please download and install WebView2 Runtime first.`
   String get webview2RuntimeInstallDescription {
     return Intl.message(
@@ -4158,10 +4455,10 @@ class Localization {
     return Intl.message('You', name: 'you', desc: '', args: []);
   }
 
-  /// `You deleted this message`
+  /// `You deleted this message.`
   String get youDeletedThisMessage {
     return Intl.message(
-      'You deleted this message',
+      'You deleted this message.',
       name: 'youDeletedThisMessage',
       desc: '',
       args: [],
@@ -4171,66 +4468,6 @@ class Localization {
   /// `Zoom`
   String get zoom {
     return Intl.message('Zoom', name: 'zoom', desc: '', args: []);
-  }
-
-  /// `Another cleanup is running. Try again later`
-  String get cleanupRunning {
-    return Intl.message(
-      'Another cleanup is running. Try again later',
-      name: 'cleanupRunning',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Reclaim Database Space`
-  String get reclaimDatabaseSpace {
-    return Intl.message(
-      'Reclaim Database Space',
-      name: 'reclaimDatabaseSpace',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Not enough disk space. Free up {size} more and try again`
-  String reclaimDatabaseSpaceInsufficient(Object size) {
-    return Intl.message(
-      'Not enough disk space. Free up $size more and try again',
-      name: 'reclaimDatabaseSpaceInsufficient',
-      desc: '',
-      args: [size],
-    );
-  }
-
-  /// `The search index is still being rebuilt, please try again later`
-  String get reclaimDatabaseSpaceIndexRebuilding {
-    return Intl.message(
-      'The search index is still being rebuilt, please try again later',
-      name: 'reclaimDatabaseSpaceIndexRebuilding',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `There is no space to reclaim`
-  String get reclaimDatabaseSpaceNothing {
-    return Intl.message(
-      'There is no space to reclaim',
-      name: 'reclaimDatabaseSpaceNothing',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Database is busy, please try again later`
-  String get reclaimDatabaseSpaceBusy {
-    return Intl.message(
-      'Database is busy, please try again later',
-      name: 'reclaimDatabaseSpaceBusy',
-      desc: '',
-      args: [],
-    );
   }
 }
 
