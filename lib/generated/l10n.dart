@@ -4345,10 +4345,10 @@ class Localization {
     );
   }
 
-  /// `This user has deleted his own account.`
+  /// `This user has deleted their account.`
   String get userDeleteHint {
     return Intl.message(
-      'This user has deleted his own account.',
+      'This user has deleted their account.',
       name: 'userDeleteHint',
       desc: '',
       args: [],

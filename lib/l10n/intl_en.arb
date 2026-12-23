@@ -515,7 +515,7 @@
 "upgrade" : "Upgrade",
 "upgrading" : "Upgrading",
 "useBiometric" : "Use Biometric",
-"userDeleteHint" : "This user has deleted his own account.",
+"userDeleteHint" : "This user has deleted their account.",
 "userNotFound" : "User not found",
 "username" : "Username",
 "valueNow" : "value now {arg0}",

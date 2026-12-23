@@ -1075,7 +1075,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "upgrading": MessageLookupByLibrary.simpleMessage("Upgrading"),
     "useBiometric": MessageLookupByLibrary.simpleMessage("Use Biometric"),
     "userDeleteHint": MessageLookupByLibrary.simpleMessage(
-      "This user has deleted his own account.",
+      "This user has deleted their account.",
     ),
     "userNotFound": MessageLookupByLibrary.simpleMessage("User not found"),
     "username": MessageLookupByLibrary.simpleMessage("Username"),
