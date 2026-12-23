@@ -341,7 +341,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "confirm": MessageLookupByLibrary.simpleMessage("Подтвердить"),
     "confirmPasscodeDesc": MessageLookupByLibrary.simpleMessage(
-      "Войдите еще раз, чтобы подтвердить пароль.",
+      "Повторно введите код доступа для подтверждения.",
     ),
     "confirmSyncChatsFromPhone": MessageLookupByLibrary.simpleMessage(
       "Вы уверены, что синхронизируете историю чата с телефона?",
@@ -467,7 +467,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "disappearingMessageHint": MessageLookupByLibrary.simpleMessage(
       "Если эта функция включена, отправленные и полученные новые сообщения в этом чате исчезнут через определённый период времени. Прочтите документ, чтобы **узнать больше**",
     ),
-    "discard": MessageLookupByLibrary.simpleMessage("Отменить"),
+    "discard": MessageLookupByLibrary.simpleMessage("Удалить"),
     "discardRecordingWarning": MessageLookupByLibrary.simpleMessage(
       "Вы уверены, что хотите остановить запись и удалить голосовое сообщение?",
     ),
