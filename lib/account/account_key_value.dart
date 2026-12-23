@@ -14,6 +14,7 @@ class AccountKeyValue extends HiveKeyValue {
   static const _primarySessionId = 'primarySessionId';
   static const _hasNewAlbum = 'hasNewAlbum';
   static const _keyRecentUsedEmoji = 'recentUsedEmoji';
+  static const _keyEmojiSkinTones = 'emojiSkinTones';
   static const _deviceId = 'deviceId';
   static const _alreadyCleanupQuoteContent = 'alreadyCleanupQuoteContent';
 
@@ -46,6 +47,24 @@ class AccountKeyValue extends HiveKeyValue {
   List<String> get recentUsedEmoji => _recentUsedEmoji ??=
       (box.get(_keyRecentUsedEmoji, defaultValue: []) as List).cast<String>();
 
+  Map<String, String>? _emojiSkinTones;
+
+  Map<String, String> get emojiSkinTones =>
+      _emojiSkinTones ??= Map<String, String>.from(
+        box.get(_keyEmojiSkinTones, defaultValue: const <String, String>{})
+            as Map,
+      );
+
+  void setEmojiSkinTone(String baseEmoji, String variant) {
+    if (variant == baseEmoji) {
+      if (emojiSkinTones.remove(baseEmoji) == null) return;
+    } else {
+      if (emojiSkinTones[baseEmoji] == variant) return;
+      emojiSkinTones[baseEmoji] = variant;
+    }
+    box.put(_keyEmojiSkinTones, emojiSkinTones);
+  }
+
   bool get alreadyCleanupQuoteContent =>
       box.get(_alreadyCleanupQuoteContent, defaultValue: false) as bool;
 
@@ -69,6 +88,7 @@ class AccountKeyValue extends HiveKeyValue {
   @override
   Future delete() {
     _recentUsedEmoji = null;
+    _emojiSkinTones = null;
     return super.delete();
   }
 }
