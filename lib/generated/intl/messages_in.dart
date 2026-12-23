@@ -690,7 +690,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hiddenAssets": MessageLookupByLibrary.simpleMessage("Aset Tersembunyi"),
     "hide": MessageLookupByLibrary.simpleMessage("Sembunyikan"),
     "hideMixin": MessageLookupByLibrary.simpleMessage("Sembunyikan Mixin"),
-    "host": MessageLookupByLibrary.simpleMessage("Pembawa acara"),
+    "host": MessageLookupByLibrary.simpleMessage("Alamat host"),
     "hour": m36,
     "howAreYou": MessageLookupByLibrary.simpleMessage("Hai, apa kabar?"),
     "iAmGood": MessageLookupByLibrary.simpleMessage("Saya baik-baik saja."),
@@ -848,7 +848,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "picturesAndVideos": MessageLookupByLibrary.simpleMessage("Gambar & Video"),
     "pinTitle": MessageLookupByLibrary.simpleMessage("Pin"),
     "pinnedMessageTitle": m48,
-    "port": MessageLookupByLibrary.simpleMessage("Pelabuhan"),
+    "port": MessageLookupByLibrary.simpleMessage("Port"),
     "post": MessageLookupByLibrary.simpleMessage("Postingan"),
     "preferences": MessageLookupByLibrary.simpleMessage("Preferensi"),
     "previousConversation": MessageLookupByLibrary.simpleMessage(
