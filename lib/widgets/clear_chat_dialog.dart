@@ -114,7 +114,7 @@ VoidCallback _showProgress(BuildContext context, _Progress progress) {
             valueColor: AlwaysStoppedAnimation(Colors.white),
             strokeWidth: 3,
           ),
-          text: value == null
+          text: value == null || value.deleted >= value.total
               ? context.l10n.loading
               : '${value.deleted} / ${value.total}',
           ignoring: false,
