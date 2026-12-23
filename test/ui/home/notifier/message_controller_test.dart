@@ -73,7 +73,7 @@ void main() {
     late MixinDatabase mixinDatabase;
     late MessageController controller;
     late _FakeConversationNotifier conversation;
-    // A page query waits for this gate after it reads the database.
+    // A query waits for this gate after it reads the database.
     Completer<void>? gate;
 
     Future<void> until(bool Function() test) async {
@@ -131,7 +131,11 @@ void main() {
         mentionCache: mentionCache,
         accountServer: _FakeAccountServer(),
         messageWindowLoader: MessageWindowLoader(
-          recentMessages: real.recentMessages,
+          recentMessages: (conversationId, limit) async {
+            final messages = await real.recentMessages(conversationId, limit);
+            if (conversationId == _conversationId) await gate?.future;
+            return messages;
+          },
           messageOrderInfo: real.messageOrderInfo,
           beforeMessages: (anchor, conversationId, limit) async {
             final messages = await real.beforeMessages(
@@ -243,6 +247,23 @@ void main() {
           ),
           'user',
         );
+
+    test('keeps changes made while the window reloads', () async {
+      await mixinDatabase.customStatement(
+        "DELETE FROM messages WHERE message_id < '${_id(19)}'",
+      );
+      gate = Completer();
+      DataBaseEventBus.instance.clearChat(_conversationId);
+      await pumpEventQueue();
+
+      await insertMessage('new', DateTime(2026, 1, 1, 13));
+      await mixinDatabase.messageDao.deleteMessage(_conversationId, _id(19));
+      await pumpEventQueue();
+
+      gate!.complete();
+      await until(() => !ids().contains(_id(10)));
+      expect(ids(), [_id(20), 'new']);
+    });
 
     group('a window with the whole chat', () {
       setUp(() async {

@@ -481,6 +481,9 @@ void main() {
         "BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END",
       );
       await expectLater(account.cleaner.run('c1'), throwsA(anything));
+      expect(await account.column('message_mentions'), {
+        for (var i = 1; i <= 4; i++) 'old$i',
+      });
       await account.main.customStatement('DROP TRIGGER full');
       expect(
         await account.column(
@@ -536,6 +539,24 @@ void main() {
     await account.pin('old1');
     await account.cleaner.run('c1');
     expect(await account.column('pin_messages'), isEmpty);
+    expect(await account.column('message_mentions'), isEmpty);
+  });
+
+  test('messages that expire during a clear leave no mention', () async {
+    late final _Account account;
+    var pauses = 0;
+    account = await _account(
+      batchSize: 1,
+      pause: () async {
+        if (++pauses != 1) return;
+        for (final id in ['old1', 'old2']) {
+          await account.main.messageDao.deleteMessage('c1', id);
+        }
+      },
+    );
+    await account.addMessage('old1');
+    await account.addMessage('old2');
+    await account.cleaner.run('c1');
     expect(await account.column('message_mentions'), isEmpty);
   });
 
@@ -696,12 +717,20 @@ category TEXT NOT NULL, user_id TEXT NOT NULL, created_at INTEGER NOT NULL)''',
     );
     await account.addMessage('old1');
     await account.addMessage('old2');
+    await account.main.customStatement(
+      'UPDATE conversations SET unseen_message_count = 2',
+    );
     var done = false;
     final clear = account.cleaner.run('c1').then((_) => done = true);
     await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(pauses, 2);
     expect(await account.column('messages'), isEmpty);
     expect(done, isFalse);
+    // A quit now must not leave an empty chat with unread messages.
+    final conversation = await account.main.conversationDao
+        .conversationById('c1')
+        .getSingle();
+    expect(conversation?.unseenMessageCount, 0);
     // The index still has them, but a search shows no deleted message.
     final fts = account.db.ftsDatabase;
     expect(await account.column('messages_metas', database: fts), hasLength(2));

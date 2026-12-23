@@ -44,23 +44,25 @@ class ChatCleaner {
                   )
                   .getSingle())
               .read<int>('cnt');
-      try {
-        await _deleteOldMessages(
-          conversationId,
-          onDeleted: (deleted) => onProgress?.call(deleted, total),
-        );
-      } finally {
-        await _database.ftsMutationOwner.applyQueuedDeletes();
-      }
-      if (deleteConversation) {
-        await db.conversationDao.deleteEmptyConversation(conversationId);
-      }
+      await _deleteOldMessages(
+        conversationId,
+        onDeleted: (deleted) => onProgress?.call(deleted, total),
+      );
     } finally {
       await _database.transaction(() async {
         // First, so that no message arrives between the count and its write.
         await (db.delete(
           db.clearChatOperations,
         )..where((t) => t.conversationId.equals(conversationId))).go();
+        // Expired messages leave their mention behind, so batches cannot find
+        // every mention. The worker writes a mention before its message, and
+        // deletes the flood message after both.
+        await db.customStatement(
+          'DELETE FROM message_mentions WHERE conversation_id = ? '
+          'AND message_id NOT IN (SELECT message_id FROM messages) '
+          'AND message_id NOT IN (SELECT message_id FROM flood_messages)',
+          [conversationId],
+        );
         await db.messageDao.takeUnseen(_currentUserId, conversationId);
         final last =
             await (db.select(db.messages)
@@ -85,6 +87,11 @@ class ChatCleaner {
         ..updateMessageMentionsForConversation(conversationId)
         ..updateConversation(conversationId)
         ..clearChat(conversationId);
+      // Last, because it can take long and the next start can finish it.
+      await _database.ftsMutationOwner.applyQueuedDeletes();
+    }
+    if (deleteConversation) {
+      await db.conversationDao.deleteEmptyConversation(conversationId);
     }
   });
 
@@ -97,14 +104,6 @@ class ChatCleaner {
       [conversationId],
     );
     await db.pinMessageDao.deleteByConversationId(conversationId);
-    // Expired messages leave their mention behind, so batches cannot find
-    // every mention. The worker writes a mention before its message, and
-    // deletes the flood message after both.
-    await db.customStatement(
-      'DELETE FROM message_mentions WHERE conversation_id = ? '
-      'AND message_id NOT IN (SELECT message_id FROM flood_messages)',
-      [conversationId],
-    );
   });
 
   Future<void> _deleteOldMessages(

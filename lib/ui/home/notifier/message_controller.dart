@@ -295,8 +295,8 @@ class MessageController extends ValueNotifier<MessageState> {
   var _generation = 0;
   var _loadAfterInFlight = false;
   var _loadBeforeInFlight = false;
-  // Live changes by message ID for each page load in flight. Null is a
-  // delete.
+  // Live changes by message ID for each page or window load in flight. Null
+  // is a delete.
   final _pageChanges = <Map<String, MessageItem?>>[];
   var _disposed = false;
   final MessageWindowLoader _messageWindowLoader;
@@ -426,31 +426,44 @@ class MessageController extends ValueNotifier<MessageState> {
       'forceLatest=$forceLatest limit=$finalLimit',
     );
 
-    final messageState = await _resetMessageList(
-      conversationId,
-      finalLimit,
-      anchor: windowAnchor,
-    );
-    if (!_isCurrent(generation, conversationId)) return;
+    final changes = <String, MessageItem?>{};
+    _pageChanges.add(changes);
+    try {
+      final messageState = await _resetMessageList(
+        conversationId,
+        finalLimit,
+        anchor: windowAnchor,
+      );
+      if (!_isCurrent(generation, conversationId)) return;
 
-    final nextState = _pretreatment(
-      messageState.copyWith(
-        refreshKey: Object(),
-        lastReadMessageId: resolvedLastReadMessageId,
-      ),
-    );
-    traceChatJump(
-      'message init loaded '
-      'conv=${shortMessageId(conversationId)} '
-      'lastRead=${shortMessageId(nextState.lastReadMessageId)} '
-      '${_formatWindow(nextState)}',
-    );
-    await Future.wait([
-      _preCacheMentionSafely(nextState),
-      _prepareLinksSafely(nextState.list),
-    ]);
-    if (!_isCurrent(generation, conversationId)) return;
-    _emit(nextState, warmMentionCache: false);
+      final nextState = _pretreatment(
+        messageState.copyWith(
+          refreshKey: Object(),
+          lastReadMessageId: resolvedLastReadMessageId,
+        ),
+      );
+      traceChatJump(
+        'message init loaded '
+        'conv=${shortMessageId(conversationId)} '
+        'lastRead=${shortMessageId(nextState.lastReadMessageId)} '
+        '${_formatWindow(nextState)}',
+      );
+      await Future.wait([
+        _preCacheMentionSafely(nextState),
+        _prepareLinksSafely(nextState.list),
+      ]);
+      if (!_isCurrent(generation, conversationId)) return;
+      _emit(nextState, warmMentionCache: false);
+    } finally {
+      _pageChanges.remove(changes);
+    }
+    // The window was read before these changes, so they go in as if they
+    // arrived now.
+    for (final MapEntry(key: id, value: message) in changes.entries) {
+      if (message == null) _deleteMessage(id);
+    }
+    final messages = changes.values.nonNulls.toList();
+    if (messages.isNotEmpty) _insertOrReplaceCurrentConversation(messages);
   }
 
   MessageWindowAnchor _resolveWindowAnchor({
