@@ -26,14 +26,14 @@ void main() {
     );
     expect(
       text(participantUserId: 'me', participantFullName: 'Me'),
-      'You deleted this message',
+      'You deleted this message.',
     );
     expect(text(participantUserId: 'admin'), 'This message was deleted');
   });
 
   test('falls back to the sender without a recorded actor', () {
     expect(text(), 'Sender deleted this message.');
-    expect(text(senderId: 'me'), 'You deleted this message');
+    expect(text(senderId: 'me'), 'You deleted this message.');
     expect(text(senderFullName: null), 'This message was deleted');
   });
 }
