@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:drift/native.dart';
 import 'package:flutter_app/account/account_server.dart';
 import 'package:flutter_app/db/database.dart';
+import 'package:flutter_app/db/database_event_bus.dart';
 import 'package:flutter_app/db/fts_database.dart';
 import 'package:flutter_app/db/mixin_database.dart';
 import 'package:flutter_app/enum/message_category.dart';
@@ -180,6 +181,15 @@ void main() {
 
       expect(ids(), [for (var i = 1; i <= 20; i++) _id(i)]);
       expect(controller.value.top.first.type, MessageCategory.secret);
+    });
+
+    test('a clear of the chat removes its messages from the window', () async {
+      await mixinDatabase.customStatement('DELETE FROM messages');
+      DataBaseEventBus.instance.clearChat('other');
+      await pumpEventQueue();
+      expect(ids(), isNotEmpty);
+      DataBaseEventBus.instance.clearChat(_conversationId);
+      await until(() => ids().isEmpty);
     });
 
     test('keeps a delete that arrives while an older page loads', () async {

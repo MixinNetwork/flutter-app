@@ -29,7 +29,6 @@ import '../chat/image_editor.dart';
 import '../conversation/conversation_focus.dart';
 import '../conversation_info_destination.dart';
 import '../notifier/chat_side_notifier.dart';
-import '../notifier/message_controller.dart';
 import 'shared_apps_page.dart';
 
 class ChatInfoPage extends HookConsumerWidget {
@@ -522,12 +521,7 @@ class ChatInfoPage extends HookConsumerWidget {
                         context.l10n.clearChat,
                       );
                       if (result == null) return;
-                      await clearChatWithProgress(
-                        context,
-                        conversationId,
-                        onDeleted: () =>
-                            context.read<MessageController>().reload(),
-                      );
+                      await clearChatWithProgress(context, conversationId);
                     },
                   ),
                   if (isGroupConversation)

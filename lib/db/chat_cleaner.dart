@@ -11,10 +11,16 @@ import 'destructive_operation_lock.dart';
 /// A message that arrives later is never touched. If the app quits or a batch
 /// fails, the rest of the old messages stays, and the user can clear again.
 class ChatCleaner {
-  new(this._database, this._media, {this._batchSize = kDbDeleteLimit});
+  new(
+    this._database,
+    this._media, {
+    required this._currentUserId,
+    this._batchSize = kDbDeleteLimit,
+  });
 
   final Database _database;
   final AttachmentUtilBase _media;
+  final String _currentUserId;
   final int _batchSize;
 
   static const _oldMessages =
@@ -50,12 +56,35 @@ class ChatCleaner {
         await db.conversationDao.deleteEmptyConversation(conversationId);
       }
     } finally {
+      await _database.transaction(() async {
+        // First, so that no message arrives between the count and its write.
+        await (db.delete(
+          db.clearChatOperations,
+        )..where((t) => t.conversationId.equals(conversationId))).go();
+        await db.messageDao.takeUnseen(_currentUserId, conversationId);
+        final last =
+            await (db.select(db.messages)
+                  ..where((t) => t.conversationId.equals(conversationId))
+                  ..orderBy([
+                    (t) => OrderingTerm.desc(t.createdAt),
+                    (t) => OrderingTerm.desc(t.rowId),
+                  ])
+                  ..limit(1))
+                .getSingleOrNull();
+        // An empty chat keeps its time, and so its place in the list.
+        if (last != null) {
+          await db.conversationDao.updateLastSentMessage(
+            conversationId,
+            last.messageId,
+            last.createdAt,
+            cleanDraft: false,
+          );
+        }
+      });
       DataBaseEventBus.instance
         ..updateMessageMentionsForConversation(conversationId)
-        ..updateConversation(conversationId);
-      await (db.delete(
-        db.clearChatOperations,
-      )..where((t) => t.conversationId.equals(conversationId))).go();
+        ..updateConversation(conversationId)
+        ..clearChat(conversationId);
     }
   });
 
@@ -69,11 +98,11 @@ class ChatCleaner {
     );
     await db.pinMessageDao.deleteByConversationId(conversationId);
     // Expired messages leave their mention behind, so batches cannot find
-    // every mention. The newest one stays: the worker writes a mention just
-    // before its message.
+    // every mention. The worker writes a mention before its message, and
+    // deletes the flood message after both.
     await db.customStatement(
       'DELETE FROM message_mentions WHERE conversation_id = ? '
-      'AND rowid < (SELECT MAX(rowid) FROM message_mentions)',
+      'AND message_id NOT IN (SELECT message_id FROM flood_messages)',
       [conversationId],
     );
   });

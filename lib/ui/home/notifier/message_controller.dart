@@ -278,6 +278,11 @@ class MessageController extends ValueNotifier<MessageState> {
         DataBaseEventBus.instance.deleteMessageIdStream.listen((messageIds) {
           messageIds.forEach(_deleteMessage);
         }),
+      )
+      ..add(
+        DataBaseEventBus.instance.clearChatStream
+            .where((id) => id == conversationNotifier.state?.conversationId)
+            .listen((_) => reload()),
       );
   }
 

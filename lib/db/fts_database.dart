@@ -176,13 +176,27 @@ class FtsDatabase extends _$FtsDatabase {
 
   /// Runs the same-file SQL rebuild until completion, checkpointing WAL
   /// periodically. Returns `false` if skipped due to insufficient disk or if
-  /// no legacy rebuild is pending.
+  /// no legacy rebuild is pending. A call during a rebuild joins it.
   Future<bool> rebuildAll({
     required Directory dbDir,
     int batchSize = 5000,
     int checkpointEveryBatches = 10,
     FreeBytesProvider freeBytesProvider =
         DatabaseSpaceReclaimer.defaultFreeBytes,
+  }) => _rebuild ??= _rebuildAll(
+    dbDir: dbDir,
+    batchSize: batchSize,
+    checkpointEveryBatches: checkpointEveryBatches,
+    freeBytesProvider: freeBytesProvider,
+  ).whenComplete(() => _rebuild = null);
+
+  Future<bool>? _rebuild;
+
+  Future<bool> _rebuildAll({
+    required Directory dbDir,
+    required int batchSize,
+    required int checkpointEveryBatches,
+    required FreeBytesProvider freeBytesProvider,
   }) async {
     if (!await hasLegacyTables()) return false;
     final missing = await missingBytesForRebuild(

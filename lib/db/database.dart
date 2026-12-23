@@ -168,12 +168,18 @@ class Database {
     await messageMentionDao.deleteMessageMention(
       MessageMention(messageId: messageId, conversationId: conversationId),
     );
-    await messageDao.recallMessage(
-      conversationId,
-      messageId,
-      actorUserId: actorUserId,
-      currentUserId: currentUserId,
-    );
+    await transaction(() async {
+      // If the app quits before the delete below, the next start does it.
+      await ftsMutationOwner.enqueueDeletes([messageId]);
+      await messageDao.recallMessage(
+        conversationId,
+        messageId,
+        actorUserId: actorUserId,
+        currentUserId: currentUserId,
+      );
+    });
+    // A separate reader can handle the DAO events before the commit.
+    messageDao.notifyRecalled(conversationId, messageId);
     final quoteMessage = await messageDao.findMessageItemById(
       conversationId,
       messageId,

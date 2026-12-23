@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../utils/extension/extension.dart';
@@ -29,7 +27,6 @@ Future<bool> clearChatWithProgress(
   BuildContext context,
   String conversationId, {
   bool deleteConversation = false,
-  FutureOr<void> Function()? onDeleted,
   DeleteConversationMessagesFn? deleteMessages,
   void Function(Object error)? onError,
 }) async {
@@ -50,9 +47,6 @@ Future<bool> clearChatWithProgress(
       await clear.done;
     } finally {
       closeDialog();
-    }
-    if (context.mounted && onDeleted != null) {
-      await onDeleted();
     }
     return true;
   } catch (error, stackTrace) {

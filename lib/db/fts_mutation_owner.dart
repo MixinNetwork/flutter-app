@@ -84,7 +84,7 @@ class FtsMutationOwner {
       await _removePending(ids);
     } catch (error, stackTrace) {
       e('FtsMutationOwner.deleteMessageIds failed: $error\n$stackTrace');
-      await _enqueueDeletes(ids);
+      await enqueueDeletes(ids);
     }
   }
 
@@ -96,7 +96,7 @@ class FtsMutationOwner {
         await _deleteUnlessLive(ids);
       } catch (error, stackTrace) {
         e('FtsMutationOwner.deleteStale failed: $error\n$stackTrace');
-        await _enqueueDeletes(ids);
+        await enqueueDeletes(ids);
       }
     }
   }
@@ -217,7 +217,8 @@ class FtsMutationOwner {
     await applyQueuedDeletes();
   }
 
-  Future<void> _enqueueDeletes(List<String> messageIds) async {
+  /// Queues a check of the index of each message for the next start.
+  Future<void> enqueueDeletes(List<String> messageIds) async {
     await mixinDatabase.transaction(() async {
       for (final messageId in messageIds) {
         await mixinDatabase.customStatement(

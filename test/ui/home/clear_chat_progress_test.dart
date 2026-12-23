@@ -91,55 +91,6 @@ void main() {
     expect(attempt, 2);
   });
 
-  testWidgets('clear chat ignores callback after unmount', (tester) async {
-    late BuildContext capturedContext;
-    final showChild = ValueNotifier<bool>(true);
-    await tester.pumpWidget(
-      wrapApp(
-        ValueListenableBuilder<bool>(
-          valueListenable: showChild,
-          builder: (context, show, _) {
-            if (!show) return const SizedBox.shrink();
-            return Builder(
-              builder: (innerContext) {
-                capturedContext = innerContext;
-                return const SizedBox.shrink();
-              },
-            );
-          },
-        ),
-      ),
-    );
-    await tester.pump();
-
-    final completer = Completer<void>();
-    var callbackCalled = false;
-
-    final future = clearChatWithProgress(
-      capturedContext,
-      'conv-unmount',
-      deleteMessages: (
-        conversationId, {
-        deleteConversation = false,
-        onProgress,
-      }) => completer.future,
-      onDeleted: () async {
-        callbackCalled = true;
-      },
-    );
-    await tester.pump();
-
-    showChild.value = false;
-    await tester.pump();
-
-    completer.complete();
-    final result = await future;
-    await tester.pump();
-
-    expect(result, isTrue);
-    expect(callbackCalled, isFalse);
-  });
-
   Future<BuildContext> pumpContext(WidgetTester tester) async {
     await tester.pumpWidget(wrapApp(const SizedBox.shrink()));
     await tester.pump();
@@ -157,7 +108,6 @@ void main() {
       final context = await pumpContext(tester);
       final gate = Completer<void>();
       var starts = 0;
-      var deleted = 0;
       late void Function(int deleted, int total) report;
       Future<bool> clear() => clearChatWithProgress(
         context,
@@ -167,7 +117,6 @@ void main() {
           report = onProgress!;
           return gate.future;
         },
-        onDeleted: () => deleted++,
       );
 
       final first = clear();
@@ -194,7 +143,6 @@ void main() {
       expect(await second, isTrue);
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('6 / 9'), findsNothing);
-      expect(deleted, 2);
     });
   }
 

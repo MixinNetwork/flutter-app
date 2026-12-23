@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -171,9 +172,21 @@ class DatabaseSpaceReclaimer {
         dbDir: ftsDbFile.parent,
         freeBytesProvider: freeBytesProvider,
       );
-      return missing > 0
-          ? ReclaimNeedsSpace(missing)
-          : const ReclaimIndexRebuilding();
+      if (missing > 0) return ReclaimNeedsSpace(missing);
+      // The rebuild at the start stops when space is short.
+      unawaited(
+        ftsDatabase
+            .rebuildAll(
+              dbDir: ftsDbFile.parent,
+              freeBytesProvider: freeBytesProvider,
+            )
+            .then<void>(
+              (_) {},
+              onError: (Object error, StackTrace stackTrace) =>
+                  e('failed to run FTS v2 rebuild: $error, $stackTrace'),
+            ),
+      );
+      return const ReclaimIndexRebuilding();
     }
 
     Future<ReclaimOutcome> guard(Future<ReclaimOutcome> Function() run) async {

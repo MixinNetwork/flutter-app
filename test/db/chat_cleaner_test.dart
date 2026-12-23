@@ -8,6 +8,7 @@ import 'package:drift/drift.dart' hide isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_app/db/chat_cleaner.dart';
 import 'package:flutter_app/db/database.dart';
+import 'package:flutter_app/db/database_event_bus.dart';
 import 'package:flutter_app/db/fts_database.dart';
 import 'package:flutter_app/db/mixin_database.dart';
 import 'package:flutter_app/enum/message_category.dart';
@@ -128,6 +129,7 @@ class _Account {
     cleaner = ChatCleaner(
       db,
       _Media(p.join(dir.path, 'Media'), () => pause?.call() ?? Future.value()),
+      currentUserId: 'me',
       batchSize: batchSize,
     );
   }
@@ -528,15 +530,65 @@ void main() {
       "INSERT INTO message_mentions VALUES ('expired', 'c1', 0)",
     );
     await account.addMessage('old1');
+    await account.main.customStatement(
+      "INSERT INTO message_mentions VALUES ('deleted', 'c1', 0)",
+    );
     await account.pin('old1');
     await account.cleaner.run('c1');
     expect(await account.column('pin_messages'), isEmpty);
     expect(await account.column('message_mentions'), isEmpty);
   });
 
+  test('a clear counts only the messages that arrived during it', () async {
+    late final _Account account;
+    var pauses = 0;
+    account = await _account(
+      batchSize: 1,
+      pause: () async {
+        if (++pauses != 2) return;
+        // It was sent before the old message that is still there.
+        await account.main.messageDao.insert(
+          Message(
+            messageId: 'new',
+            conversationId: 'c1',
+            userId: 'user-1',
+            category: MessageCategory.plainText,
+            status: MessageStatus.delivered,
+            createdAt: DateTime.utc(2025),
+          ),
+          'me',
+        );
+        // The worker updates the conversation from the rows of this moment.
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      },
+    );
+    await account.addMessage('old1');
+    await account.addMessage('old2');
+    await account.main.customStatement(
+      "UPDATE messages SET status = 'DELIVERED'",
+    );
+    final cleared = expectLater(
+      DataBaseEventBus.instance.clearChatStream,
+      emits('c1'),
+    );
+
+    await account.cleaner.run('c1', deleteConversation: true);
+    await cleared;
+
+    final conversation = await account.main.conversationDao
+        .conversationById('c1')
+        .getSingle();
+    expect(conversation?.unseenMessageCount, 1);
+    expect(conversation?.lastMessageId, 'new');
+    expect(conversation?.lastMessageCreatedAt, DateTime.utc(2025));
+  });
+
   test('clear keeps a mention whose message is about to arrive', () async {
     final account = await _account();
     await account.addMessage('old1');
+    await account.main.customStatement(
+      "INSERT INTO flood_messages VALUES ('arriving', '', 0)",
+    );
     await account.main.customStatement(
       "INSERT INTO message_mentions VALUES ('arriving', 'c1', 0)",
     );

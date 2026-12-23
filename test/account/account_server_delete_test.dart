@@ -61,12 +61,15 @@ void main() {
       fts = _Fts(NativeDatabase.memory()),
     );
     addTearDown(database.dispose);
-    server = AccountServer(
-      multiAuthNotifier: _Auth(),
-      settingChangeNotifier: _Settings(),
-      database: database,
-      currentConversationId: () => null,
-    )..attachmentUtil = _Attachments(dir.path);
+    server =
+        AccountServer(
+            multiAuthNotifier: _Auth(),
+            settingChangeNotifier: _Settings(),
+            database: database,
+            currentConversationId: () => null,
+          )
+          ..userId = 'me'
+          ..attachmentUtil = _Attachments(dir.path);
 
     final db = database.mixinDatabase;
     await db

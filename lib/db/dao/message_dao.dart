@@ -1447,6 +1447,9 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
         type: MessageCategory.messageRecall,
       ),
     );
+    DataBaseEventBus.instance.updatePinMessage([
+      MiniMessageItem(messageId: messageId, conversationId: conversationId),
+    ]);
   }
 
   Future<MessageOrderInfo?> messageOrderInfo(String messageId) async {

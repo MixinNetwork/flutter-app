@@ -238,11 +238,19 @@ void main() {
 
   test('an unfinished index rebuild is reported', () async {
     final account = await _account(legacyIndexRows: 1000);
-    expect((await account.reclaim()).fts, isA<ReclaimIndexRebuilding>());
     // The rebuild needs 900 bytes for each of the 1000 rows.
     final short = await account.reclaim(freeBytes: (_) => 800 * 1000);
     expect(short.fts, isA<ReclaimNeedsSpace>());
     expect(await account.fts.hasLegacyTables(), isTrue);
+
+    expect((await account.reclaim()).fts, isA<ReclaimIndexRebuilding>());
+    // Without space, only a rebuild that already runs can finish.
+    final finished = await account.fts.rebuildAll(
+      dbDir: account.dir,
+      freeBytesProvider: (_) async => 0,
+    );
+    expect(finished, isTrue);
+    expect(await account.fts.hasLegacyTables(), isFalse);
   });
 
   test('a half-done rebuild needs space only for the other rows', () async {

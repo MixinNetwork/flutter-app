@@ -1,6 +1,7 @@
 @TestOn('linux || mac-os')
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart'
@@ -567,6 +568,43 @@ void main() {
       await ftsDb.customSelect('SELECT rowid FROM messages_fts').get(),
       isEmpty,
     );
+    expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
+  });
+
+  test('a quit after a recall leaves its index delete in the queue', () async {
+    final mainDb = MixinDatabase(NativeDatabase.memory());
+    final ftsDb = FtsDatabase(NativeDatabase.memory());
+    addTearDown(mainDb.close);
+    addTearDown(ftsDb.close);
+    final message = _makeMessage('recalled');
+    await mainDb.into(mainDb.messages).insert(message);
+    final owner = FtsMutationOwner(mixinDatabase: mainDb, ftsDatabase: ftsDb);
+    await owner.insertMessage(message);
+    final quit = Completer<void>();
+    unawaited(
+      Database(
+        mainDb,
+        ftsDb,
+        ftsMutationOwner: FtsMutationOwner(
+          mixinDatabase: mainDb,
+          ftsDatabase: ftsDb,
+          deleteExecutor: (_) {
+            quit.complete();
+            return Completer<void>().future;
+          },
+        ),
+      ).recallMessage(
+        'conv-1',
+        'recalled',
+        actorUserId: 'user-1',
+        currentUserId: 'user-1',
+      ),
+    );
+    await quit.future;
+
+    await owner.reconcilePendingMutations();
+
+    expect(await ftsDb.select(ftsDb.messagesMetas).get(), isEmpty);
     expect(await mainDb.select(mainDb.ftsPendingMutations).get(), isEmpty);
   });
 

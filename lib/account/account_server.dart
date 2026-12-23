@@ -1757,7 +1757,7 @@ class AccountServer {
     String conversationId, {
     bool deleteConversation = false,
     void Function(int deleted, int total)? onProgress,
-  }) => ChatCleaner(database, attachmentUtil).run(
+  }) => ChatCleaner(database, attachmentUtil, currentUserId: userId).run(
     conversationId,
     deleteConversation: deleteConversation,
     onProgress: onProgress,
