@@ -77,9 +77,9 @@ final fiatRateProvider = StreamProvider.autoDispose<double?>((ref) {
     authAccountProvider.select((value) => value?.fiatCurrency),
   );
   if (fiatCurrency == null) {
-    return const Stream.empty();
+    return Stream.value(null);
   }
   return (db.select(db.fiats)..where((tbl) => tbl.code.equals(fiatCurrency)))
       .map((e) => e.rate)
-      .watchSingle();
+      .watchSingleOrNull();
 });

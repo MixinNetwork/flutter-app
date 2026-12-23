@@ -135,6 +135,22 @@ void main() {
     'is_primary': true,
   };
 
+  test('fetchDepositEntry skips an entry of another chain', () async {
+    final fake = fakeClient({
+      'data': [
+        {...badEntry, 'chain_id': 'other', 'destination': 'other-addr'},
+        badEntry,
+      ],
+    });
+    final entry = await fetchDepositEntry(
+      fake.client,
+      chainId: 'chain',
+      assetId: 'asset',
+      isSignatureValid: (_) => true,
+    );
+    expect(entry?.destination, 'addr');
+  });
+
   test(
     'fetchDepositEntryRetrying asks again while the signature is bad',
     () async {

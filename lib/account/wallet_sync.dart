@@ -148,7 +148,6 @@ class _Coalesced {
         await _run();
       } catch (error, stacktrace) {
         e('WalletSync $_name: $error $stacktrace');
-        return;
       }
     } while (_again);
   }

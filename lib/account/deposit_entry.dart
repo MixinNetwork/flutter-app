@@ -1,9 +1,9 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
 import 'package:convert/convert.dart';
 import 'package:ed25519_edwards/ed25519_edwards.dart' as ed;
+import 'package:flutter/foundation.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 
 // The keys that sign deposit entries. Android and iOS use the same keys.
@@ -43,19 +43,23 @@ bool isDepositSignatureValid({
 }
 
 /// Returns the primary deposit entry of [chainId] for [assetId], or null when
-/// no primary entry has a valid signature.
+/// no primary entry of that chain has a valid signature. The signature does
+/// not cover the chain.
 Future<SafeDepositEntry?> fetchDepositEntry(
   Client client, {
   required String chainId,
   required String assetId,
+  @visibleForTesting
+  bool Function(SafeDepositEntry entry) isSignatureValid =
+      isDepositEntrySignatureValid,
 }) async {
   final entries = (await client.utxoApi.createSafeDepositEntries(
     chainId: chainId,
     assetId: assetId,
   )).data;
   return entries
-      .where(isDepositEntrySignatureValid)
-      .firstWhereOrNull((e) => e.isPrimary);
+      .where(isSignatureValid)
+      .firstWhereOrNull((e) => e.isPrimary && e.chainId == chainId);
 }
 
 /// Returns the primary deposit entry with a valid signature, and asks again
