@@ -44,6 +44,7 @@ mixin _$ExpiredMessageDaoMixin on DatabaseAccessor<MixinDatabase> {
   InscriptionCollections get inscriptionCollections =>
       attachedDatabase.inscriptionCollections;
   InscriptionItems get inscriptionItems => attachedDatabase.inscriptionItems;
+  TokensExtra get tokensExtra => attachedDatabase.tokensExtra;
   FtsPendingMutations get ftsPendingMutations =>
       attachedDatabase.ftsPendingMutations;
   ClearChatOperations get clearChatOperations =>
@@ -211,6 +212,8 @@ class ExpiredMessageDaoManager {
       );
   $InscriptionItemsTableManager get inscriptionItems =>
       $InscriptionItemsTableManager(_db.attachedDatabase, _db.inscriptionItems);
+  $TokensExtraTableManager get tokensExtra =>
+      $TokensExtraTableManager(_db.attachedDatabase, _db.tokensExtra);
   $FtsPendingMutationsTableManager get ftsPendingMutations =>
       $FtsPendingMutationsTableManager(
         _db.attachedDatabase,

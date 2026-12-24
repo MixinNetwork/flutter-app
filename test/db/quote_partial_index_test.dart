@@ -129,6 +129,7 @@ void main() {
       'DROP TRIGGER trigger_messages_delete_clear_chat_cutoff',
       'DROP TABLE clear_chat_operations',
       'DROP TABLE fts_pending_mutations',
+      'DROP TABLE tokens_extra',
       'PRAGMA user_version = 29',
     ]) {
       await before.customStatement(sql);

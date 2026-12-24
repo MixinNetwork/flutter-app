@@ -137,6 +137,13 @@ CREATE TABLE inscription_items (
     PRIMARY KEY(inscription_hash)
 );
 
+CREATE TABLE tokens_extra (
+    kernel_asset_id TEXT NOT NULL,
+    balance TEXT NOT NULL,
+    hidden BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY(kernel_asset_id)
+);
+
 CREATE TABLE fts_pending_mutations (
     message_id TEXT NOT NULL,
     operation TEXT NOT NULL,

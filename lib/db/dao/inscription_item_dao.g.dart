@@ -44,6 +44,7 @@ mixin _$InscriptionItemDaoMixin on DatabaseAccessor<MixinDatabase> {
   Properties get properties => attachedDatabase.properties;
   SafeSnapshots get safeSnapshots => attachedDatabase.safeSnapshots;
   Tokens get tokens => attachedDatabase.tokens;
+  TokensExtra get tokensExtra => attachedDatabase.tokensExtra;
   FtsPendingMutations get ftsPendingMutations =>
       attachedDatabase.ftsPendingMutations;
   ClearChatOperations get clearChatOperations =>
@@ -159,6 +160,8 @@ class InscriptionItemDaoManager {
       $SafeSnapshotsTableManager(_db.attachedDatabase, _db.safeSnapshots);
   $TokensTableManager get tokens =>
       $TokensTableManager(_db.attachedDatabase, _db.tokens);
+  $TokensExtraTableManager get tokensExtra =>
+      $TokensExtraTableManager(_db.attachedDatabase, _db.tokensExtra);
   $FtsPendingMutationsTableManager get ftsPendingMutations =>
       $FtsPendingMutationsTableManager(
         _db.attachedDatabase,

@@ -988,6 +988,7 @@ category TEXT NOT NULL, user_id TEXT NOT NULL, created_at INTEGER NOT NULL)''',
         'DROP TRIGGER trigger_messages_insert_fts_pending',
         'DROP TABLE clear_chat_operations',
         'DROP TABLE fts_pending_mutations',
+        'DROP TABLE tokens_extra',
         'PRAGMA user_version = 29',
       ]) {
         await before.customStatement(sql);
