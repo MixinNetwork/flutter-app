@@ -88,7 +88,7 @@ dependencies:
   isolate: ^2.1.0
   json_annotation: ^4.11.0
   libsignal_protocol_dart: ^0.8.2
-  local_auth: ^3.0.1
+  local_auth: ^3.0.4
   lottie: ^3.3.3
   map: ^2.0.2
   mixin_markdown_widget: ^0.5.0
