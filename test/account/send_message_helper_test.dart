@@ -13,6 +13,7 @@ import 'package:flutter_app/account/send_message_helper.dart';
 import 'package:flutter_app/db/database.dart';
 import 'package:flutter_app/db/fts_database.dart';
 import 'package:flutter_app/db/mixin_database.dart';
+import 'package:flutter_app/enum/encrypt_category.dart';
 import 'package:flutter_app/enum/message_category.dart';
 import 'package:flutter_app/utils/attachment/attachment_util.dart';
 import 'package:flutter_app/utils/load_balancer_utils.dart';
@@ -66,6 +67,36 @@ void main() {
       queuedJobs.add,
       onImagePreparationFailed: () => preparationFailures++,
     );
+  });
+
+  test('a send job does not wait for a long write in fts.db', () async {
+    final gate = Completer<void>();
+    final started = Completer<void>();
+    final longWrite = database.ftsDatabase.transaction(() async {
+      started.complete();
+      await gate.future;
+    });
+    await started.future;
+
+    await sender
+        .sendTextMessage(
+          'conversation',
+          'sender',
+          EncryptCategory.plain,
+          'hello',
+        )
+        .timeout(const Duration(seconds: 5));
+    expect(queuedJobs, hasLength(1));
+
+    gate.complete();
+    await longWrite;
+    await pumpEventQueue();
+    final page = await database.ftsDatabase.fuzzySearchPage(
+      query: 'hello',
+      limit: 1,
+      conversationIds: const [],
+    );
+    expect(page.rows, hasLength(1));
   });
 
   test(

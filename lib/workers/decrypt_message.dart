@@ -129,7 +129,7 @@ class DecryptMessage extends Injector {
       silent: data.silent,
       expireIn: data.expireIn,
     );
-    unawaited(database.ftsDatabase.insertFts(message));
+    await database.ftsMutationOwner.insertMessage(message);
     if (data.expireIn > 0 && message.userId == accountId) {
       final expiredAt =
           data.createdAt.millisecondsSinceEpoch ~/ 1000 + data.expireIn;
@@ -1435,6 +1435,7 @@ class DecryptMessage extends Injector {
           message.status,
           messageId,
         );
+        await database.ftsMutationOwner.insertMessage(message);
       }
     }
     if (await database.messageDao.countMessageByQuoteId(
@@ -1662,7 +1663,7 @@ class DecryptMessage extends Injector {
       }
     });
 
-    final message = Message(
+    return Message(
       messageId: messageId,
       conversationId: data.conversationId,
       userId: data.senderId,
@@ -1673,16 +1674,6 @@ class DecryptMessage extends Injector {
       createdAt: data.createdAt,
       mediaStatus: mediaStatus,
     );
-
-    unawaited(
-      Future.sync(() async {
-        final content = await database.transcriptMessageDao
-            .generateTranscriptMessageFts5Content(transcripts);
-        await database.ftsDatabase.insertFts(message, content);
-      }),
-    );
-
-    return message;
   }
 }
 

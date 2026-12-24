@@ -45,6 +45,10 @@ mixin _$StickerRelationshipDaoMixin on DatabaseAccessor<MixinDatabase> {
       attachedDatabase.inscriptionCollections;
   InscriptionItems get inscriptionItems => attachedDatabase.inscriptionItems;
   TokensExtra get tokensExtra => attachedDatabase.tokensExtra;
+  FtsPendingMutations get ftsPendingMutations =>
+      attachedDatabase.ftsPendingMutations;
+  ClearChatOperations get clearChatOperations =>
+      attachedDatabase.clearChatOperations;
   Selectable<String> stickerSystemAlbumId(String stickerId) {
     return customSelect(
       'SELECT sa.album_id FROM sticker_relationships AS sr INNER JOIN sticker_albums AS sa ON sr.album_id = sa.album_id WHERE sr.sticker_id = ?1 AND sa.category = \'SYSTEM\' LIMIT 1',
@@ -157,4 +161,14 @@ class StickerRelationshipDaoManager {
       $InscriptionItemsTableManager(_db.attachedDatabase, _db.inscriptionItems);
   $TokensExtraTableManager get tokensExtra =>
       $TokensExtraTableManager(_db.attachedDatabase, _db.tokensExtra);
+  $FtsPendingMutationsTableManager get ftsPendingMutations =>
+      $FtsPendingMutationsTableManager(
+        _db.attachedDatabase,
+        _db.ftsPendingMutations,
+      );
+  $ClearChatOperationsTableManager get clearChatOperations =>
+      $ClearChatOperationsTableManager(
+        _db.attachedDatabase,
+        _db.clearChatOperations,
+      );
 }

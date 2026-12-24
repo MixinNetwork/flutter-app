@@ -13,35 +13,19 @@ import '../job_queue.dart';
 /// table from the `mixinDatabase` to a new `fts.db` file.
 ///
 /// The fist job is created by [MixinDatabase.migration].
-///
 class MigrateFtsJob extends JobQueue<Job, List<Job>> {
-  new({required super.database})
-    : messageDao = database.messageDao,
-      ftsDatabase = database.ftsDatabase,
-      transcriptMessageDao = database.transcriptMessageDao;
+  new({required super.database});
 
-  final MessageDao messageDao;
-  final FtsDatabase ftsDatabase;
-  final TranscriptMessageDao transcriptMessageDao;
+  MessageDao get messageDao => database.messageDao;
+
+  TranscriptMessageDao get transcriptMessageDao =>
+      database.transcriptMessageDao;
+
+  FtsDatabase get ftsDatabase => database.ftsDatabase;
 
   @override
-  Future<List<Job>> fetchJobs() async {
-    final jobs = await database.jobDao.migrateFtsJobs().get();
-    if (jobs.isEmpty || jobs.length == 1) {
-      return jobs;
-    }
-    if (jobs.length != 1) {
-      e(
-        'MigrateFtsJob: ${jobs.length} jobs found, only first job will be executed',
-      );
-    }
-    final first = jobs.first;
-
-    final invalidJobs = jobs.skip(1).map((e) => e.jobId).toList();
-    await database.jobDao.deleteJobs(invalidJobs);
-
-    return [first];
-  }
+  Future<List<Job>> fetchJobs() =>
+      database.jobDao.jobByAction(kMigrateFts).get();
 
   @override
   Future<void> insertJob(Job job) async {
@@ -64,7 +48,6 @@ class MigrateFtsJob extends JobQueue<Job, List<Job>> {
         (value, element) =>
             value.createdAt.isAfter(element.createdAt) ? value : element,
       );
-      // delete invalid jobs
       final invalidJobs = jobs
           .where((e) => e.jobId != job.jobId)
           .map((e) => e.jobId)
@@ -84,68 +67,76 @@ class MigrateFtsJob extends JobQueue<Job, List<Job>> {
         ? null
         : int.tryParse(job.blazeMessage!);
     while (true) {
-      final messages = await messageDao.getMessages(lastMessageRowId, 1000);
-      if (messages.isEmpty) {
+      final batchResult = await database
+          .transaction<
+            ({bool hasActiveClear, int? nextRowId, List<Message> messages})
+          >(() async {
+            final activeClears = await messageDao
+                .getActiveClearConversationIds();
+            final messages = await messageDao.getMessages(
+              lastMessageRowId,
+              1000,
+            );
+            if (messages.isEmpty) {
+              return (
+                hasActiveClear: false,
+                nextRowId: null,
+                messages: const <Message>[],
+              );
+            }
+            final eligible = messages
+                .where((e) => !activeClears.contains(e.$2.conversationId))
+                .map((e) => e.$2)
+                .toList();
+            return (
+              hasActiveClear:
+                  activeClears.isNotEmpty && eligible.length < messages.length,
+              nextRowId: messages.last.$1,
+              messages: eligible,
+            );
+          });
+      if (batchResult.nextRowId == null) {
         d('migrateFtsDatabase done');
         await database.jobDao.deleteJobByAction(kMigrateFts);
         break;
       }
+      if (batchResult.hasActiveClear) {
+        await Future<void>.delayed(const Duration(seconds: 1));
+        continue;
+      }
+      final messages = batchResult.messages;
       try {
-        lastMessageRowId = messages.last.$1;
+        lastMessageRowId = batchResult.nextRowId;
 
-        // migration skip the messages already in ftsDatabase.
-        final messagesToMigrate = (await Future.wait(
-          messages.map((e) async {
-            final exist = await ftsDatabase
-                .checkMessageMetaExists(e.$2.messageId)
-                .getSingle();
-            return exist ? null : e.$2;
-          }),
-        )).nonNulls;
-
+        final currentActiveClears = await messageDao
+            .getActiveClearConversationIds();
         final transcriptMessageFtsContent = <String, String>{};
-        for (final message in messagesToMigrate) {
-          if (!message.category.isTranscript) {
+        for (final message in messages) {
+          if (currentActiveClears.contains(message.conversationId)) {
             continue;
           }
-          final transcripts = await transcriptMessageDao
-              .transcriptMessageByTranscriptId(message.messageId)
-              .get();
-          if (transcripts.isEmpty) {
-            e('transcriptMessageByMessageId empty ${message.messageId}');
-            continue;
+          final stillExists = await messageDao.findMessageIdByMessageId(
+            message.messageId,
+          );
+          if (stillExists == null) continue;
+          if (message.category.isTranscript) {
+            final transcripts = await transcriptMessageDao
+                .transcriptMessageByTranscriptId(message.messageId)
+                .get();
+            if (transcripts.isEmpty) {
+              e('transcriptMessageByMessageId empty ${message.messageId}');
+              continue;
+            }
+            transcriptMessageFtsContent[message.messageId] =
+                await transcriptMessageDao.generateTranscriptMessageFts5Content(
+                  transcripts,
+                );
           }
-          final content = await transcriptMessageDao
-              .generateTranscriptMessageFts5Content(transcripts);
-          transcriptMessageFtsContent[message.messageId] = content;
-        }
-
-        // insert fts
-        final messageMeta = <int, Message>{};
-        for (final message in messagesToMigrate) {
-          final rowId = await ftsDatabase.insertFtsOnly(
+          await ftsDatabase.insertFts(
             message,
             transcriptMessageFtsContent[message.messageId],
           );
-          if (rowId != null) {
-            messageMeta[rowId] = message;
-          }
         }
-
-        // insert metas
-        await ftsDatabase.batch((batch) {
-          batch.insertAll(ftsDatabase.messagesMetas, [
-            for (final MapEntry<int, Message> entry in messageMeta.entries)
-              MessagesMeta(
-                docId: entry.key,
-                messageId: entry.value.messageId,
-                conversationId: entry.value.conversationId,
-                category: entry.value.category,
-                userId: entry.value.userId,
-                createdAt: entry.value.createdAt,
-              ),
-          ]);
-        });
 
         await database.jobDao.transaction(() async {
           await database.jobDao.deleteJobByAction(kMigrateFts);
@@ -158,7 +149,6 @@ class MigrateFtsJob extends JobQueue<Job, List<Job>> {
         stopwatch.reset();
       } catch (error, stacktrace) {
         e('migrateFtsDatabase error $error $stacktrace');
-        // delay 1s to avoid too much CPU usage.
         await Future<void>.delayed(const Duration(seconds: 1));
       }
     }

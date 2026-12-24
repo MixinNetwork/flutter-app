@@ -137,9 +137,6 @@ class JobDao extends DatabaseAccessor<MixinDatabase> with _$JobDaoMixin {
     ..orderBy([(tbl) => OrderingTerm.asc(tbl.createdAt)])
     ..limit(100);
 
-  SimpleSelectStatement<Jobs, Job> migrateFtsJobs() =>
-      select(db.jobs)..where((row) => row.action.equals(kMigrateFts));
-
   SimpleSelectStatement<Jobs, Job> jobByAction(String action) =>
       select(db.jobs)..where((row) => row.action.equals(action));
 

@@ -155,20 +155,25 @@ class DatabaseProfiler extends Database {
       var needPrint = false;
 
       if (explain) {
-        final list = database.select(
-          'EXPLAIN QUERY PLAN $sql',
-          parameters ?? [],
-        );
+        try {
+          final list = database.select(
+            'EXPLAIN QUERY PLAN $sql',
+            parameters ?? [],
+          );
 
-        details = list.map((e) => e['detail']).whereType<String>();
+          details = list.map((e) => e['detail']).whereType<String>();
 
-        needPrint = details
-            .where(
-              (detail) =>
-                  detail.startsWith('SCAN') ||
-                  detail.startsWith('USE TEMP B-TREE'),
-            )
-            .isNotEmpty;
+          needPrint = details
+              .where(
+                (detail) =>
+                    detail.startsWith('SCAN') ||
+                    detail.startsWith('USE TEMP B-TREE'),
+              )
+              .isNotEmpty;
+        } on SqliteException catch (_) {
+          // The statement has run, so its plan can fail: the table that it
+          // creates exists now, and the one that it drops is gone.
+        }
       }
 
       w('''

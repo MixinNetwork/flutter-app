@@ -449,9 +449,17 @@ class ConversationDao extends DatabaseAccessor<MixinDatabase>
             return value;
           });
 
-  Future<int> deleteConversation(String conversationId) =>
-      (delete(db.conversations)
-            ..where((tbl) => tbl.conversationId.equals(conversationId)))
+  /// Deleting a conversation also deletes its messages, so one that has just
+  /// received a message stays.
+  Future<int> deleteEmptyConversation(String conversationId) =>
+      (delete(db.conversations)..where(
+            (tbl) =>
+                tbl.conversationId.equals(conversationId) &
+                notExistsQuery(
+                  db.select(db.messages)
+                    ..where((m) => m.conversationId.equals(conversationId)),
+                ),
+          ))
           .go()
           .then((value) {
             if (value > 0) {

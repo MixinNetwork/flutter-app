@@ -121,12 +121,14 @@ class SearchList extends HookConsumerWidget {
         useMemoizedFuture<List<SearchMessageDetailItem>>(
           () => keyword.isEmpty
               ? Future.syncValue(<SearchMessageDetailItem>[])
-              : accountServer.database.fuzzySearchMessageByCategory(
-                  keyword,
-                  limit: 4,
-                  unseenConversationOnly: filterUnseen,
-                  category: slideCategoryState,
-                ),
+              : accountServer.database
+                    .fuzzySearchMessageByCategory(
+                      keyword,
+                      limit: 4,
+                      unseenConversationOnly: filterUnseen,
+                      category: slideCategoryState,
+                    )
+                    .then((page) => page.items),
           [],
           keys: [keyword, filterUnseen, slideCategoryState],
           preserveState: false,

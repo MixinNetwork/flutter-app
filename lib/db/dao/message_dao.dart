@@ -12,6 +12,7 @@ import '../../utils/logger.dart';
 import '../database_event_bus.dart';
 import '../event.dart';
 import '../mixin_database.dart';
+import '../search_message_page.dart';
 import '../util/util.dart';
 
 part 'message_dao.g.dart';
@@ -274,36 +275,39 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     int expireIn = 0,
     bool cleanDraft = true,
   }) async {
+    final normalizedMessage = message.quoteMessageId == ''
+        ? message.copyWith(quoteMessageId: const Value(null))
+        : message;
     final futures = <Future>[
-      into(db.messages).insertOnConflictUpdate(message),
+      into(db.messages).insertOnConflictUpdate(normalizedMessage),
       if (expireIn > 0)
         db.expiredMessageDao.insert(
-          messageId: message.messageId,
+          messageId: normalizedMessage.messageId,
           expireIn: expireIn,
         ),
     ];
     final result = (await Future.wait(futures)).first as int;
 
     _scheduleConversationProjection(
-      message,
+      normalizedMessage,
       currentUserId,
       cleanDraft: cleanDraft,
     );
 
     DataBaseEventBus.instance.insertOrReplaceMessages([
       MiniMessageItem(
-        messageId: message.messageId,
-        conversationId: message.conversationId,
+        messageId: normalizedMessage.messageId,
+        conversationId: normalizedMessage.conversationId,
       ),
     ]);
     if (!(silent ?? false)) {
       DataBaseEventBus.instance.notificationMessage(
         MiniNotificationMessage(
-          messageId: message.messageId,
-          conversationId: message.conversationId,
-          senderId: message.userId,
-          type: message.category,
-          createdAt: message.createdAt,
+          messageId: normalizedMessage.messageId,
+          conversationId: normalizedMessage.conversationId,
+          senderId: normalizedMessage.userId,
+          type: normalizedMessage.category,
+          createdAt: normalizedMessage.createdAt,
         ),
       );
     }
@@ -377,27 +381,11 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     ]);
   }
 
-  Future<void> deleteMessagesByConversationId(String conversationId) async {
-    await db.pinMessageDao.deleteByConversationId(conversationId);
-    while (true) {
-      final ids =
-          (await (db.selectOnly(db.messages)
-                    ..addColumns([db.messages.messageId])
-                    ..where(db.messages.conversationId.equals(conversationId))
-                    ..limit(kDbDeleteLimit))
-                  .map((row) => row.read(db.messages.messageId))
-                  .get())
-              .nonNulls;
-
-      d('${ids.length} ids to be deleted');
-
-      if (ids.isEmpty) break;
-
-      final deleteStatement = (delete(db.messages)
-        ..where((tbl) => tbl.messageId.isIn(ids)));
-      await deleteStatement.go();
-    }
-    DataBaseEventBus.instance.updateConversation(conversationId);
+  Future<Set<String>> getActiveClearConversationIds() async {
+    final rows = await db
+        .customSelect('SELECT conversation_id FROM clear_chat_operations')
+        .get();
+    return rows.map((row) => row.read<String>('conversation_id')).toSet();
   }
 
   Future<int> updateMessageStatusById(
@@ -894,14 +882,19 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
           })
           .get();
 
+  // SQLite uses the partial index only when the query repeats its condition as
+  // a literal; a bound '' does not count.
+  Expression<bool> _quotes(String conversationId, String messageId) =>
+      db.messages.conversationId.equals(conversationId) &
+      db.messages.quoteMessageId.equals(messageId) &
+      const CustomExpression<bool>("quote_message_id != ''");
+
   Future<int> countMessageByQuoteId(
     String conversationId,
     String messageId, {
     bool nullQuoteContentOnly = true,
   }) {
-    var predicate =
-        db.messages.conversationId.equals(conversationId) &
-        db.messages.quoteMessageId.equals(messageId);
+    var predicate = _quotes(conversationId, messageId);
     if (nullQuoteContentOnly) {
       predicate = predicate & db.messages.quoteContent.isNull();
     }
@@ -920,10 +913,7 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     final messageIds =
         (await (db.selectOnly(db.messages, distinct: true)
                   ..addColumns([db.messages.messageId])
-                  ..where(
-                    db.messages.conversationId.equals(conversationId) &
-                        db.messages.quoteMessageId.equals(quoteMessageId),
-                  ))
+                  ..where(_quotes(conversationId, quoteMessageId)))
                 .map((row) => row.read(db.messages.messageId))
                 .get())
             .nonNulls
@@ -933,11 +923,8 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
 
     await _sendInsertOrReplaceEventWithFuture(
       messageIds,
-      (db.update(db.messages)..where(
-            (tbl) =>
-                tbl.conversationId.equals(conversationId) &
-                tbl.quoteMessageId.equals(quoteMessageId),
-          ))
+      (db.update(db.messages)
+            ..where((_) => _quotes(conversationId, quoteMessageId)))
           .write(MessagesCompanion(quoteContent: Value(content))),
     );
   }
@@ -1367,9 +1354,8 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
         (await (db.selectOnly(messages)
                   ..addColumns([messages.messageId])
                   ..where(
-                    messages.conversationId.equals(conversationId) &
+                    _quotes(conversationId, messageId) &
                         messages.category.equals(MessageCategory.messagePin) &
-                        messages.quoteMessageId.equals(messageId) &
                         messages.content.isNotNull(),
                   ))
                 .map((row) => row.read(messages.messageId))
@@ -1461,6 +1447,9 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
         type: MessageCategory.messageRecall,
       ),
     );
+    DataBaseEventBus.instance.updatePinMessage([
+      MiniMessageItem(messageId: messageId, conversationId: conversationId),
+    ]);
   }
 
   Future<MessageOrderInfo?> messageOrderInfo(String messageId) async {
@@ -1562,45 +1551,71 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     return messages.get();
   }
 
-  Future<List<SearchMessageDetailItem>> messageByConversationAndUser({
+  Future<SearchMessagePage> messagePageByConversationAndUser({
     required String conversationId,
     required String userId,
     required int limit,
-    String? anchorMessageId,
+    SearchCursor? cursor,
     List<String>? categories,
   }) async {
-    // item1: created_at, item2: row_id
-    (int, int)? anchor;
-    if (anchorMessageId != null) {
-      anchor =
-          await (selectOnly(db.messages)
-                ..addColumns([db.messages.createdAt, db.messages.rowId])
-                ..where(db.messages.messageId.equals(anchorMessageId))
-                ..limit(1))
-              .map(
-                (row) => (
-                  row.read(db.messages.createdAt)!,
-                  row.read(db.messages.rowId)!,
-                ),
-              )
-              .getSingleOrNull();
+    final anchorKey = cursor?.logicalKey;
+    final variables = <Variable<Object>>[
+      Variable<String>(conversationId),
+      Variable<String>(userId),
+    ];
+    final predicates = <String>['conversation_id = ?', 'user_id = ?'];
+    if (categories?.isNotEmpty ?? false) {
+      final placeholders = List.filled(categories!.length, '?').join(',');
+      predicates.add('category IN ($placeholders)');
+      variables.addAll(categories.map(Variable<String>.new));
     }
-    return await _searchMessage((m, c, u, o) {
-      var predicate =
-          m.conversationId.equals(conversationId) & m.userId.equals(userId);
-      if (categories?.isNotEmpty ?? false) {
-        predicate = predicate & m.category.isIn(categories!);
-      }
-      if (anchor != null) {
-        final (createdAt, rowId) = anchor;
-        predicate =
-            predicate &
-            (m.createdAt.isSmallerThanValue(createdAt) |
-                (m.createdAt.equals(createdAt) &
-                    m.rowId.isSmallerThanValue(rowId)));
-      }
-      return predicate;
-    }, (m, c, u, o) => Limit(limit, null)).get();
+    if (anchorKey != null) {
+      predicates.add('(created_at, message_id) < (?, ?)');
+      variables.addAll([
+        Variable<int>(anchorKey.createdAtMillis),
+        Variable<String>(anchorKey.messageId),
+      ]);
+    }
+    variables.add(Variable<int>(limit + 1));
+
+    final rows = await customSelect(
+      'SELECT message_id, created_at FROM messages '
+      'WHERE ${predicates.join(' AND ')} '
+      'ORDER BY created_at DESC, message_id DESC '
+      'LIMIT ?',
+      variables: variables,
+      readsFrom: {db.messages},
+    ).get();
+
+    final hasMore = rows.length > limit;
+    final pageRows = hasMore ? rows.sublist(0, limit) : rows;
+    if (pageRows.isEmpty) {
+      return SearchMessagePage.empty;
+    }
+
+    final ids = pageRows.map((row) => row.read<String>('message_id')).toList();
+    final items = await _searchMessage(
+      (m, c, u, o) => m.messageId.isIn(ids),
+      (m, c, u, o) => Limit(ids.length, null),
+    ).get();
+    final byId = {for (final item in items) item.messageId: item};
+    final ordered = [
+      for (final id in ids)
+        if (byId.containsKey(id)) byId[id]!,
+    ];
+    final last = pageRows.last;
+    return SearchMessagePage(
+      items: ordered,
+      hasMore: hasMore,
+      nextCursor: hasMore
+          ? SearchCursor(
+              logicalKey: SearchCursorKey(
+                createdAtMillis: last.read<int>('created_at'),
+                messageId: last.read<String>('message_id'),
+              ),
+            )
+          : null,
+    );
   }
 }
 
