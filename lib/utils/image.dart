@@ -13,7 +13,7 @@ import 'proxy.dart';
 import 'remote_image_request.dart';
 
 const _kMaxDimension = 1920;
-const _kQuality = 85;
+const _kQuality = 95;
 const _kMinGifFrameDelayCentiseconds = 2;
 const _kDefaultGifFrameDelayCentiseconds = 10;
 // ponytail: remote images above this are too risky to decode in memory.
@@ -70,19 +70,30 @@ extension ImageTypeExtension on ImageType {
       ? (image.height, image.width)
       : (image.width, image.height);
   if (max(width, height) > _kMaxDimension) {
-    image = switch (width / height) {
-      < 1 / 3 => bakeOrientation(image),
-      > 1 => copyResize(
-        image,
-        width: _kMaxDimension,
-        height: max(1, (_kMaxDimension * height / width).round()),
-      ),
-      _ => copyResize(
-        image,
-        width: max(1, (_kMaxDimension * width / height).round()),
-        height: _kMaxDimension,
-      ),
-    };
+    if (width / height < 1 / 3) {
+      image = bakeOrientation(image);
+    } else {
+      if (image.hasPalette || image.bitsPerChannel < 8) {
+        image = image.convert(
+          format: Format.uint8,
+          numChannels: image.palette?.numChannels ?? image.numChannels,
+        );
+      }
+      image = switch (width / height) {
+        > 1 => copyResize(
+          image,
+          width: _kMaxDimension,
+          height: max(1, (_kMaxDimension * height / width).round()),
+          interpolation: Interpolation.average,
+        ),
+        _ => copyResize(
+          image,
+          width: max(1, (_kMaxDimension * width / height).round()),
+          height: _kMaxDimension,
+          interpolation: Interpolation.average,
+        ),
+      };
+    }
   }
 
   final maxChannelValue = image.maxChannelValue;
