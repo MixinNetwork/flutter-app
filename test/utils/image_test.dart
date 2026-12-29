@@ -349,6 +349,17 @@ void main() {
     },
   );
 
+  test('compressImage encodes opaque images at JPEG quality 95', () {
+    final source = img.Image(width: 16, height: 16)
+      ..clear(img.ColorRgb8(120, 180, 240));
+    final (output, type, _, _) = compressImage(img.encodePng(source))!;
+    expect(type, ImageType.jpeg);
+
+    final dqt = Iterable<int>.generate(output.length - 5)
+        .firstWhere((i) => output[i] == 0xff && output[i + 1] == 0xdb);
+    expect(output[dqt + 5], 2);
+  });
+
   group('stripImageMetadata metadata stripping', () {
     // Adapted from Kim's JpegDeleteMetadataBehindImageDataTest and
     // JpegDeleteMetadataKeepSetTest (Stefan Oltmann, Apache-2.0).

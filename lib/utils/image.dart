@@ -13,7 +13,7 @@ import 'proxy.dart';
 import 'remote_image_request.dart';
 
 const _kMaxDimension = 1920;
-const _kQuality = 85;
+const _kQuality = 95;
 const _kMinGifFrameDelayCentiseconds = 2;
 const _kDefaultGifFrameDelayCentiseconds = 10;
 // ponytail: remote images above this are too risky to decode in memory.
