@@ -298,6 +298,57 @@ void main() {
     }
   });
 
+  test('compressImage blends neighboring pixels when downscaling truecolor stripes', () {
+    final source = img.Image(width: 3840, height: 20);
+    for (var y = 0; y < source.height; y++) {
+      for (var x = 0; x < source.width; x++) {
+        final v = x.isEven ? 0 : 255;
+        source.setPixelRgb(x, y, v, v, v);
+      }
+    }
+
+    final (output, type, width, height) = compressImage(img.encodePng(source))!;
+
+    expect((type, width, height), (ImageType.jpeg, 1920, 10));
+    final pixel = img.decodeJpg(output)!.getPixel(960, 5);
+    expect(pixel.r, inInclusiveRange(96, 160));
+    expect(pixel.g, inInclusiveRange(96, 160));
+    expect(pixel.b, inInclusiveRange(96, 160));
+  });
+
+  test(
+    'compressImage blends neighboring pixels when downscaling palette stripes',
+    () {
+      final source = img.Image(
+        width: 3840,
+        height: 20,
+        format: img.Format.uint4,
+        withPalette: true,
+      );
+      source.palette!
+        ..setRgb(0, 200, 30, 90)
+        ..setRgb(1, 100, 130, 190);
+      for (var y = 0; y < source.height; y++) {
+        for (var x = 0; x < source.width; x++) {
+          source.getPixel(x, y).index = x & 1;
+        }
+      }
+
+      final encoded = img.encodePng(source);
+      final decodedInput = img.decodePng(encoded)!;
+      expect(decodedInput.hasPalette, isTrue);
+      expect(decodedInput.format, img.Format.uint4);
+
+      final (output, type, width, height) = compressImage(encoded)!;
+
+      expect((type, width, height), (ImageType.jpeg, 1920, 10));
+      final pixel = img.decodeJpg(output)!.getPixel(960, 5);
+      expect(pixel.r, inInclusiveRange(144, 156));
+      expect(pixel.g, inInclusiveRange(74, 86));
+      expect(pixel.b, inInclusiveRange(134, 146));
+    },
+  );
+
   group('stripImageMetadata metadata stripping', () {
     // Adapted from Kim's JpegDeleteMetadataBehindImageDataTest and
     // JpegDeleteMetadataKeepSetTest (Stefan Oltmann, Apache-2.0).
