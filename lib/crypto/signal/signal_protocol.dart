@@ -143,31 +143,26 @@ class SignalProtocol {
     );
     d('decrypt category: $category, dataType: $dataType');
     if (category == MessageCategory.signalKey) {
+      final Uint8List plainText;
       if (dataType == CiphertextMessage.prekeyType) {
-        await sessionCipher.decryptWithCallback(
+        plainText = await sessionCipher.decryptWithCallback(
           PreKeySignalMessage(cipherText),
-          (plainText) {
-            processGroupSession(
-              groupId,
-              address,
-              SenderKeyDistributionMessageWrapper.fromSerialized(plainText),
-            );
-            callback.call(plainText);
-          },
+          null,
         );
       } else if (dataType == CiphertextMessage.whisperType) {
-        await sessionCipher.decryptFromSignalWithCallback(
+        plainText = await sessionCipher.decryptFromSignalWithCallback(
           SignalMessage.fromSerialized(cipherText),
-          (plaintext) {
-            processGroupSession(
-              groupId,
-              address,
-              SenderKeyDistributionMessageWrapper.fromSerialized(plaintext),
-            );
-            callback.call(plaintext);
-          },
+          null,
         );
+      } else {
+        return;
       }
+      await processGroupSession(
+        groupId,
+        address,
+        SenderKeyDistributionMessageWrapper.fromSerialized(plainText),
+      );
+      callback.call(plainText);
     } else {
       if (dataType == CiphertextMessage.prekeyType) {
         await sessionCipher.decryptWithCallback(
