@@ -54,12 +54,14 @@ class SignalDatabase extends _$SignalDatabase {
     },
   );
 
-  Future<void> clear() => transaction(() async {
+  Future<void> clear() async {
     await customStatement('PRAGMA wal_checkpoint(FULL)');
-    for (final table in allTables) {
-      await delete(table).go();
-    }
-  });
+    await transaction(() async {
+      for (final table in allTables) {
+        await delete(table).go();
+      }
+    });
+  }
 }
 
 LazyDatabase _openConnection() => LazyDatabase(() {

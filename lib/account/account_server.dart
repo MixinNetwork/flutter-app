@@ -570,15 +570,15 @@ class AccountServer {
 
     try {
       await SignalDatabase.get.clear();
-    } catch (_) {
-      // ignore closed database error
+    } catch (error, stacktrace) {
+      e('clear signal database error: $error, $stacktrace');
     }
 
     try {
       await database.participantSessionDao.deleteBySessionId(sessionId);
       await database.participantSessionDao.updateSentToServer();
-    } catch (_) {
-      // ignore closed database error
+    } catch (error, stacktrace) {
+      e('clear participant session error: $error, $stacktrace');
     }
 
     MixinWebView.instance.clearWebViewCacheAndCookies();
