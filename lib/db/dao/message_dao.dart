@@ -358,7 +358,11 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
 
     await updateConversationLastMessageId();
 
+    var deletedMentions = 0;
     await db.transaction(() async {
+      deletedMentions = await (delete(
+        db.messageMentions,
+      )..where((tbl) => tbl.messageId.equals(messageId))).go();
       await Future.wait([
         (delete(
           db.messages,
@@ -379,6 +383,13 @@ class MessageDao extends DatabaseAccessor<MixinDatabase>
     DataBaseEventBus.instance.updateTranscriptMessage([
       MiniTranscriptMessage(transcriptId: messageId),
     ]);
+
+    if (deletedMentions > 0) {
+      DataBaseEventBus.instance.updateMessageMention([
+        MiniMessageItem(conversationId: conversationId, messageId: messageId),
+      ]);
+      DataBaseEventBus.instance.updateConversation(conversationId);
+    }
   }
 
   Future<Set<String>> getActiveClearConversationIds() async {

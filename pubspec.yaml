@@ -50,7 +50,7 @@ dependencies:
   dio: ^5.10.0
   dio_smart_retry: ^7.0.1
   dio_compatibility_layer: ^0.1.1
-  rhttp: ^0.18.0
+  rhttp: ^0.19.0
   drift: ^2.34.3
   sqlite3_flutter_libs: ^0.5.41
   ecache: ^2.3.0
@@ -142,7 +142,7 @@ dependencies:
       url: https://github.com/google/flutter-desktop-embedding.git
       path: plugins/window_size
       ref: 12decbe0f592e14e03223f6f2c0c7e0e2dbd70a1
-  html: ^0.15.6
+  html: ^0.15.8
   video_player: ^2.14.0
   cupertino_icons: ^2.0.0
   video_compress: ^3.1.4
