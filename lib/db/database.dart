@@ -136,6 +136,11 @@ class Database {
   Future<T> transaction<T>(Future<T> Function() action) =>
       mixinDatabase.transaction<T>(action);
 
+  Future<bool> needsCompress() => DatabaseSpaceReclaimer.needsCompress(
+    mixinDatabase: mixinDatabase,
+    ftsDatabase: ftsDatabase,
+  );
+
   Future<ReclaimSpaceResult> reclaimSpace({
     required File dbFile,
     required File ftsDbFile,

@@ -215,25 +215,106 @@ void main() {
     );
   });
 
-  test('a second run does not VACUUM mixin.db again', () async {
-    final account = await _account(readers: 4);
-    // Every reader opens the file before the conversion, as in the app.
-    for (var i = 0; i < 16; i++) {
-      await account.main.customSelect('PRAGMA auto_vacuum').get();
-    }
-    var vacuums = 0;
+  test(
+    'both databases become FULL and a second run does not VACUUM either',
+    () async {
+      final account = await _account(readers: 4);
+      // Every reader opens the file before the conversion, as in the app.
+      for (var i = 0; i < 16; i++) {
+        await account.main.customSelect('PRAGMA auto_vacuum').get();
+      }
+      var vacuums = 0;
+      await account.fill(400);
+      await account.fillIndex(400);
+      await account.reclaim(onVacuum: () => vacuums++);
+      expect(vacuums, 2, reason: 'mixin.db and fts.db');
+
+      for (final file in [account.mainFile, account.ftsFile]) {
+        final raw = sqlite3.sqlite3.open(file.path);
+        try {
+          expect(raw.select('PRAGMA auto_vacuum').single.values.first, 1);
+        } finally {
+          raw.close();
+        }
+      }
+
+      final beforeMain = account.mainFile.lengthSync();
+      final beforeFts = account.ftsFile.lengthSync();
+      await account.main.customStatement('DELETE FROM messages');
+      await account.fts.deleteByConversationId('conv-1');
+      await account.checkpoint();
+      await account.reclaim(onVacuum: () => vacuums++);
+
+      expect(vacuums, 2, reason: 'neither database VACUUMs again');
+      expect(account.mainFile.lengthSync(), lessThan(beforeMain ~/ 2));
+      expect(account.ftsFile.lengthSync(), lessThan(beforeFts ~/ 2));
+    },
+  );
+
+  test('INCREMENTAL database becomes FULL without VACUUM', () async {
+    final account = await _account();
     await account.fill(400);
-    await account.reclaim(onVacuum: () => vacuums++);
-    expect(vacuums, 2, reason: 'mixin.db and fts.db');
-
-    await account.main.customStatement('DELETE FROM messages');
+    await account.main.customStatement('PRAGMA auto_vacuum = INCREMENTAL');
+    await account.main.customStatement('VACUUM');
+    await account.main.customStatement('DELETE FROM messages WHERE rowid > 50');
     await account.checkpoint();
-    final before = account.mainFile.lengthSync();
-    final second = await account.reclaim(onVacuum: () => vacuums++);
+    final beforeMain = account.mainFile.lengthSync();
 
-    expect(vacuums, 3, reason: 'only fts.db');
-    expect(account.mainFile.lengthSync(), lessThan(before ~/ 2));
-    expect((second.main as Reclaimed).freedBytes, greaterThan(before ~/ 2));
+    var vacuums = 0;
+    final result = await account.reclaim(onVacuum: () => vacuums++);
+    expect(result.main, isA<Reclaimed>());
+    expect(result.fts, isA<Reclaimed>());
+    expect(vacuums, 1, reason: 'only fts.db VACUUMs');
+    expect(account.mainFile.lengthSync(), lessThan(beforeMain ~/ 2));
+
+    final raw = sqlite3.sqlite3.open(account.mainFile.path);
+    try {
+      expect(raw.select('PRAGMA auto_vacuum').single.values.first, 1);
+      expect(raw.select('PRAGMA freelist_count').single.values.first, 0);
+    } finally {
+      raw.close();
+    }
+  });
+
+  test('FULL database automatically reclaims free pages on delete', () async {
+    final account = await _account();
+    await account.fill(400);
+    await account.reclaim();
+    final beforeMain = account.mainFile.lengthSync();
+
+    final expected = await account.main
+        .customSelect(
+          'SELECT message_id, content FROM messages WHERE rowid <= 100 '
+          'ORDER BY rowid',
+        )
+        .get();
+    await account.main.customStatement(
+      'DELETE FROM messages WHERE rowid > 100',
+    );
+    await account.checkpoint();
+
+    final freelist =
+        (await account.main.customSelect('PRAGMA freelist_count').getSingle())
+            .data
+            .values
+            .first;
+    expect(freelist, 0);
+    expect(account.mainFile.lengthSync(), lessThan(beforeMain ~/ 2));
+
+    final remaining = await account.main
+        .customSelect('SELECT message_id, content FROM messages ORDER BY rowid')
+        .get();
+    expect(remaining.length, 100);
+    expect(
+      [
+        for (final r in remaining)
+          (r.read<String>('message_id'), r.read<String>('content')),
+      ],
+      [
+        for (final r in expected)
+          (r.read<String>('message_id'), r.read<String>('content')),
+      ],
+    );
   });
 
   test('an unfinished index rebuild is reported', () async {
@@ -311,7 +392,7 @@ void main() {
 
     expect(result.main, isA<Reclaimed>());
     expect(attempts, [1, 2, 1]);
-    expect(vacuums, 1, reason: 'only fts.db');
+    expect(vacuums, 0, reason: 'both are already FULL');
     expect(File('${account.mainFile.path}-wal').lengthSync(), 0);
   });
 
@@ -344,5 +425,18 @@ void main() {
     final before = await rowids();
     expect((await account.reclaim()).main, isA<Reclaimed>());
     expect(await rowids(), before);
+  });
+
+  test('needsCompress is true until both databases are FULL', () async {
+    final account = await _account();
+    final db = Database(account.main, account.fts);
+    expect(await db.needsCompress(), isTrue);
+
+    await account.main.customStatement('PRAGMA auto_vacuum = FULL');
+    await account.main.customStatement('VACUUM');
+    expect(await db.needsCompress(), isTrue);
+
+    await account.reclaim();
+    expect(await db.needsCompress(), isFalse);
   });
 }

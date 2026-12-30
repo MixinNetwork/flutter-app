@@ -48,11 +48,26 @@ typedef FreeBytesProvider = Future<int> Function(Directory directory);
 /// Returns free pages of `mixin.db` and `fts.db` to the disk. The files are
 /// independent: one that cannot run does not stop the other.
 ///
-/// `mixin.db` needs one full `VACUUM` to become `auto_vacuum = INCREMENTAL`;
-/// after that `PRAGMA incremental_vacuum` is enough. `fts.db` always gets a
-/// `VACUUM`.
+/// Both `mixin.db` and `fts.db` are converted to `auto_vacuum = FULL` on first
+/// run; subsequent runs only checkpoint.
 class DatabaseSpaceReclaimer {
   const new _();
+
+  static Future<int> _readAutoVacuum(GeneratedDatabase db) => db.transaction(
+    () async =>
+        (await db.customSelect('PRAGMA auto_vacuum').getSingle())
+                .data
+                .values
+                .first!
+            as int,
+  );
+
+  static Future<bool> needsCompress({
+    required MixinDatabase mixinDatabase,
+    required FtsDatabase ftsDatabase,
+  }) async =>
+      await _readAutoVacuum(mixinDatabase) != 1 ||
+      await _readAutoVacuum(ftsDatabase) != 1;
 
   static Future<int> defaultFreeBytes(Directory directory) async {
     if (Platform.isWindows) {
@@ -106,11 +121,7 @@ class DatabaseSpaceReclaimer {
     Future<int> missingBytes(int required, Directory directory) async =>
         max(0, required - await freeBytesProvider(directory));
 
-    Future<ReclaimOutcome> shrink(
-      GeneratedDatabase db,
-      File file, {
-      required bool incremental,
-    }) async {
+    Future<ReclaimOutcome> shrink(GeneratedDatabase db, File file) async {
       final before = _diskSize(file);
       // A transaction runs on the write connection. A reader keeps the
       // auto_vacuum mode it saw when it opened the file.
@@ -129,25 +140,27 @@ class DatabaseSpaceReclaimer {
         );
       });
 
-      if (incremental && autoVacuum == 2) {
-        await db.customStatement('PRAGMA incremental_vacuum');
-      } else {
-        // VACUUM writes the live pages to a temporary file and then to the
-        // WAL, which can be on one volume. The margin is 10%.
-        final required = (liveBytes * 2 * 1.1).ceil() + _fileSize(_wal(file));
-        final missing = max(
-          await missingBytes(required, file.parent),
-          await missingBytes(required, tempDir ?? Directory.systemTemp),
-        );
-        if (missing > 0) {
-          w('skip VACUUM of ${p.basename(file.path)}: missing=$missing');
-          return ReclaimNeedsSpace(missing);
-        }
-        onVacuum?.call();
-        if (incremental) {
-          await db.customStatement('PRAGMA auto_vacuum = INCREMENTAL');
-        }
-        await db.customStatement('VACUUM');
+      switch (autoVacuum) {
+        case 2:
+          await db.customStatement('PRAGMA incremental_vacuum');
+          await db.customStatement('PRAGMA auto_vacuum = FULL');
+        case 1:
+          break;
+        default:
+          // VACUUM writes the live pages to a temporary file and then to the
+          // WAL, which can be on one volume. The margin is 10%.
+          final required = (liveBytes * 2 * 1.1).ceil() + _fileSize(_wal(file));
+          final missing = max(
+            await missingBytes(required, file.parent),
+            await missingBytes(required, tempDir ?? Directory.systemTemp),
+          );
+          if (missing > 0) {
+            w('skip VACUUM of ${p.basename(file.path)}: missing=$missing');
+            return ReclaimNeedsSpace(missing);
+          }
+          onVacuum?.call();
+          await db.customStatement('PRAGMA auto_vacuum = FULL');
+          await db.customStatement('VACUUM');
       }
 
       for (var attempt = 1; attempt <= maxCheckpointRetries; attempt++) {
@@ -166,7 +179,7 @@ class DatabaseSpaceReclaimer {
 
     Future<ReclaimOutcome> shrinkFts() async {
       if (!await ftsDatabase.hasLegacyTables()) {
-        return await shrink(ftsDatabase, ftsDbFile, incremental: false);
+        return await shrink(ftsDatabase, ftsDbFile);
       }
       final missing = await ftsDatabase.missingBytesForRebuild(
         dbDir: ftsDbFile.parent,
@@ -199,7 +212,7 @@ class DatabaseSpaceReclaimer {
     }
 
     return (
-      main: await guard(() => shrink(mixinDatabase, dbFile, incremental: true)),
+      main: await guard(() => shrink(mixinDatabase, dbFile)),
       fts: await guard(shrinkFts),
     );
   });

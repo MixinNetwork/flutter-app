@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -12,6 +13,7 @@ import '../../constants/constants.dart';
 import '../../db/database_space_reclaimer.dart';
 import '../../utils/extension/extension.dart';
 import '../../utils/file.dart';
+import '../../utils/logger.dart';
 import '../../widgets/app_bar.dart';
 import '../../widgets/cell.dart';
 import '../../widgets/toast.dart';
@@ -24,6 +26,26 @@ class StoragePage extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final reclaiming = useState(false);
+    final showCompress = useState(false);
+
+    Future<void> refreshCompressVisibility() async {
+      try {
+        final needs = await context.database.needsCompress();
+        if (context.mounted) {
+          showCompress.value = needs;
+        }
+      } catch (error, stackTrace) {
+        e('failed to check auto_vacuum: $error, $stackTrace');
+        if (context.mounted) {
+          showCompress.value = true;
+        }
+      }
+    }
+
+    useEffect(() {
+      unawaited(refreshCompressVisibility());
+      return null;
+    }, const []);
     final (photoAutoDownload, videoAutoDownload, fileAutoDownload) = ref.watch(
       settingProvider.select(
         (value) => (
@@ -110,60 +132,64 @@ class StoragePage extends HookConsumerWidget {
                       .open(MajorNavigationDestination.storageUsage),
                 ),
               ),
-              const SizedBox(height: 10),
-              CellGroup(
-                cellBackgroundColor: context.theme.settingCellBackgroundColor,
-                child: CellItem(
-                  title: Text(context.l10n.compressDatabase),
-                  trailing: reclaiming.value
-                      ? SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation(
-                              context.theme.accent,
+              if (showCompress.value) ...[
+                const SizedBox(height: 10),
+                CellGroup(
+                  cellBackgroundColor: context.theme.settingCellBackgroundColor,
+                  child: CellItem(
+                    title: Text(context.l10n.compressDatabase),
+                    trailing: reclaiming.value
+                        ? SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation(
+                                context.theme.accent,
+                              ),
                             ),
-                          ),
-                        )
-                      : null,
-                  onTap: reclaiming.value
-                      ? null
-                      : () async {
-                          reclaiming.value = true;
-                          try {
-                            final dbFile = File(
-                              p.join(
-                                mixinDocumentsDirectory.path,
-                                context.accountServer.identityNumber,
-                                '$kDbFileName.db',
-                              ),
-                            );
-                            final ftsDbFile = File(
-                              p.join(
-                                mixinDocumentsDirectory.path,
-                                context.accountServer.identityNumber,
-                                'fts.db',
-                              ),
-                            );
-                            final result = await context.database.reclaimSpace(
-                              dbFile: dbFile,
-                              ftsDbFile: ftsDbFile,
-                            );
-                            if (!context.mounted) return;
-                            _showReclaimResult(context, result);
-                          } catch (error) {
-                            if (context.mounted) {
-                              showToastFailed(error, context: context);
+                          )
+                        : null,
+                    onTap: reclaiming.value
+                        ? null
+                        : () async {
+                            reclaiming.value = true;
+                            try {
+                              final dbFile = File(
+                                p.join(
+                                  mixinDocumentsDirectory.path,
+                                  context.accountServer.identityNumber,
+                                  '$kDbFileName.db',
+                                ),
+                              );
+                              final ftsDbFile = File(
+                                p.join(
+                                  mixinDocumentsDirectory.path,
+                                  context.accountServer.identityNumber,
+                                  'fts.db',
+                                ),
+                              );
+                              final result = await context.database
+                                  .reclaimSpace(
+                                    dbFile: dbFile,
+                                    ftsDbFile: ftsDbFile,
+                                  );
+                              if (!context.mounted) return;
+                              _showReclaimResult(context, result);
+                              await refreshCompressVisibility();
+                            } catch (error) {
+                              if (context.mounted) {
+                                showToastFailed(error, context: context);
+                              }
+                            } finally {
+                              if (context.mounted) {
+                                reclaiming.value = false;
+                              }
                             }
-                          } finally {
-                            if (context.mounted) {
-                              reclaiming.value = false;
-                            }
-                          }
-                        },
+                          },
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
