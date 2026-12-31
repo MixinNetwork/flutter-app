@@ -267,7 +267,7 @@ class _UserProfileBody extends StatelessWidget {
 class AltCopyLink extends HookWidget {
   const new({required this.link, required this.child, super.key});
 
-  final String? link;
+  final String link;
   final Widget child;
 
   @override
@@ -277,20 +277,13 @@ class AltCopyLink extends HookWidget {
       behavior: HitTestBehavior.opaque,
       onPointerDown: (_) {
         copyOnTap.value =
-            link != null &&
             HardwareKeyboard.instance.logicalKeysPressed.hasAltKey;
       },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapCancel: () {
-          copyOnTap.value = false;
-        },
         onTap: () {
           if (!copyOnTap.value) return;
-          copyOnTap.value = false;
-          final text = link;
-          if (text == null) return;
-          Clipboard.setData(ClipboardData(text: text));
+          Clipboard.setData(ClipboardData(text: link));
           showToastSuccessful(context: context);
         },
         child: child,
