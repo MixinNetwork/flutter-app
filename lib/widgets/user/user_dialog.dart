@@ -169,16 +169,8 @@ class _UserProfileBody extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          GestureDetector(
-            onTap: () {
-              final copy =
-                  HardwareKeyboard.instance.logicalKeysPressed.hasAltKey;
-              if (copy) {
-                Clipboard.setData(
-                  ClipboardData(text: 'mixin://users/${user.userId}'),
-                );
-              }
-            },
+          AltCopyLink(
+            link: 'mixin://users/${user.userId}',
             child: AvatarWidget(
               size: 90,
               avatarUrl: user.avatarUrl,
@@ -267,6 +259,41 @@ class _UserProfileBody extends StatelessWidget {
           ),
           const SizedBox(height: 56),
         ],
+      ),
+    );
+  }
+}
+
+class AltCopyLink extends HookWidget {
+  const new({required this.link, required this.child, super.key});
+
+  final String? link;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final copyOnTap = useRef(false);
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (_) {
+        copyOnTap.value =
+            link != null &&
+            HardwareKeyboard.instance.logicalKeysPressed.hasAltKey;
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapCancel: () {
+          copyOnTap.value = false;
+        },
+        onTap: () {
+          if (!copyOnTap.value) return;
+          copyOnTap.value = false;
+          final text = link;
+          if (text == null) return;
+          Clipboard.setData(ClipboardData(text: text));
+          showToastSuccessful(context: context);
+        },
+        child: child,
       ),
     );
   }

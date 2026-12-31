@@ -112,18 +112,10 @@ class ChatInfoPage extends HookConsumerWidget {
         child: Column(
           children: [
             const SizedBox(height: 8),
-            GestureDetector(
-              onTap: () {
-                final copy =
-                    HardwareKeyboard.instance.logicalKeysPressed.hasAltKey;
-                if (copy) {
-                  Clipboard.setData(
-                    ClipboardData(
-                      text: 'mixin://conversations/$conversationId',
-                    ),
-                  );
-                }
-              },
+            AltCopyLink(
+              link: !isGroupConversation && conversationState.userId != null
+                  ? 'mixin://users/${conversationState.userId}'
+                  : 'mixin://conversations/$conversationId',
               child: ConversationAvatar(
                 conversationState: conversationState,
                 size: 90,
