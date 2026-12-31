@@ -99,7 +99,7 @@ class MixinDatabase extends _$MixinDatabase {
   new(super.e);
 
   @override
-  int get schemaVersion => 30;
+  int get schemaVersion => 33;
 
   final eventBus = DataBaseEventBus.instance;
 
@@ -282,6 +282,25 @@ class MixinDatabase extends _$MixinDatabase {
       }
       if (from <= 29) {
         await m.createTable(tokensExtra);
+      }
+      if (from <= 30) {
+        await m.createTable(ftsPendingMutations);
+      }
+      if (from <= 31) {
+        await m.createTable(clearChatOperations);
+      }
+      if (from <= 32) {
+        final hasMessages = (await customSelect(
+          "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='messages') AS ok",
+        ).getSingle()).read<bool>('ok');
+        if (hasMessages) {
+          await customStatement(
+            'DROP INDEX IF EXISTS index_messages_conversation_id_quote_message_id',
+          );
+          await m.createIndex(indexMessagesConversationIdQuoteMessageId);
+          await m.createTrigger(triggerMessagesDeleteClearChatCutoff);
+          await m.createTrigger(triggerMessagesInsertFtsPending);
+        }
       }
     },
     beforeOpen: (details) async {

@@ -243,7 +243,7 @@ class DeviceTransferReceiver {
             status: MessageStatus.read,
           );
           await database.messageDao.insert(dbMessage, userId);
-          await database.ftsDatabase.insertFts(dbMessage);
+          await database.ftsMutationOwner.insertMessage(dbMessage);
         case JsonTransferDataType.asset:
           final asset = TransferDataAsset.fromJson(data.data);
           await database.assetDao.insertAsset(asset.toDbAsset());

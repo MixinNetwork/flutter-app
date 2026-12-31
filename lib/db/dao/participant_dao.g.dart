@@ -45,6 +45,10 @@ mixin _$ParticipantDaoMixin on DatabaseAccessor<MixinDatabase> {
       attachedDatabase.inscriptionCollections;
   InscriptionItems get inscriptionItems => attachedDatabase.inscriptionItems;
   TokensExtra get tokensExtra => attachedDatabase.tokensExtra;
+  FtsPendingMutations get ftsPendingMutations =>
+      attachedDatabase.ftsPendingMutations;
+  ClearChatOperations get clearChatOperations =>
+      attachedDatabase.clearChatOperations;
   Selectable<User> participantsAvatar(String conversationId) {
     return customSelect(
       'SELECT user.* FROM participants AS participant INNER JOIN users AS user ON participant.user_id = user.user_id WHERE participant.conversation_id = ?1 ORDER BY participant.created_at ASC LIMIT 4',
@@ -230,6 +234,16 @@ class ParticipantDaoManager {
       $InscriptionItemsTableManager(_db.attachedDatabase, _db.inscriptionItems);
   $TokensExtraTableManager get tokensExtra =>
       $TokensExtraTableManager(_db.attachedDatabase, _db.tokensExtra);
+  $FtsPendingMutationsTableManager get ftsPendingMutations =>
+      $FtsPendingMutationsTableManager(
+        _db.attachedDatabase,
+        _db.ftsPendingMutations,
+      );
+  $ClearChatOperationsTableManager get clearChatOperations =>
+      $ClearChatOperationsTableManager(
+        _db.attachedDatabase,
+        _db.clearChatOperations,
+      );
 }
 
 class ParticipantUser {

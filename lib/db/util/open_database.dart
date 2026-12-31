@@ -27,7 +27,8 @@ QueryExecutor _openDatabase(File file) => LazyDatabase(() {
       rawDb
         ..execute('PRAGMA journal_mode=WAL;')
         ..execute('PRAGMA foreign_keys=ON;')
-        ..execute('PRAGMA synchronous=NORMAL;');
+        ..execute('PRAGMA synchronous=NORMAL;')
+        ..execute('PRAGMA busy_timeout=5000;');
     },
   );
 });

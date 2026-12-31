@@ -69,7 +69,7 @@ class MessagesFts extends Table
   bool get dontWriteConstraints => true;
   @override
   String get moduleAndArgs =>
-      'FTS5(content, tokenize="unicode61 remove_diacritics 2 categories \'Co L* N* S*\'")';
+      'FTS5(content, content = \'\', contentless_delete = 1, tokenize="unicode61 remove_diacritics 2 categories \'Co L* N* S*\'", detail = full, columnsize = 1)';
 }
 
 class MessagesFt extends DataClass implements Insertable<MessagesFt> {
@@ -184,8 +184,8 @@ class MessagesMetas extends Table with TableInfo<MessagesMetas, MessagesMeta> {
     aliasedName,
     false,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
+    requiredDuringInsert: false,
+    $customConstraints: 'PRIMARY KEY',
   );
   static const VerificationMeta _messageIdMeta = const VerificationMeta(
     'messageId',
@@ -196,7 +196,7 @@ class MessagesMetas extends Table with TableInfo<MessagesMetas, MessagesMeta> {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
+    $customConstraints: 'NOT NULL UNIQUE',
   );
   static const VerificationMeta _conversationIdMeta = const VerificationMeta(
     'conversationId',
@@ -264,8 +264,6 @@ class MessagesMetas extends Table with TableInfo<MessagesMetas, MessagesMeta> {
         _docIdMeta,
         docId.isAcceptableOrUnknown(data['doc_id']!, _docIdMeta),
       );
-    } else if (isInserting) {
-      context.missing(_docIdMeta);
     }
     if (data.containsKey('message_id')) {
       context.handle(
@@ -306,7 +304,7 @@ class MessagesMetas extends Table with TableInfo<MessagesMetas, MessagesMeta> {
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {messageId};
+  Set<GeneratedColumn> get $primaryKey => {docId};
   @override
   MessagesMeta map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -347,8 +345,6 @@ class MessagesMetas extends Table with TableInfo<MessagesMetas, MessagesMeta> {
 
   static TypeConverter<DateTime, int> $convertercreatedAt =
       const MillisDateConverter();
-  @override
-  List<String> get customConstraints => const ['PRIMARY KEY(message_id)'];
   @override
   bool get dontWriteConstraints => true;
 }
@@ -491,7 +487,6 @@ class MessagesMetasCompanion extends UpdateCompanion<MessagesMeta> {
   final Value<String> category;
   final Value<String> userId;
   final Value<DateTime> createdAt;
-  final Value<int> rowid;
   const MessagesMetasCompanion({
     this.docId = const Value.absent(),
     this.messageId = const Value.absent(),
@@ -499,18 +494,15 @@ class MessagesMetasCompanion extends UpdateCompanion<MessagesMeta> {
     this.category = const Value.absent(),
     this.userId = const Value.absent(),
     this.createdAt = const Value.absent(),
-    this.rowid = const Value.absent(),
   });
   MessagesMetasCompanion.insert({
-    required int docId,
+    this.docId = const Value.absent(),
     required String messageId,
     required String conversationId,
     required String category,
     required String userId,
     required DateTime createdAt,
-    this.rowid = const Value.absent(),
-  }) : docId = Value(docId),
-       messageId = Value(messageId),
+  }) : messageId = Value(messageId),
        conversationId = Value(conversationId),
        category = Value(category),
        userId = Value(userId),
@@ -522,7 +514,6 @@ class MessagesMetasCompanion extends UpdateCompanion<MessagesMeta> {
     Expression<String>? category,
     Expression<String>? userId,
     Expression<int>? createdAt,
-    Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (docId != null) 'doc_id': docId,
@@ -531,7 +522,6 @@ class MessagesMetasCompanion extends UpdateCompanion<MessagesMeta> {
       if (category != null) 'category': category,
       if (userId != null) 'user_id': userId,
       if (createdAt != null) 'created_at': createdAt,
-      if (rowid != null) 'rowid': rowid,
     });
   }
 
@@ -542,7 +532,6 @@ class MessagesMetasCompanion extends UpdateCompanion<MessagesMeta> {
     Value<String>? category,
     Value<String>? userId,
     Value<DateTime>? createdAt,
-    Value<int>? rowid,
   }) {
     return MessagesMetasCompanion(
       docId: docId ?? this.docId,
@@ -551,7 +540,6 @@ class MessagesMetasCompanion extends UpdateCompanion<MessagesMeta> {
       category: category ?? this.category,
       userId: userId ?? this.userId,
       createdAt: createdAt ?? this.createdAt,
-      rowid: rowid ?? this.rowid,
     );
   }
 
@@ -578,9 +566,6 @@ class MessagesMetasCompanion extends UpdateCompanion<MessagesMeta> {
         MessagesMetas.$convertercreatedAt.toSql(createdAt.value),
       );
     }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
     return map;
   }
 
@@ -592,8 +577,196 @@ class MessagesMetasCompanion extends UpdateCompanion<MessagesMeta> {
           ..write('conversationId: $conversationId, ')
           ..write('category: $category, ')
           ..write('userId: $userId, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('rowid: $rowid')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class FtsRebuild extends Table with TableInfo<FtsRebuild, FtsRebuildData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  FtsRebuild(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL PRIMARY KEY CHECK (id = 1)',
+  );
+  static const VerificationMeta _cursorMeta = const VerificationMeta('cursor');
+  late final GeneratedColumn<int> cursor = GeneratedColumn<int>(
+    'cursor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0',
+    defaultValue: const CustomExpression('0'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, cursor];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'fts_rebuild';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FtsRebuildData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('cursor')) {
+      context.handle(
+        _cursorMeta,
+        cursor.isAcceptableOrUnknown(data['cursor']!, _cursorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FtsRebuildData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FtsRebuildData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      cursor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cursor'],
+      )!,
+    );
+  }
+
+  @override
+  FtsRebuild createAlias(String alias) {
+    return FtsRebuild(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class FtsRebuildData extends DataClass implements Insertable<FtsRebuildData> {
+  final int id;
+  final int cursor;
+  const FtsRebuildData({required this.id, required this.cursor});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['cursor'] = Variable<int>(cursor);
+    return map;
+  }
+
+  FtsRebuildCompanion toCompanion(bool nullToAbsent) {
+    return FtsRebuildCompanion(id: Value(id), cursor: Value(cursor));
+  }
+
+  factory FtsRebuildData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FtsRebuildData(
+      id: serializer.fromJson<int>(json['id']),
+      cursor: serializer.fromJson<int>(json['cursor']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'cursor': serializer.toJson<int>(cursor),
+    };
+  }
+
+  FtsRebuildData copyWith({int? id, int? cursor}) =>
+      FtsRebuildData(id: id ?? this.id, cursor: cursor ?? this.cursor);
+  FtsRebuildData copyWithCompanion(FtsRebuildCompanion data) {
+    return FtsRebuildData(
+      id: data.id.present ? data.id.value : this.id,
+      cursor: data.cursor.present ? data.cursor.value : this.cursor,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FtsRebuildData(')
+          ..write('id: $id, ')
+          ..write('cursor: $cursor')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, cursor);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FtsRebuildData &&
+          other.id == this.id &&
+          other.cursor == this.cursor);
+}
+
+class FtsRebuildCompanion extends UpdateCompanion<FtsRebuildData> {
+  final Value<int> id;
+  final Value<int> cursor;
+  const FtsRebuildCompanion({
+    this.id = const Value.absent(),
+    this.cursor = const Value.absent(),
+  });
+  FtsRebuildCompanion.insert({
+    this.id = const Value.absent(),
+    this.cursor = const Value.absent(),
+  });
+  static Insertable<FtsRebuildData> custom({
+    Expression<int>? id,
+    Expression<int>? cursor,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (cursor != null) 'cursor': cursor,
+    });
+  }
+
+  FtsRebuildCompanion copyWith({Value<int>? id, Value<int>? cursor}) {
+    return FtsRebuildCompanion(
+      id: id ?? this.id,
+      cursor: cursor ?? this.cursor,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (cursor.present) {
+      map['cursor'] = Variable<int>(cursor.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FtsRebuildCompanion(')
+          ..write('id: $id, ')
+          ..write('cursor: $cursor')
           ..write(')'))
         .toString();
   }
@@ -604,40 +777,19 @@ abstract class _$FtsDatabase extends GeneratedDatabase {
   $FtsDatabaseManager get managers => $FtsDatabaseManager(this);
   late final MessagesFts messagesFts = MessagesFts(this);
   late final MessagesMetas messagesMetas = MessagesMetas(this);
-  late final Index messagesMetasDocIdCreatedAt = Index(
-    'messages_metas_doc_id_created_at',
-    'CREATE INDEX IF NOT EXISTS messages_metas_doc_id_created_at ON messages_metas (doc_id, created_at)',
+  late final Index messagesMetasV2DocIdCreatedAt = Index(
+    'messages_metas_v2_doc_id_created_at',
+    'CREATE INDEX IF NOT EXISTS messages_metas_v2_doc_id_created_at ON messages_metas (doc_id, created_at)',
   );
-  late final Index messagesMetasConversationIdUserIdCategory = Index(
-    'messages_metas_conversation_id_user_id_category',
-    'CREATE INDEX IF NOT EXISTS messages_metas_conversation_id_user_id_category ON messages_metas (conversation_id, user_id, category)',
+  late final Index messagesMetasV2ConversationIdUserIdCategory = Index(
+    'messages_metas_v2_conversation_id_user_id_category',
+    'CREATE INDEX IF NOT EXISTS messages_metas_v2_conversation_id_user_id_category ON messages_metas (conversation_id, user_id, category)',
   );
-  Future<int> _deleteFtsByMessageId(String messageId) {
-    return customUpdate(
-      'DELETE FROM messages_fts WHERE "rowid" = (SELECT doc_id FROM messages_metas WHERE message_id = ?1)',
-      variables: [Variable<String>(messageId)],
-      updates: {this.messagesFts},
-      updateKind: UpdateKind.delete,
-    );
-  }
-
-  Future<int> _deleteFtsByConversationId(String conversationId) {
-    return customUpdate(
-      'DELETE FROM messages_fts WHERE "rowid" = (SELECT doc_id FROM messages_metas WHERE conversation_id = ?1)',
-      variables: [Variable<String>(conversationId)],
-      updates: {this.messagesFts},
-      updateKind: UpdateKind.delete,
-    );
-  }
-
-  Selectable<bool> checkMessageMetaExists(String messageId) {
-    return customSelect(
-      'SELECT EXISTS (SELECT 1 AS _c1 FROM messages_metas WHERE message_id = ?1) AS _c0',
-      variables: [Variable<String>(messageId)],
-      readsFrom: {this.messagesMetas},
-    ).map((QueryRow row) => row.read<bool>('_c0'));
-  }
-
+  late final Index messagesMetasV2CreatedAtMessageId = Index(
+    'messages_metas_v2_created_at_message_id',
+    'CREATE INDEX IF NOT EXISTS messages_metas_v2_created_at_message_id ON messages_metas (created_at DESC, message_id DESC)',
+  );
+  late final FtsRebuild ftsRebuild = FtsRebuild(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -645,8 +797,10 @@ abstract class _$FtsDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     messagesFts,
     messagesMetas,
-    messagesMetasDocIdCreatedAt,
-    messagesMetasConversationIdUserIdCategory,
+    messagesMetasV2DocIdCreatedAt,
+    messagesMetasV2ConversationIdUserIdCategory,
+    messagesMetasV2CreatedAtMessageId,
+    ftsRebuild,
   ];
 }
 
@@ -767,13 +921,12 @@ typedef $MessagesFtsProcessedTableManager =
       PrefetchHooks Function()
     >;
 typedef $MessagesMetasCreateCompanionBuilder = MessagesMetasCompanion Function({
-  required int docId,
+  Value<int> docId,
   required String messageId,
   required String conversationId,
   required String category,
   required String userId,
   required DateTime createdAt,
-  Value<int> rowid,
 });
 typedef $MessagesMetasUpdateCompanionBuilder = MessagesMetasCompanion Function({
   Value<int> docId,
@@ -782,7 +935,6 @@ typedef $MessagesMetasUpdateCompanionBuilder = MessagesMetasCompanion Function({
   Value<String> category,
   Value<String> userId,
   Value<DateTime> createdAt,
-  Value<int> rowid,
 });
 
 class $MessagesMetasFilterComposer
@@ -933,7 +1085,6 @@ class $MessagesMetasTableManager
                 Value<String> category = const Value.absent(),
                 Value<String> userId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
               }) => MessagesMetasCompanion(
                 docId: docId,
                 messageId: messageId,
@@ -941,17 +1092,15 @@ class $MessagesMetasTableManager
                 category: category,
                 userId: userId,
                 createdAt: createdAt,
-                rowid: rowid,
               ),
           createCompanionCallback:
               ({
-                required int docId,
+                Value<int> docId = const Value.absent(),
                 required String messageId,
                 required String conversationId,
                 required String category,
                 required String userId,
                 required DateTime createdAt,
-                Value<int> rowid = const Value.absent(),
               }) => MessagesMetasCompanion.insert(
                 docId: docId,
                 messageId: messageId,
@@ -959,7 +1108,6 @@ class $MessagesMetasTableManager
                 category: category,
                 userId: userId,
                 createdAt: createdAt,
-                rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -995,6 +1143,140 @@ typedef $MessagesMetasProcessedTableManager =
       MessagesMeta,
       PrefetchHooks Function()
     >;
+typedef $FtsRebuildCreateCompanionBuilder = FtsRebuildCompanion Function({
+  Value<int> id,
+  Value<int> cursor,
+});
+typedef $FtsRebuildUpdateCompanionBuilder = FtsRebuildCompanion Function({
+  Value<int> id,
+  Value<int> cursor,
+});
+
+class $FtsRebuildFilterComposer extends Composer<_$FtsDatabase, FtsRebuild> {
+  $FtsRebuildFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cursor => $composableBuilder(
+    column: $table.cursor,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $FtsRebuildOrderingComposer extends Composer<_$FtsDatabase, FtsRebuild> {
+  $FtsRebuildOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cursor => $composableBuilder(
+    column: $table.cursor,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $FtsRebuildAnnotationComposer
+    extends Composer<_$FtsDatabase, FtsRebuild> {
+  $FtsRebuildAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get cursor =>
+      $composableBuilder(column: $table.cursor, builder: (column) => column);
+}
+
+class $FtsRebuildTableManager
+    extends
+        RootTableManager<
+          _$FtsDatabase,
+          FtsRebuild,
+          FtsRebuildData,
+          $FtsRebuildFilterComposer,
+          $FtsRebuildOrderingComposer,
+          $FtsRebuildAnnotationComposer,
+          $FtsRebuildCreateCompanionBuilder,
+          $FtsRebuildUpdateCompanionBuilder,
+          (
+            FtsRebuildData,
+            BaseReferences<_$FtsDatabase, FtsRebuild, FtsRebuildData>,
+          ),
+          FtsRebuildData,
+          PrefetchHooks Function()
+        > {
+  $FtsRebuildTableManager(_$FtsDatabase db, FtsRebuild table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $FtsRebuildFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $FtsRebuildOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $FtsRebuildAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<int> cursor = const Value.absent(),
+          }) => FtsRebuildCompanion(id: id, cursor: cursor),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<int> cursor = const Value.absent(),
+          }) => FtsRebuildCompanion.insert(id: id, cursor: cursor),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<FtsRebuild, FtsRebuildData>(table),
+                  BaseReferences<_$FtsDatabase, FtsRebuild, FtsRebuildData>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $FtsRebuildProcessedTableManager =
+    ProcessedTableManager<
+      _$FtsDatabase,
+      FtsRebuild,
+      FtsRebuildData,
+      $FtsRebuildFilterComposer,
+      $FtsRebuildOrderingComposer,
+      $FtsRebuildAnnotationComposer,
+      $FtsRebuildCreateCompanionBuilder,
+      $FtsRebuildUpdateCompanionBuilder,
+      (
+        FtsRebuildData,
+        BaseReferences<_$FtsDatabase, FtsRebuild, FtsRebuildData>,
+      ),
+      FtsRebuildData,
+      PrefetchHooks Function()
+    >;
 
 class $FtsDatabaseManager {
   final _$FtsDatabase _db;
@@ -1003,4 +1285,6 @@ class $FtsDatabaseManager {
       $MessagesFtsTableManager(_db, _db.messagesFts);
   $MessagesMetasTableManager get messagesMetas =>
       $MessagesMetasTableManager(_db, _db.messagesMetas);
+  $FtsRebuildTableManager get ftsRebuild =>
+      $FtsRebuildTableManager(_db, _db.ftsRebuild);
 }

@@ -74,7 +74,8 @@ class SendMessageHelper {
       expireIn: expireIn,
       cleanDraft: cleanDraft,
     );
-    unawaited(_database.ftsDatabase.insertFts(message, ftsContent));
+    // A long write in fts.db must not hold back the send job.
+    unawaited(_database.ftsMutationOwner.insertMessage(message, ftsContent));
   }
 
   Future<void> sendTextMessage(

@@ -19055,6 +19055,530 @@ class TokensExtraCompanion extends UpdateCompanion<TokensExtraData> {
   }
 }
 
+class FtsPendingMutations extends Table
+    with TableInfo<FtsPendingMutations, FtsPendingMutation> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  FtsPendingMutations(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _messageIdMeta = const VerificationMeta(
+    'messageId',
+  );
+  late final GeneratedColumn<String> messageId = GeneratedColumn<String>(
+    'message_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _operationMeta = const VerificationMeta(
+    'operation',
+  );
+  late final GeneratedColumn<String> operation = GeneratedColumn<String>(
+    'operation',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _generatedContentMeta = const VerificationMeta(
+    'generatedContent',
+  );
+  late final GeneratedColumn<String> generatedContent = GeneratedColumn<String>(
+    'generated_content',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    messageId,
+    operation,
+    generatedContent,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'fts_pending_mutations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FtsPendingMutation> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('message_id')) {
+      context.handle(
+        _messageIdMeta,
+        messageId.isAcceptableOrUnknown(data['message_id']!, _messageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_messageIdMeta);
+    }
+    if (data.containsKey('operation')) {
+      context.handle(
+        _operationMeta,
+        operation.isAcceptableOrUnknown(data['operation']!, _operationMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_operationMeta);
+    }
+    if (data.containsKey('generated_content')) {
+      context.handle(
+        _generatedContentMeta,
+        generatedContent.isAcceptableOrUnknown(
+          data['generated_content']!,
+          _generatedContentMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {messageId};
+  @override
+  FtsPendingMutation map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FtsPendingMutation(
+      messageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}message_id'],
+      )!,
+      operation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation'],
+      )!,
+      generatedContent: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}generated_content'],
+      ),
+    );
+  }
+
+  @override
+  FtsPendingMutations createAlias(String alias) {
+    return FtsPendingMutations(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const ['PRIMARY KEY(message_id)'];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class FtsPendingMutation extends DataClass
+    implements Insertable<FtsPendingMutation> {
+  final String messageId;
+  final String operation;
+  final String? generatedContent;
+  const FtsPendingMutation({
+    required this.messageId,
+    required this.operation,
+    this.generatedContent,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['message_id'] = Variable<String>(messageId);
+    map['operation'] = Variable<String>(operation);
+    if (!nullToAbsent || generatedContent != null) {
+      map['generated_content'] = Variable<String>(generatedContent);
+    }
+    return map;
+  }
+
+  FtsPendingMutationsCompanion toCompanion(bool nullToAbsent) {
+    return FtsPendingMutationsCompanion(
+      messageId: Value(messageId),
+      operation: Value(operation),
+      generatedContent: generatedContent == null && nullToAbsent
+          ? const Value.absent()
+          : Value(generatedContent),
+    );
+  }
+
+  factory FtsPendingMutation.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FtsPendingMutation(
+      messageId: serializer.fromJson<String>(json['message_id']),
+      operation: serializer.fromJson<String>(json['operation']),
+      generatedContent: serializer.fromJson<String?>(json['generated_content']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'message_id': serializer.toJson<String>(messageId),
+      'operation': serializer.toJson<String>(operation),
+      'generated_content': serializer.toJson<String?>(generatedContent),
+    };
+  }
+
+  FtsPendingMutation copyWith({
+    String? messageId,
+    String? operation,
+    Value<String?> generatedContent = const Value.absent(),
+  }) => FtsPendingMutation(
+    messageId: messageId ?? this.messageId,
+    operation: operation ?? this.operation,
+    generatedContent: generatedContent.present
+        ? generatedContent.value
+        : this.generatedContent,
+  );
+  FtsPendingMutation copyWithCompanion(FtsPendingMutationsCompanion data) {
+    return FtsPendingMutation(
+      messageId: data.messageId.present ? data.messageId.value : this.messageId,
+      operation: data.operation.present ? data.operation.value : this.operation,
+      generatedContent: data.generatedContent.present
+          ? data.generatedContent.value
+          : this.generatedContent,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FtsPendingMutation(')
+          ..write('messageId: $messageId, ')
+          ..write('operation: $operation, ')
+          ..write('generatedContent: $generatedContent')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(messageId, operation, generatedContent);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FtsPendingMutation &&
+          other.messageId == this.messageId &&
+          other.operation == this.operation &&
+          other.generatedContent == this.generatedContent);
+}
+
+class FtsPendingMutationsCompanion extends UpdateCompanion<FtsPendingMutation> {
+  final Value<String> messageId;
+  final Value<String> operation;
+  final Value<String?> generatedContent;
+  final Value<int> rowid;
+  const FtsPendingMutationsCompanion({
+    this.messageId = const Value.absent(),
+    this.operation = const Value.absent(),
+    this.generatedContent = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FtsPendingMutationsCompanion.insert({
+    required String messageId,
+    required String operation,
+    this.generatedContent = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : messageId = Value(messageId),
+       operation = Value(operation);
+  static Insertable<FtsPendingMutation> custom({
+    Expression<String>? messageId,
+    Expression<String>? operation,
+    Expression<String>? generatedContent,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (messageId != null) 'message_id': messageId,
+      if (operation != null) 'operation': operation,
+      if (generatedContent != null) 'generated_content': generatedContent,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FtsPendingMutationsCompanion copyWith({
+    Value<String>? messageId,
+    Value<String>? operation,
+    Value<String?>? generatedContent,
+    Value<int>? rowid,
+  }) {
+    return FtsPendingMutationsCompanion(
+      messageId: messageId ?? this.messageId,
+      operation: operation ?? this.operation,
+      generatedContent: generatedContent ?? this.generatedContent,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (messageId.present) {
+      map['message_id'] = Variable<String>(messageId.value);
+    }
+    if (operation.present) {
+      map['operation'] = Variable<String>(operation.value);
+    }
+    if (generatedContent.present) {
+      map['generated_content'] = Variable<String>(generatedContent.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FtsPendingMutationsCompanion(')
+          ..write('messageId: $messageId, ')
+          ..write('operation: $operation, ')
+          ..write('generatedContent: $generatedContent, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class ClearChatOperations extends Table
+    with TableInfo<ClearChatOperations, ClearChatOperation> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  ClearChatOperations(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _conversationIdMeta = const VerificationMeta(
+    'conversationId',
+  );
+  late final GeneratedColumn<String> conversationId = GeneratedColumn<String>(
+    'conversation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  static const VerificationMeta _cutoffRowidMeta = const VerificationMeta(
+    'cutoffRowid',
+  );
+  late final GeneratedColumn<int> cutoffRowid = GeneratedColumn<int>(
+    'cutoff_rowid',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [conversationId, cutoffRowid];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'clear_chat_operations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ClearChatOperation> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('conversation_id')) {
+      context.handle(
+        _conversationIdMeta,
+        conversationId.isAcceptableOrUnknown(
+          data['conversation_id']!,
+          _conversationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_conversationIdMeta);
+    }
+    if (data.containsKey('cutoff_rowid')) {
+      context.handle(
+        _cutoffRowidMeta,
+        cutoffRowid.isAcceptableOrUnknown(
+          data['cutoff_rowid']!,
+          _cutoffRowidMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_cutoffRowidMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {conversationId};
+  @override
+  ClearChatOperation map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ClearChatOperation(
+      conversationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}conversation_id'],
+      )!,
+      cutoffRowid: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cutoff_rowid'],
+      )!,
+    );
+  }
+
+  @override
+  ClearChatOperations createAlias(String alias) {
+    return ClearChatOperations(attachedDatabase, alias);
+  }
+
+  @override
+  List<String> get customConstraints => const ['PRIMARY KEY(conversation_id)'];
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class ClearChatOperation extends DataClass
+    implements Insertable<ClearChatOperation> {
+  final String conversationId;
+  final int cutoffRowid;
+  const ClearChatOperation({
+    required this.conversationId,
+    required this.cutoffRowid,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['conversation_id'] = Variable<String>(conversationId);
+    map['cutoff_rowid'] = Variable<int>(cutoffRowid);
+    return map;
+  }
+
+  ClearChatOperationsCompanion toCompanion(bool nullToAbsent) {
+    return ClearChatOperationsCompanion(
+      conversationId: Value(conversationId),
+      cutoffRowid: Value(cutoffRowid),
+    );
+  }
+
+  factory ClearChatOperation.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ClearChatOperation(
+      conversationId: serializer.fromJson<String>(json['conversation_id']),
+      cutoffRowid: serializer.fromJson<int>(json['cutoff_rowid']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'conversation_id': serializer.toJson<String>(conversationId),
+      'cutoff_rowid': serializer.toJson<int>(cutoffRowid),
+    };
+  }
+
+  ClearChatOperation copyWith({String? conversationId, int? cutoffRowid}) =>
+      ClearChatOperation(
+        conversationId: conversationId ?? this.conversationId,
+        cutoffRowid: cutoffRowid ?? this.cutoffRowid,
+      );
+  ClearChatOperation copyWithCompanion(ClearChatOperationsCompanion data) {
+    return ClearChatOperation(
+      conversationId: data.conversationId.present
+          ? data.conversationId.value
+          : this.conversationId,
+      cutoffRowid: data.cutoffRowid.present
+          ? data.cutoffRowid.value
+          : this.cutoffRowid,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ClearChatOperation(')
+          ..write('conversationId: $conversationId, ')
+          ..write('cutoffRowid: $cutoffRowid')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(conversationId, cutoffRowid);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ClearChatOperation &&
+          other.conversationId == this.conversationId &&
+          other.cutoffRowid == this.cutoffRowid);
+}
+
+class ClearChatOperationsCompanion extends UpdateCompanion<ClearChatOperation> {
+  final Value<String> conversationId;
+  final Value<int> cutoffRowid;
+  final Value<int> rowid;
+  const ClearChatOperationsCompanion({
+    this.conversationId = const Value.absent(),
+    this.cutoffRowid = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ClearChatOperationsCompanion.insert({
+    required String conversationId,
+    required int cutoffRowid,
+    this.rowid = const Value.absent(),
+  }) : conversationId = Value(conversationId),
+       cutoffRowid = Value(cutoffRowid);
+  static Insertable<ClearChatOperation> custom({
+    Expression<String>? conversationId,
+    Expression<int>? cutoffRowid,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (conversationId != null) 'conversation_id': conversationId,
+      if (cutoffRowid != null) 'cutoff_rowid': cutoffRowid,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ClearChatOperationsCompanion copyWith({
+    Value<String>? conversationId,
+    Value<int>? cutoffRowid,
+    Value<int>? rowid,
+  }) {
+    return ClearChatOperationsCompanion(
+      conversationId: conversationId ?? this.conversationId,
+      cutoffRowid: cutoffRowid ?? this.cutoffRowid,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (conversationId.present) {
+      map['conversation_id'] = Variable<String>(conversationId.value);
+    }
+    if (cutoffRowid.present) {
+      map['cutoff_rowid'] = Variable<int>(cutoffRowid.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ClearChatOperationsCompanion(')
+          ..write('conversationId: $conversationId, ')
+          ..write('cutoffRowid: $cutoffRowid, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$MixinDatabase extends GeneratedDatabase {
   _$MixinDatabase(QueryExecutor e) : super(e);
   $MixinDatabaseManager get managers => $MixinDatabaseManager(this);
@@ -19099,6 +19623,20 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
       InscriptionCollections(this);
   late final InscriptionItems inscriptionItems = InscriptionItems(this);
   late final TokensExtra tokensExtra = TokensExtra(this);
+  late final FtsPendingMutations ftsPendingMutations = FtsPendingMutations(
+    this,
+  );
+  late final ClearChatOperations clearChatOperations = ClearChatOperations(
+    this,
+  );
+  late final Trigger triggerMessagesDeleteClearChatCutoff = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS trigger_messages_delete_clear_chat_cutoff AFTER DELETE ON messages BEGIN UPDATE clear_chat_operations SET cutoff_rowid = (SELECT IFNULL(MAX("rowid"), 0) FROM messages WHERE "rowid" < OLD."rowid") WHERE cutoff_rowid = OLD."rowid";END',
+    'trigger_messages_delete_clear_chat_cutoff',
+  );
+  late final Trigger triggerMessagesInsertFtsPending = Trigger(
+    'CREATE TRIGGER IF NOT EXISTS trigger_messages_insert_fts_pending AFTER INSERT ON messages BEGIN INSERT OR REPLACE INTO fts_pending_mutations (message_id, operation, generated_content) VALUES (NEW.message_id, \'insert\', NEW.caption);END',
+    'trigger_messages_insert_fts_pending',
+  );
   late final Index indexConversationsCategoryStatus = Index(
     'index_conversations_category_status',
     'CREATE INDEX IF NOT EXISTS index_conversations_category_status ON conversations (category, status)',
@@ -19149,7 +19687,7 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
   );
   late final Index indexMessagesConversationIdQuoteMessageId = Index(
     'index_messages_conversation_id_quote_message_id',
-    'CREATE INDEX IF NOT EXISTS index_messages_conversation_id_quote_message_id ON messages (conversation_id, quote_message_id)',
+    'CREATE INDEX IF NOT EXISTS index_messages_conversation_id_quote_message_id ON messages (conversation_id, quote_message_id) WHERE quote_message_id IS NOT NULL AND quote_message_id != \'\'',
   );
   late final Index indexTokensKernelAssetId = Index(
     'index_tokens_kernel_asset_id',
@@ -19697,6 +20235,10 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
     inscriptionCollections,
     inscriptionItems,
     tokensExtra,
+    ftsPendingMutations,
+    clearChatOperations,
+    triggerMessagesDeleteClearChatCutoff,
+    triggerMessagesInsertFtsPending,
     indexConversationsCategoryStatus,
     indexConversationsMuteUntil,
     indexFloodMessagesCreatedAt,
@@ -19729,6 +20271,20 @@ abstract class _$MixinDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('participants', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'messages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('clear_chat_operations', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'messages',
+        limitUpdateKind: UpdateKind.insert,
+      ),
+      result: [TableUpdate('fts_pending_mutations', kind: UpdateKind.insert)],
     ),
   ]);
 }
@@ -29250,6 +29806,355 @@ typedef $TokensExtraProcessedTableManager =
       TokensExtraData,
       PrefetchHooks Function()
     >;
+typedef $FtsPendingMutationsCreateCompanionBuilder =
+    FtsPendingMutationsCompanion Function({
+      required String messageId,
+      required String operation,
+      Value<String?> generatedContent,
+      Value<int> rowid,
+    });
+typedef $FtsPendingMutationsUpdateCompanionBuilder =
+    FtsPendingMutationsCompanion Function({
+      Value<String> messageId,
+      Value<String> operation,
+      Value<String?> generatedContent,
+      Value<int> rowid,
+    });
+
+class $FtsPendingMutationsFilterComposer
+    extends Composer<_$MixinDatabase, FtsPendingMutations> {
+  $FtsPendingMutationsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get messageId => $composableBuilder(
+    column: $table.messageId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get generatedContent => $composableBuilder(
+    column: $table.generatedContent,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $FtsPendingMutationsOrderingComposer
+    extends Composer<_$MixinDatabase, FtsPendingMutations> {
+  $FtsPendingMutationsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get messageId => $composableBuilder(
+    column: $table.messageId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operation => $composableBuilder(
+    column: $table.operation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get generatedContent => $composableBuilder(
+    column: $table.generatedContent,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $FtsPendingMutationsAnnotationComposer
+    extends Composer<_$MixinDatabase, FtsPendingMutations> {
+  $FtsPendingMutationsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get messageId =>
+      $composableBuilder(column: $table.messageId, builder: (column) => column);
+
+  GeneratedColumn<String> get operation =>
+      $composableBuilder(column: $table.operation, builder: (column) => column);
+
+  GeneratedColumn<String> get generatedContent => $composableBuilder(
+    column: $table.generatedContent,
+    builder: (column) => column,
+  );
+}
+
+class $FtsPendingMutationsTableManager
+    extends
+        RootTableManager<
+          _$MixinDatabase,
+          FtsPendingMutations,
+          FtsPendingMutation,
+          $FtsPendingMutationsFilterComposer,
+          $FtsPendingMutationsOrderingComposer,
+          $FtsPendingMutationsAnnotationComposer,
+          $FtsPendingMutationsCreateCompanionBuilder,
+          $FtsPendingMutationsUpdateCompanionBuilder,
+          (
+            FtsPendingMutation,
+            BaseReferences<
+              _$MixinDatabase,
+              FtsPendingMutations,
+              FtsPendingMutation
+            >,
+          ),
+          FtsPendingMutation,
+          PrefetchHooks Function()
+        > {
+  $FtsPendingMutationsTableManager(
+    _$MixinDatabase db,
+    FtsPendingMutations table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $FtsPendingMutationsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $FtsPendingMutationsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $FtsPendingMutationsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> messageId = const Value.absent(),
+                Value<String> operation = const Value.absent(),
+                Value<String?> generatedContent = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FtsPendingMutationsCompanion(
+                messageId: messageId,
+                operation: operation,
+                generatedContent: generatedContent,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String messageId,
+                required String operation,
+                Value<String?> generatedContent = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FtsPendingMutationsCompanion.insert(
+                messageId: messageId,
+                operation: operation,
+                generatedContent: generatedContent,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<FtsPendingMutations, FtsPendingMutation>(table),
+                  BaseReferences<
+                    _$MixinDatabase,
+                    FtsPendingMutations,
+                    FtsPendingMutation
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $FtsPendingMutationsProcessedTableManager =
+    ProcessedTableManager<
+      _$MixinDatabase,
+      FtsPendingMutations,
+      FtsPendingMutation,
+      $FtsPendingMutationsFilterComposer,
+      $FtsPendingMutationsOrderingComposer,
+      $FtsPendingMutationsAnnotationComposer,
+      $FtsPendingMutationsCreateCompanionBuilder,
+      $FtsPendingMutationsUpdateCompanionBuilder,
+      (
+        FtsPendingMutation,
+        BaseReferences<
+          _$MixinDatabase,
+          FtsPendingMutations,
+          FtsPendingMutation
+        >,
+      ),
+      FtsPendingMutation,
+      PrefetchHooks Function()
+    >;
+typedef $ClearChatOperationsCreateCompanionBuilder =
+    ClearChatOperationsCompanion Function({
+      required String conversationId,
+      required int cutoffRowid,
+      Value<int> rowid,
+    });
+typedef $ClearChatOperationsUpdateCompanionBuilder =
+    ClearChatOperationsCompanion Function({
+      Value<String> conversationId,
+      Value<int> cutoffRowid,
+      Value<int> rowid,
+    });
+
+class $ClearChatOperationsFilterComposer
+    extends Composer<_$MixinDatabase, ClearChatOperations> {
+  $ClearChatOperationsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cutoffRowid => $composableBuilder(
+    column: $table.cutoffRowid,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $ClearChatOperationsOrderingComposer
+    extends Composer<_$MixinDatabase, ClearChatOperations> {
+  $ClearChatOperationsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cutoffRowid => $composableBuilder(
+    column: $table.cutoffRowid,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $ClearChatOperationsAnnotationComposer
+    extends Composer<_$MixinDatabase, ClearChatOperations> {
+  $ClearChatOperationsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get conversationId => $composableBuilder(
+    column: $table.conversationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cutoffRowid => $composableBuilder(
+    column: $table.cutoffRowid,
+    builder: (column) => column,
+  );
+}
+
+class $ClearChatOperationsTableManager
+    extends
+        RootTableManager<
+          _$MixinDatabase,
+          ClearChatOperations,
+          ClearChatOperation,
+          $ClearChatOperationsFilterComposer,
+          $ClearChatOperationsOrderingComposer,
+          $ClearChatOperationsAnnotationComposer,
+          $ClearChatOperationsCreateCompanionBuilder,
+          $ClearChatOperationsUpdateCompanionBuilder,
+          (
+            ClearChatOperation,
+            BaseReferences<
+              _$MixinDatabase,
+              ClearChatOperations,
+              ClearChatOperation
+            >,
+          ),
+          ClearChatOperation,
+          PrefetchHooks Function()
+        > {
+  $ClearChatOperationsTableManager(
+    _$MixinDatabase db,
+    ClearChatOperations table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $ClearChatOperationsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $ClearChatOperationsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $ClearChatOperationsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> conversationId = const Value.absent(),
+                Value<int> cutoffRowid = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ClearChatOperationsCompanion(
+                conversationId: conversationId,
+                cutoffRowid: cutoffRowid,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String conversationId,
+                required int cutoffRowid,
+                Value<int> rowid = const Value.absent(),
+              }) => ClearChatOperationsCompanion.insert(
+                conversationId: conversationId,
+                cutoffRowid: cutoffRowid,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<ClearChatOperations, ClearChatOperation>(table),
+                  BaseReferences<
+                    _$MixinDatabase,
+                    ClearChatOperations,
+                    ClearChatOperation
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $ClearChatOperationsProcessedTableManager =
+    ProcessedTableManager<
+      _$MixinDatabase,
+      ClearChatOperations,
+      ClearChatOperation,
+      $ClearChatOperationsFilterComposer,
+      $ClearChatOperationsOrderingComposer,
+      $ClearChatOperationsAnnotationComposer,
+      $ClearChatOperationsCreateCompanionBuilder,
+      $ClearChatOperationsUpdateCompanionBuilder,
+      (
+        ClearChatOperation,
+        BaseReferences<
+          _$MixinDatabase,
+          ClearChatOperations,
+          ClearChatOperation
+        >,
+      ),
+      ClearChatOperation,
+      PrefetchHooks Function()
+    >;
 
 class $MixinDatabaseManager {
   final _$MixinDatabase _db;
@@ -29313,6 +30218,10 @@ class $MixinDatabaseManager {
       $InscriptionItemsTableManager(_db, _db.inscriptionItems);
   $TokensExtraTableManager get tokensExtra =>
       $TokensExtraTableManager(_db, _db.tokensExtra);
+  $FtsPendingMutationsTableManager get ftsPendingMutations =>
+      $FtsPendingMutationsTableManager(_db, _db.ftsPendingMutations);
+  $ClearChatOperationsTableManager get clearChatOperations =>
+      $ClearChatOperationsTableManager(_db, _db.clearChatOperations);
 }
 
 class MessageItem {

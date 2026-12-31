@@ -45,6 +45,10 @@ mixin _$ExpiredMessageDaoMixin on DatabaseAccessor<MixinDatabase> {
       attachedDatabase.inscriptionCollections;
   InscriptionItems get inscriptionItems => attachedDatabase.inscriptionItems;
   TokensExtra get tokensExtra => attachedDatabase.tokensExtra;
+  FtsPendingMutations get ftsPendingMutations =>
+      attachedDatabase.ftsPendingMutations;
+  ClearChatOperations get clearChatOperations =>
+      attachedDatabase.clearChatOperations;
   Selectable<ExpiredMessage> getExpiredMessages(int? currentTime) {
     return customSelect(
       'SELECT * FROM expired_messages WHERE expire_at <= ?1 ORDER BY expire_at ASC LIMIT 100',
@@ -210,6 +214,16 @@ class ExpiredMessageDaoManager {
       $InscriptionItemsTableManager(_db.attachedDatabase, _db.inscriptionItems);
   $TokensExtraTableManager get tokensExtra =>
       $TokensExtraTableManager(_db.attachedDatabase, _db.tokensExtra);
+  $FtsPendingMutationsTableManager get ftsPendingMutations =>
+      $FtsPendingMutationsTableManager(
+        _db.attachedDatabase,
+        _db.ftsPendingMutations,
+      );
+  $ClearChatOperationsTableManager get clearChatOperations =>
+      $ClearChatOperationsTableManager(
+        _db.attachedDatabase,
+        _db.clearChatOperations,
+      );
 }
 
 typedef MarkExpiredMessageRead$where = Expression<bool> Function(

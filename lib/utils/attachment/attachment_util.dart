@@ -165,6 +165,35 @@ class AttachmentUtilBase {
     return path;
   }
 
+  Future<void> deleteMediaOfMessages(
+    String conversationId,
+    List<({String messageId, String category, String? mediaUrl})> messages,
+  ) async {
+    for (final message in messages) {
+      final mediaUrl = message.mediaUrl;
+      if (!message.category.isAttachment || (mediaUrl?.isEmpty ?? true)) {
+        continue;
+      }
+      await _tryDelete(
+        File(
+          p.join(
+            getAttachmentDirectoryPath(message.category, conversationId),
+            p.basename(mediaUrl!),
+          ),
+        ),
+      );
+    }
+  }
+
+  // Windows refuses to delete a file that a viewer or player holds open.
+  Future<void> _tryDelete(File file) async {
+    try {
+      if (file.existsSync()) await file.delete();
+    } on FileSystemException catch (error) {
+      w('failed to delete media: $error');
+    }
+  }
+
   String getImagesPath(String conversationId) =>
       p.join(mediaPath, 'Images', conversationId);
 
@@ -643,6 +672,20 @@ class AttachmentUtil extends AttachmentUtilBase with ChangeNotifier {
     ...DownloadKeyValue.instance.messageIds,
     ..._attachmentDownloadKeys.keys,
   }.map(_parentIdFromAttachmentJobKey).toSet();
+
+  @override
+  Future<void> deleteMediaOfMessages(
+    String conversationId,
+    List<({String messageId, String category, String? mediaUrl})> messages,
+  ) async {
+    final downloading = downloadingParentIds.toSet();
+    for (final message in messages) {
+      if (downloading.contains(message.messageId)) {
+        await removeAttachmentJobsByParentId(message.messageId);
+      }
+    }
+    await super.deleteMediaOfMessages(conversationId, messages);
+  }
 
   Future<void> removeAttachmentJobsByParentId(String parentId) async {
     final keys = {

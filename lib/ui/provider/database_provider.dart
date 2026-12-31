@@ -1,9 +1,14 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mixin_logger/mixin_logger.dart';
+import 'package:path/path.dart' as p;
 
 import '../../db/database.dart';
 import '../../db/fts_database.dart';
 import '../../db/mixin_database.dart';
+import '../../utils/file.dart';
 import '../../utils/rivepod.dart';
 import '../../utils/synchronized.dart';
 import 'multi_auth_provider.dart';
@@ -49,12 +54,18 @@ class DatabaseOpener extends DistinctStateNotifier<AsyncValue<Database>> {
         identityNumber,
         fromMainIsolate: true,
       );
+      // Do a database query, to ensure database has properly initialized.
+      await mixinDatabase.doInitVerify();
+
       final db = Database(
         mixinDatabase,
         await FtsDatabase.connect(identityNumber, fromMainIsolate: true),
       );
-      // Do a database query, to ensure database has properly initialized.
-      await mixinDatabase.doInitVerify();
+      unawaited(db.ftsMutationOwner.reconcilePendingMutations());
+      final dbDir = Directory(
+        p.join(mixinDocumentsDirectory.path, identityNumber),
+      );
+      unawaited(_dropClearsAndRebuildFts(db, dbDir));
       state = AsyncValue.data(db);
     } catch (error, stacktrace) {
       e('failed to open database: $error, $stacktrace');
@@ -71,5 +82,15 @@ class DatabaseOpener extends DistinctStateNotifier<AsyncValue<Database>> {
   Future<void> close() async {
     await state.valueOrNull?.dispose();
     state = const AsyncValue.loading();
+  }
+
+  Future<void> _dropClearsAndRebuildFts(Database db, Directory dbDir) async {
+    try {
+      // An interrupted clear does not go on: the user may have used the chat.
+      await db.mixinDatabase.delete(db.mixinDatabase.clearChatOperations).go();
+      await db.ftsDatabase.rebuildAll(dbDir: dbDir);
+    } catch (error, stacktrace) {
+      e('failed to run FTS v2 rebuild: $error, $stacktrace');
+    }
   }
 }

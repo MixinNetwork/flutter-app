@@ -4,7 +4,7 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 import '../../../db/dao/message_dao.dart';
 import '../../../db/database.dart';
-import '../../../utils/extension/extension.dart';
+import '../../../db/search_message_page.dart';
 import '../../../utils/logger.dart';
 import '../../provider/slide_category_provider.dart';
 
@@ -83,6 +83,8 @@ abstract class SearchMessageController
     value = state;
   }
 
+  SearchCursor? _nextCursor;
+
   Future<void> _load() async {
     if (state.loading) {
       w('search message controller: loading, ignore');
@@ -91,15 +93,12 @@ abstract class SearchMessageController
     if (!_hasMore) {
       return;
     }
-    final lastMessageId = state.items.lastOrNull?.messageId;
     _setState(SearchMessageState(state.items, true));
     try {
-      final items = await _doFuzzySearch(lastMessageId);
-      if (items.length < limit) {
-        d('search message controller: no more data $lastMessageId');
-        _hasMore = false;
-      }
-      _setState(SearchMessageState([...state.items, ...items], false));
+      final page = await _doFuzzySearch(_nextCursor);
+      _hasMore = page.hasMore;
+      _nextCursor = page.nextCursor;
+      _setState(SearchMessageState([...state.items, ...page.items], false));
     } catch (error, stacktrace) {
       e('search message controller: load error', error, stacktrace);
       _setState(SearchMessageState(state.items, false));
@@ -107,7 +106,7 @@ abstract class SearchMessageController
     }
   }
 
-  Future<List<SearchMessageDetailItem>> _doFuzzySearch(String? anchorMessageId);
+  Future<SearchMessagePage> _doFuzzySearch(SearchCursor? cursor);
 
   void _onItemPosition() {
     final itemPositionValue = itemPositionsListener.itemPositions.value;
@@ -145,11 +144,9 @@ class _ConversationSearchMessageController extends SearchMessageController {
   final String conversationId;
 
   @override
-  Future<List<SearchMessageDetailItem>> _doFuzzySearch(
-    String? anchorMessageId,
-  ) {
+  Future<SearchMessagePage> _doFuzzySearch(SearchCursor? cursor) {
     if (keyword.isEmpty) {
-      return _loadUserMessages(anchorMessageId);
+      return _loadUserMessages(cursor);
     }
     return database.fuzzySearchMessage(
       query: keyword,
@@ -157,20 +154,18 @@ class _ConversationSearchMessageController extends SearchMessageController {
       conversationIds: [conversationId],
       userId: userId,
       categories: categories,
-      anchorMessageId: anchorMessageId,
+      cursor: cursor,
     );
   }
 
-  Future<List<SearchMessageDetailItem>> _loadUserMessages(
-    String? anchorMessageId,
-  ) {
+  Future<SearchMessagePage> _loadUserMessages(SearchCursor? cursor) {
     if (userId == null) {
-      return Future.syncValue([]);
+      return Future.syncValue(SearchMessagePage.empty);
     }
-    return database.messageDao.messageByConversationAndUser(
+    return database.messageDao.messagePageByConversationAndUser(
       userId: userId!,
       limit: limit,
-      anchorMessageId: anchorMessageId,
+      cursor: cursor,
       conversationId: conversationId,
       categories: categories,
     );
@@ -190,13 +185,12 @@ class _SlideCategorySearchMessageController extends SearchMessageController {
   final bool unseenConversationOnly;
 
   @override
-  Future<List<SearchMessageDetailItem>> _doFuzzySearch(
-    String? anchorMessageId,
-  ) => database.fuzzySearchMessageByCategory(
-    keyword,
-    category: category,
-    unseenConversationOnly: unseenConversationOnly,
-    limit: limit,
-    anchorMessageId: anchorMessageId,
-  );
+  Future<SearchMessagePage> _doFuzzySearch(SearchCursor? cursor) =>
+      database.fuzzySearchMessageByCategory(
+        keyword,
+        category: category,
+        unseenConversationOnly: unseenConversationOnly,
+        limit: limit,
+        cursor: cursor,
+      );
 }

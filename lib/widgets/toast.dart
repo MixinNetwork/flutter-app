@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show CouldNotRollBackException;
+import 'package:drift/isolate.dart' show DriftRemoteException;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart';
 import 'package:overlay_support/overlay_support.dart';
+import 'package:sqlite3/sqlite3.dart' show SqlError, SqliteException;
 import 'package:vector_graphics/vector_graphics_compat.dart'
     show RenderingStrategy;
 
@@ -50,12 +53,14 @@ class ToastWidget extends StatelessWidget {
     this.barrierColor = const Color(0x80000000),
     this.icon,
     this.ignoring = true,
+    this.action,
   });
 
   final Color barrierColor;
   final Widget? icon;
   final String text;
   final bool ignoring;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
@@ -82,7 +87,8 @@ class ToastWidget extends StatelessWidget {
                 text,
                 style: const TextStyle(color: Colors.white, fontSize: 14),
               ),
-              const SizedBox(height: 20),
+              if (action != null) ...[const SizedBox(height: 8), action!],
+              SizedBox(height: action == null ? 20 : 8),
             ],
           ),
         ),
@@ -121,6 +127,18 @@ class ToastError extends Error {
       return (error.error! as MixinError).toDisplayString(context);
     } else if (error is MixinError) {
       return error.toDisplayString(context);
+    } else if (error is DriftRemoteException) {
+      return errorToString(context, error.remoteCause);
+    } else if (error is CouldNotRollBackException) {
+      return errorToString(context, error.cause);
+    } else if (error is SqliteException) {
+      return switch (error.resultCode) {
+        SqlError.SQLITE_FULL => context.l10n.diskFull,
+        SqlError.SQLITE_BUSY ||
+        SqlError.SQLITE_LOCKED => context.l10n.compressDatabaseBusy,
+        // toString() has the SQL and its parameters.
+        _ => '${error.message} (${error.extendedResultCode})',
+      };
     } else if (error is String) {
       return error;
     } else {

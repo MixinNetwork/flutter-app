@@ -15,6 +15,7 @@ import '../../../utils/logger.dart';
 import '../../../widgets/action_button.dart';
 import '../../../widgets/app_bar.dart';
 import '../../../widgets/cell.dart';
+import '../../../widgets/clear_chat_dialog.dart';
 import '../../../widgets/conversation/mute_dialog.dart';
 import '../../../widgets/dialog.dart';
 import '../../../widgets/menu.dart';
@@ -28,7 +29,6 @@ import '../chat/image_editor.dart';
 import '../conversation/conversation_focus.dart';
 import '../conversation_info_destination.dart';
 import '../notifier/chat_side_notifier.dart';
-import '../notifier/message_controller.dart';
 import 'shared_apps_page.dart';
 
 class ChatInfoPage extends HookConsumerWidget {
@@ -521,10 +521,7 @@ class ChatInfoPage extends HookConsumerWidget {
                         context.l10n.clearChat,
                       );
                       if (result == null) return;
-                      await accountServer.deleteMessagesByConversationId(
-                        conversationId,
-                      );
-                      context.read<MessageController>().reload();
+                      await clearChatWithProgress(context, conversationId);
                     },
                   ),
                   if (isGroupConversation)
@@ -560,12 +557,11 @@ class ChatInfoPage extends HookConsumerWidget {
                             context.l10n.deleteGroup,
                           );
                           if (result == null) return;
-                          await accountServer.deleteMessagesByConversationId(
+                          await clearChatWithProgress(
+                            context,
                             conversationId,
+                            deleteConversation: true,
                           );
-                          await context.database.conversationDao
-                              .deleteConversation(conversationId);
-                          ref.read(conversationProvider.notifier).unselected();
                         },
                       ),
                 ],

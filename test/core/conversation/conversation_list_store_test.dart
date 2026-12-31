@@ -75,7 +75,7 @@ void main() {
         .where((event) => event is ConversationListDelta)
         .cast<ConversationListDelta>()
         .first;
-    await database.conversationDao.deleteConversation('older');
+    await database.conversationDao.deleteEmptyConversation('older');
     final deleteDelta = await deleteDeltaFuture;
 
     expect(deleteDelta.removedIds, {'older'});

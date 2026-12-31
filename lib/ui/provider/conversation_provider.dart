@@ -4,6 +4,7 @@ import 'package:mixin_bot_sdk_dart/mixin_bot_sdk_dart.dart' hide User;
 import 'package:rxdart/rxdart.dart';
 
 import '../../account/account_server.dart';
+import '../../core/conversation/conversation_list_store.dart';
 import '../../db/dao/conversation_dao.dart';
 import '../../db/database.dart';
 import '../../db/database_event_bus.dart';
@@ -150,10 +151,25 @@ class ConversationStateNotifier
           .distinct()
           .switchMap(
             (conversationId) => _accountServer.conversationListStore.events.map(
-              (_) => _accountServer.conversationListStore.item(conversationId!),
+              (event) => (
+                removed:
+                    event is ConversationListDelta &&
+                    event.removedIds.contains(conversationId),
+                item: _accountServer.conversationListStore.item(
+                  conversationId!,
+                ),
+              ),
             ),
           )
-          .listen((event) {
+          .listen((change) {
+            if (change.removed) {
+              state = null;
+              _majorNavigationNotifier.remove(
+                MajorNavigationDestination.chatPage,
+              );
+              return;
+            }
+            final event = change.item;
             String? userId;
             if (event != null && !event.isGroupConversation) {
               userId = event.ownerId;

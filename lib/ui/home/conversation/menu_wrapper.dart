@@ -7,11 +7,11 @@ import '../../../constants/icon_fonts.dart';
 import '../../../db/dao/conversation_dao.dart';
 import '../../../db/extension/conversation.dart';
 import '../../../utils/extension/extension.dart';
+import '../../../widgets/clear_chat_dialog.dart';
 import '../../../widgets/conversation/mute_dialog.dart';
 import '../../../widgets/dialog.dart';
 import '../../../widgets/menu.dart';
 import '../../../widgets/toast.dart';
-import '../../provider/conversation_provider.dart';
 import '../../provider/slide_category_provider.dart';
 
 class ConversationMenuWrapper extends HookConsumerWidget {
@@ -151,16 +151,11 @@ class ConversationMenuWrapper extends HookConsumerWidget {
                     description: context.l10n.deleteChatDescription,
                   );
                   if (ret == null) return;
-                  await context.accountServer.deleteMessagesByConversationId(
+                  await clearChatWithProgress(
+                    context,
                     conversationId,
+                    deleteConversation: true,
                   );
-                  await context.database.conversationDao.deleteConversation(
-                    conversationId,
-                  );
-                  if (ref.read(conversationProvider)?.conversationId ==
-                      conversationId) {
-                    ref.read(conversationProvider.notifier).unselected();
-                  }
                 },
               ),
               if (removeChatFromCircle &&

@@ -16,6 +16,7 @@ enum _DatabaseEvent {
   deleteMessage,
   updateExpiredMessage,
   updateConversation,
+  clearChat,
   updateFavoriteApp,
   updateUser,
   updateParticipant,
@@ -139,6 +140,14 @@ class DataBaseEventBus {
     }
     _send(_DatabaseEvent.updateConversation, ids.toList());
   }
+
+  /// The chats whose messages were deleted by a clear.
+  late final Stream<String> clearChatStream = _watch<String>(
+    _DatabaseEvent.clearChat,
+  );
+
+  void clearChat(String conversationId) =>
+      _send(_DatabaseEvent.clearChat, conversationId);
 
   // participant
   late Stream<List<MiniParticipantItem>> updateParticipantIdStream =

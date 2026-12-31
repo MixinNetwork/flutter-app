@@ -591,4 +591,28 @@ void main() {
       expect(DownloadKeyValue.instance.messageIds, isEmpty);
     },
   );
+
+  test('deleting the media of a message cancels its download', () async {
+    final context = await _AttachmentTestContext.create('attachment-clear');
+    final database = context.database;
+    final util = AttachmentUtil(
+      Client(accessToken: 'test', httpLogLevel: null),
+      database.messageDao,
+      database.transcriptMessageDao,
+      SettingPropertyStorage(database.propertyDao),
+      context.mediaDirectory.path,
+    );
+    await DownloadKeyValue.instance.addMessageId('cleared');
+    await DownloadKeyValue.instance.addMessageId('other');
+
+    await util.deleteMediaOfMessages('conversation', [
+      (
+        messageId: 'cleared',
+        category: MessageCategory.plainImage,
+        mediaUrl: null,
+      ),
+    ]);
+
+    expect(util.downloadingParentIds, ['other']);
+  });
 }
